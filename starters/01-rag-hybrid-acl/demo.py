@@ -71,6 +71,8 @@ EVAL_CASES: tuple[EvalCase, ...] = (
 
 def main(argv: list[str] | None = None) -> None:
     """运行混合检索、授权问答、越权拦截与 10 题检索层分组离线评测。"""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="RAG 混合检索与 SQL 权限硬隔离演示")
     parser.add_argument("--offline", action="store_true", help="忽略环境变量，强制免 Key 离线运行")
     args = parser.parse_args(argv)

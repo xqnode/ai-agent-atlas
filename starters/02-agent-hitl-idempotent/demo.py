@@ -17,6 +17,8 @@ from workflow import IdempotentApprovalWorkflow
 
 def main() -> None:
     """串联演示：暂停审批 -> 8 线程并发首次提交防重 -> 参数篡改拦截 -> 过期证据拒单。"""
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     print("=== Starter 02 · Agent 人工确认暂停（HITL）与幂等防重演示 ===\n")
     wf = IdempotentApprovalWorkflow()
     try:

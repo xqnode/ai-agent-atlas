@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import copy
+import sys
 from typing import Any
 
 EPHEMERAL_MARKER: dict[str, str] = {"type": "ephemeral"}
@@ -111,6 +112,8 @@ def apply_cache_breakpoints(
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     sample = {
         "system": [{"type": "text", "text": "You are a helpful assistant."}],
         "messages": [
