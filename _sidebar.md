@@ -6,6 +6,7 @@
 
 * 第一卷 · 输入与知识层
   * [卷览 · Context / RAG / Memory](/book/01-input-and-knowledge/README.md)
+  * [第 01 章 · 上下文工程与 KV Cache 缓存机制](/book/01-input-and-knowledge/01-context-and-kv-cache.md)
   * [模板 01 · 混合检索与 SQL 权限硬隔离](/starters/01-rag-hybrid-acl/README.md)
 
 * 第二卷 · 编排、协作与模型层
@@ -28,7 +29,8 @@
   * [投简历前 1 分钟自检清单](/interview/resume-checklist.md)
   * [高频面试 20 题速答与连环追问](/interview/top-20-questions.md)
 
-* 高清图鉴画廊
+* 高清图鉴画廊（14 套 · 107 张）
+  * [全套高清图鉴总目录](/diagrams/README.md)
   * [生产级 12 模块系统设计图鉴（15 张）](/diagrams/system-design-12-modules/README.md)
 
 * 版本与协作

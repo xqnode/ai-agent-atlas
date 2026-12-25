@@ -109,8 +109,11 @@ def render_llms_txt() -> str:
         lines.append("")
 
     diagram_readmes = sorted((ROOT / "diagrams").glob("*/README.md")) if (ROOT / "diagrams").exists() else []
-    if diagram_readmes:
+    diagram_index = ROOT / "diagrams" / "README.md"
+    if diagram_readmes or diagram_index.exists():
         lines.extend(["## 高清架构与简历图鉴", ""])
+        if diagram_index.exists():
+            lines.append(f"- [{extract_title(diagram_index)}]({blob_url('diagrams/README.md')}) (`diagrams/README.md`)")
         for p in diagram_readmes:
             rel = p.relative_to(ROOT).as_posix()
             title = extract_title(p)

@@ -529,6 +529,33 @@ class TestProductionSnippets(unittest.TestCase):
         self.assertEqual(_count_cache_control_independently(auto_patched), 4)
         self.assertEqual(count_cache_breakpoints(auto_patched), 4)
 
+        # 反例：列表中 5 个元素共享同一 dict 引用时，去别名后仍须严格 <= 4 且不污染原对象
+        shared_block = {"type": "text", "text": "shared"}
+        aliased_payload = {"messages": [{"role": "user", "content": [shared_block] * 5}]}
+        aliased_patched = apply_cache_breakpoints(aliased_payload, max_breakpoints=4)
+        self.assertEqual(_count_cache_control_independently(aliased_patched), 4)
+        self.assertEqual(count_cache_breakpoints(aliased_patched), 4)
+        self.assertNotIn("cache_control", shared_block)
+
+        # 反例：thinking / redacted_thinking 不可缓存块在新增断点时应被跳过
+        thinking_payload = {
+            "messages": [
+                {
+                    "role": "assistant",
+                    "content": [
+                        {"type": "thinking", "thinking": "internal"},
+                        {"type": "redacted_thinking", "data": "secret"},
+                        {"type": "text", "text": "visible answer"},
+                    ],
+                }
+            ]
+        }
+        thinking_patched = apply_cache_breakpoints(thinking_payload, max_breakpoints=4)
+        blocks = thinking_patched["messages"][0]["content"]
+        self.assertNotIn("cache_control", blocks[0])
+        self.assertNotIn("cache_control", blocks[1])
+        self.assertIn("cache_control", blocks[2])
+
 
 if __name__ == "__main__":
     unittest.main()
