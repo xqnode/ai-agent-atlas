@@ -1,0 +1,48 @@
+# AI Agent 应用开发体系大全 (ai-agent-atlas)
+
+> 面向 AI 应用开发学习、求职与企业级业务落地的常青中文工程手册。覆盖四层 12 模块生产架构（Context、RAG、Memory、编排、多智能体、模型路由、流式审批、Tools & MCP、安全沙箱、Harness、观测成本、离线评测）、高清架构图鉴、真实开源 PR 防坑代码、零依赖 3 分钟可跑模板与高频面试连环追问。
+
+## 在线入口与仓库元信息
+
+- [在线阅读站（Docsify）](https://xqnode.github.io/ai-agent-atlas/): 零构建中文在线书架，支持全文搜索、侧边栏导航与图鉴灯箱放大
+- [GitHub 仓库首页](https://github.com/xqnode/ai-agent-atlas): 完整源码、跨平台 CI 回归测试与版本发布记录
+- [首页总览 README](https://github.com/xqnode/ai-agent-atlas/blob/main/README.md): 3 条按目标速通路线、全书 6 卷地图与 3 分钟免 Key 上手命令
+- [更新日志 CHANGELOG](https://github.com/xqnode/ai-agent-atlas/blob/main/CHANGELOG.md): 语义化版本迭代记录
+
+## 全书正文与 6 卷目录
+
+- [全书阅读导览 · 6 卷体系地图](https://github.com/xqnode/ai-agent-atlas/blob/main/book/README.md) (`book/README.md`)
+- [卷首 · 全局入场：10 分钟建立 AI Agent 工程全景](https://github.com/xqnode/ai-agent-atlas/blob/main/book/00-start/README.md) (`book/00-start/README.md`)
+- [第一卷 · 输入与知识层（Context · RAG · Memory）](https://github.com/xqnode/ai-agent-atlas/blob/main/book/01-input-and-knowledge/README.md) (`book/01-input-and-knowledge/README.md`)
+- [第二卷 · 编排、协作与模型层（Orchestration · Multi-Agent · Model Router）](https://github.com/xqnode/ai-agent-atlas/blob/main/book/02-orchestration-and-model/README.md) (`book/02-orchestration-and-model/README.md`)
+- [第三卷 · 交互、协议与执行安全层（Streaming · Tools & MCP · Security）](https://github.com/xqnode/ai-agent-atlas/blob/main/book/03-interaction-and-safety/README.md) (`book/03-interaction-and-safety/README.md`)
+- [第四卷 · 运行、治理与离线评测层（Harness · Observability · Evals）](https://github.com/xqnode/ai-agent-atlas/blob/main/book/04-runtime-and-evals/README.md) (`book/04-runtime-and-evals/README.md`)
+- [第五卷 · 生产排障与前沿导读](https://github.com/xqnode/ai-agent-atlas/blob/main/book/05-troubleshooting-and-reading/README.md) (`book/05-troubleshooting-and-reading/README.md`)
+- [第六卷 · 求职、简历与大厂面试通关](https://github.com/xqnode/ai-agent-atlas/blob/main/book/06-career-and-interview/README.md) (`book/06-career-and-interview/README.md`)
+
+## 高清架构与简历图鉴
+
+- [AI Agent 简历红黑逐行改写图鉴](https://github.com/xqnode/ai-agent-atlas/blob/main/diagrams/resume-rewrite/README.md) (`diagrams/resume-rewrite/README.md`, 7 张高清图)
+- [生产级 AI Agent 系统设计：12 模块全景图鉴](https://github.com/xqnode/ai-agent-atlas/blob/main/diagrams/system-design-12-modules/README.md) (`diagrams/system-design-12-modules/README.md`, 15 张高清图)
+
+## 零依赖 3 分钟可跑模板
+
+- [模板 01：RAG 混合检索 + SQL 权限硬隔离 + 分组离线评测](https://github.com/xqnode/ai-agent-atlas/blob/main/starters/01-rag-hybrid-acl/README.md) (`starters/01-rag-hybrid-acl/README.md`)
+- [模板 02：Agent 人工确认暂停（HITL）+ 幂等防重落库](https://github.com/xqnode/ai-agent-atlas/blob/main/starters/02-agent-hitl-idempotent/README.md) (`starters/02-agent-hitl-idempotent/README.md`)
+
+## 可直接复制的生产防坑代码
+
+- [3 段可直接复制的生产防坑代码](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/README.md) (`snippets/README.md`)
+- [`prompt_cache_budget.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/prompt_cache_budget.py) (`snippets/prompt_cache_budget.py`)
+- [`sse_cancel_and_truncation.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/sse_cancel_and_truncation.py) (`snippets/sse_cancel_and_truncation.py`)
+- [`tool_idempotency_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/tool_idempotency_guard.py) (`snippets/tool_idempotency_guard.py`)
+
+## 求职简历与高频面试资料
+
+- [AI Agent 应用开发简历投前 1 分钟自检清单](https://github.com/xqnode/ai-agent-atlas/blob/main/interview/resume-checklist.md) (`interview/resume-checklist.md`)
+- [AI Agent 应用开发高频面试 20 题速答](https://github.com/xqnode/ai-agent-atlas/blob/main/interview/top-20-questions.md) (`interview/top-20-questions.md`)
+
+## 约束与边界声明
+
+- 语言：全仓纯中文，统一使用 `LLM_*` 环境变量约定（`LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL` / `EMBEDDING_MODEL`）。
+- 运行环境：Python 3.10+，核心模板与防坑脚本零第三方重依赖，默认支持免 Key 离线运行并通过跨平台 CI 回归验证。

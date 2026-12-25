@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>AI Agent 应用开发体系大全 Social Preview</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1280px;
+    height: 640px;
+    overflow: hidden;
+    background: #FBF9F4;
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+    color: #13251D;
+  }
+  .canvas {
+    width: 1280px;
+    height: 640px;
+    padding: 52px 58px;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 44px;
+    background: radial-gradient(circle at 12% 18%, #F2F7F4 0%, #FBF9F4 52%, #F4EFE4 100%);
+    position: relative;
+  }
+  .frame-accent {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: linear-gradient(90deg, #144334 0%, #215946 65%, #C57A29 100%);
+  }
+  .left {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px 0;
+  }
+  .top-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .pill {
+    display: inline-block;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: #E2EFE8;
+    border: 1px solid #C6DFD1;
+    color: #144334;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+  }
+  .slug {
+    font-family: "Consolas", "Cascadia Mono", monospace;
+    font-size: 17px;
+    font-weight: 700;
+    color: #4D655A;
+  }
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  h1 {
+    font-family: "Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, serif;
+    font-size: 62px;
+    font-weight: 900;
+    line-height: 1.14;
+    letter-spacing: -0.015em;
+    color: #0F231B;
+  }
+  .tagline {
+    font-size: 25px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: #314C40;
+  }
+  .tagline strong {
+    color: #144334;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  .card {
+    background: #FFFFFF;
+    border: 1.5px solid #E2DACB;
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: 0 3px 10px rgba(20, 67, 52, 0.05);
+  }
+  .card-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: #144334;
+  }
+  .card-desc {
+    font-size: 15px;
+    font-weight: 500;
+    color: #4B6156;
+    line-height: 1.35;
+  }
+  .right {
+    width: 458px;
+    background: #13392D;
+    border-radius: 18px;
+    padding: 28px 28px 26px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #F6F4EE;
+    box-shadow: 0 14px 36px rgba(19, 57, 45, 0.18);
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #265947;
+    padding-bottom: 16px;
+  }
+  .panel-title {
+    font-size: 18px;
+    font-weight: 800;
+    color: #EDF7F2;
+  }
+  .panel-tag {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #215745;
+    color: #F4C97A;
+    letter-spacing: 0.05em;
+  }
+  .layers {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .layer {
+    background: #1B4B3C;
+    border: 1px solid #2C6A55;
+    border-radius: 12px;
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .layer-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .layer-idx {
+    font-family: "Consolas", monospace;
+    font-size: 14px;
+    font-weight: 800;
+    color: #F4C97A;
+    background: rgba(244, 201, 122, 0.14);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+  .layer-name {
+    font-size: 18px;
+    font-weight: 800;
+    color: #FFFFFF;
+  }
+  .layer-mods {
+    font-size: 14px;
+    font-weight: 500;
+    color: #CBE5DA;
+    padding-left: 2px;
+  }
+  .panel-foot {
+    border-top: 1px solid #265947;
+    padding-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    color: #AED4C5;
+  }
+  .author {
+    font-weight: 800;
+    color: #FFFFFF;
+  }
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="frame-accent"></div>
+    <div class="left">
+      <div class="top-row">
+        <span class="pill">开源中文工程手册</span>
+        <span class="slug">xqnode/ai-agent-atlas</span>
+      </div>
+
+      <div class="hero">
+        <h1>AI Agent<br>应用开发体系大全</h1>
+        <div class="tagline">
+          <strong>实战 · 架构 · 求职 · 面试</strong><br>
+          把大厂生产架构与前沿踩坑嚼碎，克隆 3 分钟本机跑通
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <div class="card-title">四层 12 模块体系</div>
+          <div class="card-desc">高清架构图鉴 + 在线书架随时查</div>
+        </div>
+        <div class="card">
+          <div class="card-title">零依赖免 Key 模板</div>
+          <div class="card-desc">SQL 权限隔离 · 审批暂停 · 并发幂等</div>
+        </div>
+        <div class="card">
+          <div class="card-title">真实开源 PR 防坑</div>
+          <div class="card-desc">SSE 断连 · 截断识别 · 缓存断点控制</div>
+        </div>
+        <div class="card">
+          <div class="card-title">求职与面试闭环</div>
+          <div class="card-desc">简历红黑逐行改写 + 高频连环追问</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="panel-head">
+        <span class="panel-title">从 Demo 到生产 · 架构主线</span>
+        <span class="panel-tag">6 VOLUMES</span>
+      </div>
+
+      <div class="layers">
+        <div class="layer">
+          <div class="layer-top">
+            <span class="layer-idx">L1</span>
+            <span class="layer-name">输入与知识层</span>
+          </div>
+          <div class="layer-mods">Context &amp; KV Cache · 企业级 RAG · Memory 记忆</div>
+        </div>
+        <div class="layer">
+          <div class="layer-top">
+            <span class="layer-idx">L2</span>
+            <span class="layer-name">编排与模型层</span>
+          </div>
+          <div class="layer-mods">8 种编排模式 · Multi-Agent 边界 · Model Router</div>
+        </div>
+        <div class="layer">
+          <div class="layer-top">
+            <span class="layer-idx">L3</span>
+            <span class="layer-name">交互与安全层</span>
+          </div>
+          <div class="layer-mods">Streaming &amp; HITL · Tools &amp; MCP · Security 沙箱</div>
+        </div>
+        <div class="layer">
+          <div class="layer-top">
+            <span class="layer-idx">L4</span>
+            <span class="layer-name">运行与评测层</span>
+          </div>
+          <div class="layer-mods">Harness 断点恢复 · Observability · Eval 评测</div>
+        </div>
+      </div>
+
+      <div class="panel-foot">
+        <span>Docsify · llms.txt · Python 3.10+ · MIT</span>
+        <span class="author">程序员青戈</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

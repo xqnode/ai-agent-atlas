@@ -1,0 +1,19 @@
+name: 内容勘误与死链反馈
+description: 反馈正文技术误差、错别字、图鉴显示问题或失效链接
+title: "[勘误] "
+labels: ["documentation"]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: 问题位置（文件路径或在线阅读页链接）
+      placeholder: 例如：book/01-input-and-knowledge/README.md 或 interview/top-20-questions.md 第 8 题
+    validations:
+      required: true
+  - type: textarea
+    id: detail
+    attributes:
+      label: 问题描述与修改建议
+      placeholder: 请说明原文哪里有误差、为什么不对，以及建议改成什么（如有官方文档或开源 PR 出处欢迎附链接）
+    validations:
+      required: true

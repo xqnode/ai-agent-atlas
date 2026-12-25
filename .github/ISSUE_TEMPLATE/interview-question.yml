@@ -1,0 +1,31 @@
+name: 高频面试追问补充
+description: 推荐真实一二面中高频被问到的 AI Agent 工程追问，纳入第六卷面试模块
+title: "[面试补充] "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: layer
+    attributes:
+      label: 所属架构层
+      options:
+        - 第一层：输入与知识（Context / RAG / Memory）
+        - 第二层：编排与模型（Orchestration / Multi-Agent / Model Router）
+        - 第三层：交互与安全（Streaming / HITL / Tools & MCP / Security）
+        - 第四层：运行与评测（Harness / Observability / Evals）
+        - 简历改写与项目表达
+    validations:
+      required: true
+  - type: input
+    id: question
+    attributes:
+      label: 原题或连环追问
+      placeholder: 例如：审批挂起 2 小时期间底层库存变了，恢复执行怎么防按过期现场下单？
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: 考察重点或参考答法（可选）
+      placeholder: 欢迎分享面试官具体往哪一层追问，或你的工程应对思路
+    validations:
+      required: false

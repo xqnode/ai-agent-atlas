@@ -1,0 +1,26 @@
+name: 生产故障排障案例投稿
+description: 分享经过脱敏的一线 Agent / RAG 线上事故与根因修法，纳入第五卷排障手册
+title: "[排障案例] "
+labels: ["enhancement"]
+body:
+  - type: input
+    id: symptom
+    attributes:
+      label: 线上症状表现（一句话说清现象）
+      placeholder: 例如：前端点停止生成后，后端与上游模型连接未关闭导致持续计费
+    validations:
+      required: true
+  - type: textarea
+    id: root_cause
+    attributes:
+      label: 排查步骤与真实根因
+      placeholder: 1. 第一排查动作；2. 根因定位；3. 如有开源 PR / Issue 参考可附链接
+    validations:
+      required: true
+  - type: textarea
+    id: fix_and_test
+    attributes:
+      label: 修复方案与如何写回归测试验真
+      placeholder: 请确保已彻底脱敏，不含任何公司内部地址、密钥或专有业务数据
+    validations:
+      required: true

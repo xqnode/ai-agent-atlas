@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 在线阅读站（Docsify）
+    url: https://xqnode.github.io/ai-agent-atlas/
+    about: 浏览完整体系手册、全文搜索与高清图鉴灯箱放大
+  - name: 青戈AI小栈（教程与题库）
+    url: https://ai.codenice.cn/?utm_source=github&utm_medium=issue_template&utm_campaign=ai-agent-atlas
+    about: 访问完整企业级项目源码与系统在线面试题库

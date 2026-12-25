@@ -1,0 +1,28 @@
+# 第二卷 · 编排、协作与模型层（Orchestration · Multi-Agent · Model Router）
+
+[返回全书地图](../README.md)
+
+有了干净的上下文和可靠的知识检索之后，真正决定 Agent 是「能稳定交差的数字员工」还是「失控烧钱的死循环脚本」的，是**编排控制流与模型调度层**。
+
+- **第 04 章 · Agent 运行全流程与 8 种核心编排模式**：确定性编排（串行 / 路由 / 并行分治）vs 自主控制流（ReAct / Plan-and-Execute / 反思），以及生产级「外硬内柔（Workflow + Skill）」选型原则。
+- **第 05 章 · Multi-Agent 多智能体协作与拆分红线**：什么时候绝不该拆多 Agent；单 Agent / Sub-Agent / 多 Agent 三选一决策树；上下文隔离与写库权限归口。
+- **第 06 章 · Model Router 模型路由、结构化输出与容灾**：按任务难度分层路由、JSON Schema + 强类型校验与有界自修正、流式首包前容灾切备与统一 `LLM_*` 抽象层。
+
+## 核心架构图鉴速览（模块 06–08）
+
+| 06 · Orchestration 编排循环 | 07 · Multi-Agent 多智能体 | 08 · Model Router 模型路由 |
+| :---: | :---: | :---: |
+| <img src="../../diagrams/system-design-12-modules/06.png" width="280" alt="06 Orchestration 编排循环"> | <img src="../../diagrams/system-design-12-modules/07.png" width="280" alt="07 Multi-Agent 多智能体"> | <img src="../../diagrams/system-design-12-modules/08.png" width="280" alt="08 Model Router 模型路由"> |
+
+## 本卷立刻可核对的工程要点
+
+1. **优先确定性编排**：能用固定步骤 + 条件分支写清的业务流程，不要硬上全自主循环，减少不可控步数与延迟。
+2. **多 Agent 拆分要有硬理由**：只在需要上下文隔离、独立权限边界、不同规格模型分工或并行探索时再拆，写库必须收口到主控或确定性服务。
+3. **关联面试追问**：[第 1 / 3 / 4 / 18 题速答](../../interview/top-20-questions.md)
+
+> [!NOTE]
+> 本卷 3 篇完整深挖正文（含 Agent 运行全流程 8 页图鉴与 8 种核心模式 9 页图鉴）将于 `v2.0.0` 完整上线。
+
+---
+
+上一卷：[第一卷 · 输入与知识层](../01-input-and-knowledge/README.md) · 下一卷：[第三卷 · 交互、协议与执行安全层](../03-interaction-and-safety/README.md)

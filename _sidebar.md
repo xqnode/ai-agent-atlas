@@ -1,0 +1,36 @@
+* [首页 · 体系总览](/README.md)
+* [全书导读 · 6 卷地图](/book/README.md)
+
+* 卷首 · 全局入场
+  * [AI Agent 四层架构全景与速通路线](/book/00-start/README.md)
+
+* 第一卷 · 输入与知识层
+  * [卷览 · Context / RAG / Memory](/book/01-input-and-knowledge/README.md)
+  * [模板 01 · 混合检索与 SQL 权限硬隔离](/starters/01-rag-hybrid-acl/README.md)
+
+* 第二卷 · 编排、协作与模型层
+  * [卷览 · 编排循环 / 多智能体 / 模型路由](/book/02-orchestration-and-model/README.md)
+
+* 第三卷 · 交互、协议与执行安全层
+  * [卷览 · 流式审批 / Tools & MCP / 安全沙箱](/book/03-interaction-and-safety/README.md)
+  * [模板 02 · 人工确认暂停与幂等防重](/starters/02-agent-hitl-idempotent/README.md)
+
+* 第四卷 · 运行、治理与离线评测层
+  * [卷览 · Harness / 观测成本 / Eval](/book/04-runtime-and-evals/README.md)
+
+* 第五卷 · 生产排障与前沿导读
+  * [卷览 · 上线底线清单与排障索引](/book/05-troubleshooting-and-reading/README.md)
+  * [3 段可直接复制的生产防坑代码](/snippets/README.md)
+
+* 第六卷 · 求职、简历与面试通关
+  * [卷览 · 求职闭环指南](/book/06-career-and-interview/README.md)
+  * [简历红黑逐行改写图鉴（7 张）](/diagrams/resume-rewrite/README.md)
+  * [投简历前 1 分钟自检清单](/interview/resume-checklist.md)
+  * [高频面试 20 题速答与连环追问](/interview/top-20-questions.md)
+
+* 高清图鉴画廊
+  * [生产级 12 模块系统设计图鉴（15 张）](/diagrams/system-design-12-modules/README.md)
+
+* 版本与协作
+  * [更新日志 CHANGELOG](/CHANGELOG.md)
+  * [参与贡献 CONTRIBUTING](/CONTRIBUTING.md)

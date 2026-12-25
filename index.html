@@ -1,0 +1,712 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI Agent 应用开发体系大全 · ai-agent-atlas</title>
+  <meta name="description" content="AI Agent 应用开发体系大全（实战 · 架构 · 求职 · 面试）：覆盖 Context、RAG、Memory、编排、多智能体、模型路由、流式审批、MCP、安全沙箱、Harness、观测成本与离线评测，提供高清图鉴、零依赖可跑代码与高频面试追问。" />
+  <meta name="keywords" content="AI Agent, Agent Harness, Context Engineering, RAG, LangGraph, MCP, Memory, Eval Harness, AI 应用开发, 大模型面试, 简历改写" />
+  <meta name="author" content="程序员青戈" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="theme-color" content="#144334" />
+
+  <link rel="canonical" href="https://xqnode.github.io/ai-agent-atlas/" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:site_name" content="AI Agent 应用开发体系大全" />
+  <meta property="og:url" content="https://xqnode.github.io/ai-agent-atlas/" />
+  <meta property="og:title" content="AI Agent 应用开发体系大全 · 实战架构、生产排障、简历改写与可跑代码" />
+  <meta property="og:description" content="面向 AI 应用开发学习、求职与生产落地的开源中文工程手册：四层 12 模块高清图鉴、真实开源 PR 防坑代码、零依赖 3 分钟可跑模板与高频连环追问。" />
+  <meta property="og:image" content="https://xqnode.github.io/ai-agent-atlas/assets/social-preview.png" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta property="og:image:alt" content="AI Agent 应用开发体系大全" />
+
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="AI Agent 应用开发体系大全 · ai-agent-atlas" />
+  <meta name="twitter:description" content="四层 12 模块生产架构图鉴、零依赖 3 分钟可跑模板、真实开源 PR 防坑代码与求职面试通关指南。" />
+  <meta name="twitter:image" content="https://xqnode.github.io/ai-agent-atlas/assets/social-preview.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "AI Agent 应用开发体系大全",
+    "alternateName": "ai-agent-atlas",
+    "url": "https://xqnode.github.io/ai-agent-atlas/",
+    "inLanguage": "zh-CN",
+    "description": "面向 AI 应用开发学习、求职与生产落地的开源中文工程手册，覆盖四层 12 模块生产架构、高清图鉴、零依赖可跑模板与高频面试追问。",
+    "author": {
+      "@type": "Person",
+      "name": "程序员青戈",
+      "url": "https://github.com/xqnode"
+    },
+    "sameAs": [
+      "https://github.com/xqnode/ai-agent-atlas",
+      "https://ai.codenice.cn/"
+    ]
+  }
+  </script>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/themes/vue.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism.min.css" />
+
+  <style>
+    :root {
+      --atlas-pine: #144334;
+      --atlas-pine-soft: #215946;
+      --atlas-pine-tint: #E8F2ED;
+      --atlas-amber: #C57A29;
+      --atlas-amber-tint: #FDF4E7;
+      --atlas-slate: #102837;
+      --atlas-paper: #FBF9F4;
+      --atlas-surface: #FFFFFF;
+      --atlas-surface-alt: #F4F0E7;
+      --atlas-text: #1B2A23;
+      --atlas-muted: #52665C;
+      --atlas-border: #E5DFD3;
+      --atlas-code-bg: #F3F0E8;
+      --theme-color: var(--atlas-pine);
+    }
+
+    html[data-theme="dark"] {
+      --atlas-pine: #57C49E;
+      --atlas-pine-soft: #75D4B2;
+      --atlas-pine-tint: #163027;
+      --atlas-amber: #E9A957;
+      --atlas-amber-tint: #2B2114;
+      --atlas-paper: #0F1714;
+      --atlas-surface: #141F1B;
+      --atlas-surface-alt: #1A2823;
+      --atlas-text: #E5EFEA;
+      --atlas-muted: #9CB4A8;
+      --atlas-border: #253831;
+      --atlas-code-bg: #1B2924;
+      --theme-color: var(--atlas-pine);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--atlas-paper);
+      color: var(--atlas-text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      z-index: auto !important;
+    }
+
+    .sidebar {
+      background: var(--atlas-surface);
+      border-right: 1px solid var(--atlas-border);
+      color: var(--atlas-text);
+      z-index: 30 !important;
+    }
+
+    .sidebar .app-name {
+      margin: 12px 12px 14px;
+      font-size: 16px;
+      line-height: 1.35;
+    }
+
+    .sidebar .app-name-link {
+      color: var(--atlas-pine) !important;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .sidebar .search {
+      border-bottom: 1px solid var(--atlas-border);
+      padding: 10px 14px;
+    }
+
+    .sidebar .search input {
+      background: var(--atlas-paper);
+      color: var(--atlas-text);
+      border: 1px solid var(--atlas-border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+
+    .sidebar .search input:focus {
+      border-color: var(--atlas-pine);
+    }
+
+    .sidebar .search .matching-post {
+      border-bottom: 1px solid var(--atlas-border);
+    }
+
+    .sidebar ul li a {
+      color: var(--atlas-text);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .sidebar ul li.active > a {
+      color: var(--atlas-pine);
+      font-weight: 700;
+      border-right: 3px solid var(--atlas-pine);
+    }
+
+    .sidebar ul li p {
+      color: var(--atlas-muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin: 14px 0 4px;
+    }
+
+    /* Fixed opaque top header bar so scrolled content never bleeds behind navbar */
+    .atlas-topbar-bg {
+      position: fixed;
+      top: 0;
+      left: 300px;
+      right: 0;
+      height: 52px;
+      background: var(--atlas-paper);
+      border-bottom: 1px solid var(--atlas-border);
+      z-index: 5;
+      pointer-events: none;
+      transition: left 0.25s ease-out;
+    }
+
+    body.close .atlas-topbar-bg {
+      left: 0;
+    }
+
+    .app-nav {
+      position: fixed;
+      top: 0;
+      left: 300px;
+      right: 60px;
+      height: 52px;
+      margin: 0;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      z-index: 15 !important;
+      transition: left 0.25s ease-out;
+    }
+
+    body.close .app-nav {
+      left: 0;
+    }
+
+    .app-nav > ul {
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .app-nav,
+    .app-nav a,
+    .app-nav li a {
+      color: var(--atlas-text) !important;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 1 !important;
+    }
+
+    .app-nav a:hover,
+    .app-nav a.active {
+      color: var(--atlas-pine) !important;
+      border-bottom-color: var(--atlas-pine);
+    }
+
+    .content {
+      background: var(--atlas-paper);
+      padding-top: 56px;
+    }
+
+    .markdown-section {
+      max-width: 920px;
+      width: 100%;
+      padding: 28px 36px 72px;
+      color: var(--atlas-text);
+      font-size: 16px;
+      line-height: 1.82;
+    }
+
+    .markdown-section h1,
+    .markdown-section h2,
+    .markdown-section h3,
+    .markdown-section h4,
+    .markdown-section .anchor,
+    .markdown-section .anchor span {
+      color: var(--atlas-text) !important;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .markdown-section h1 {
+      font-family: "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+      border-bottom: 2px solid var(--atlas-border);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+
+    .markdown-section h2 {
+      border-bottom: 1px solid var(--atlas-border);
+      padding-bottom: 8px;
+      margin-top: 36px;
+    }
+
+    .markdown-section a {
+      color: var(--atlas-pine);
+      font-weight: 600;
+      text-decoration: none;
+      border-bottom: 1px solid transparent;
+    }
+
+    .markdown-section a:hover {
+      border-bottom-color: var(--atlas-pine);
+    }
+
+    .markdown-section strong {
+      color: var(--atlas-text);
+    }
+
+    .markdown-section blockquote {
+      border-left: 4px solid var(--atlas-pine);
+      background: var(--atlas-surface);
+      color: var(--atlas-muted);
+      padding: 12px 18px;
+      border-radius: 0 10px 10px 0;
+      margin: 18px 0;
+    }
+
+    .markdown-section .atlas-callout {
+      border-left: 4px solid var(--atlas-pine);
+      background: var(--atlas-pine-tint);
+      color: var(--atlas-text);
+      padding: 14px 18px;
+      border-radius: 0 10px 10px 0;
+      margin: 20px 0;
+    }
+
+    .markdown-section .atlas-callout.warning {
+      border-left-color: var(--atlas-amber);
+      background: var(--atlas-amber-tint);
+    }
+
+    .markdown-section .atlas-callout-title {
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      color: var(--atlas-pine);
+      margin-bottom: 6px;
+    }
+
+    .markdown-section .atlas-callout.warning .atlas-callout-title {
+      color: var(--atlas-amber);
+    }
+
+    .markdown-section table {
+      display: table;
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      background: var(--atlas-surface);
+      border: 1px solid var(--atlas-border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .markdown-section tr:nth-child(2n) {
+      background: var(--atlas-surface-alt);
+    }
+
+    .markdown-section th {
+      background: var(--atlas-pine-tint);
+      color: var(--atlas-text);
+      font-weight: 700;
+      text-align: left;
+    }
+
+    .markdown-section th,
+    .markdown-section td {
+      border: 1px solid var(--atlas-border);
+      padding: 10px 13px;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .markdown-section code {
+      background: var(--atlas-code-bg);
+      color: var(--atlas-pine-soft);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 0.88em;
+    }
+
+    .markdown-section pre {
+      background: var(--atlas-code-bg) !important;
+      border: 1px solid var(--atlas-border);
+      border-radius: 10px;
+      padding: 14px 16px !important;
+    }
+
+    .markdown-section pre > code {
+      background: transparent;
+      color: var(--atlas-text);
+      padding: 0;
+    }
+
+    .markdown-section img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      box-shadow: 0 4px 18px rgba(16, 40, 55, 0.08);
+    }
+
+    .markdown-section p img[src*="img.shields.io"],
+    .markdown-section p img[src*="codenice.svg"] {
+      border-radius: 4px;
+      box-shadow: none;
+    }
+
+    .markdown-section details {
+      background: var(--atlas-surface);
+      border: 1px solid var(--atlas-border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin: 16px 0;
+    }
+
+    .markdown-section summary {
+      cursor: pointer;
+      color: var(--atlas-pine);
+      font-weight: 700;
+    }
+
+    .sidebar-toggle {
+      background: var(--atlas-surface);
+      border-top-right-radius: 8px;
+      border: 1px solid var(--atlas-border);
+    }
+
+    .sidebar-toggle span {
+      background-color: var(--atlas-pine);
+    }
+
+    .atlas-theme-btn {
+      position: fixed;
+      top: 9px;
+      right: 16px;
+      z-index: 40;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--atlas-border);
+      background: var(--atlas-surface);
+      color: var(--atlas-text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .atlas-theme-btn:hover {
+      border-color: var(--atlas-pine);
+      color: var(--atlas-pine);
+    }
+
+    .atlas-mobile-title {
+      display: none;
+    }
+
+    .docsify-pagination-container {
+      border-top: 1px solid var(--atlas-border) !important;
+      margin-top: 44px !important;
+    }
+
+    .pagination-item-label,
+    .pagination-item-title {
+      color: var(--atlas-pine) !important;
+    }
+
+    html[data-theme="dark"] .token.comment,
+    html[data-theme="dark"] .token.prolog { color: #7e9a8d; }
+    html[data-theme="dark"] .token.keyword { color: #7ad7b6; }
+    html[data-theme="dark"] .token.string { color: #f0be73; }
+    html[data-theme="dark"] .token.function { color: #8cc5ff; }
+    html[data-theme="dark"] .token.number { color: #e99a86; }
+    html[data-theme="dark"] .token.operator,
+    html[data-theme="dark"] .token.punctuation { color: #b7cbc1; }
+
+    @media (max-width: 768px) {
+      .atlas-topbar-bg {
+        left: 0;
+        height: 48px;
+      }
+      .atlas-mobile-title {
+        display: flex;
+        align-items: center;
+        position: fixed;
+        top: 0;
+        left: 56px;
+        right: 56px;
+        height: 48px;
+        z-index: 20 !important;
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--atlas-pine);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .app-nav {
+        display: none;
+      }
+      .sidebar-toggle {
+        top: 6px !important;
+        bottom: auto !important;
+        left: 10px !important;
+        width: 36px !important;
+        height: 36px !important;
+        padding: 8px !important;
+        border-radius: 8px !important;
+        z-index: 45 !important;
+      }
+      body.close .sidebar-toggle {
+        left: 10px !important;
+        width: 36px !important;
+      }
+      .atlas-theme-btn {
+        top: 7px;
+        right: 12px;
+        width: 34px;
+        height: 34px;
+        z-index: 45 !important;
+      }
+      body .content,
+      body.close .content {
+        left: 0 !important;
+        right: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        padding-top: 52px !important;
+      }
+      .markdown-section {
+        max-width: 100% !important;
+        width: 100% !important;
+        padding: 16px 16px 56px;
+        font-size: 15px;
+      }
+      .markdown-section table {
+        display: block;
+        width: 100%;
+        overflow-x: auto;
+      }
+    }
+  </style>
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("atlas-theme");
+        if (saved === "dark" || saved === "light") {
+          document.documentElement.setAttribute("data-theme", saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="atlas-topbar-bg" aria-hidden="true"></div>
+  <div class="atlas-mobile-title">AI Agent 应用开发体系大全</div>
+  <button class="atlas-theme-btn" id="atlas-theme-toggle" type="button" aria-label="切换深浅色主题" title="切换深浅色主题">☾</button>
+  <div id="app">正在加载《AI Agent 应用开发体系大全》…</div>
+
+  <script>
+    (function () {
+      var REPO_BLOB_BASE = "https://github.com/xqnode/ai-agent-atlas/blob/main/";
+
+      function resolveRepoPath(relPath, currentFile) {
+        var cleanFile = (currentFile || "README.md").replace(/^\/+/, "");
+        var baseDir = cleanFile.indexOf("/") >= 0 ? cleanFile.replace(/[^/]+$/, "") : "";
+        var resolved = new URL(relPath, "https://atlas.local/" + baseDir);
+        return {
+          pathname: resolved.pathname.replace(/^\/+/, ""),
+          hash: resolved.hash ? resolved.hash.slice(1) : ""
+        };
+      }
+
+      window.$docsify = {
+        name: "AI Agent 应用开发体系大全",
+        nameLink: "#/",
+        repo: "",
+        loadSidebar: true,
+        loadNavbar: true,
+        subMaxLevel: 3,
+        relativePath: true,
+        auto2top: true,
+        topMargin: 64,
+        search: {
+          maxAge: 86400000,
+          paths: "auto",
+          placeholder: "搜索体系知识点、故障症状、面试题…",
+          noData: "未找到匹配内容",
+          depth: 4,
+          hideOtherSidebarContent: false
+        },
+        pagination: {
+          previousText: "上一节",
+          nextText: "下一节",
+          crossChapter: true,
+          crossChapterText: true
+        },
+        copyCode: {
+          buttonText: "复制",
+          errorText: "复制失败",
+          successText: "已复制"
+        },
+        plugins: [
+          function atlasEnhancements(hook, vm) {
+            hook.afterEach(function (html) {
+              var currentFile = (vm && vm.route && vm.route.file) || "README.md";
+
+              // 1. Rewrite raw HTML relative <img src="..."> so gallery pages load properly in Docsify
+              html = html.replace(
+                /(<img\b[^>]*?\bsrc=["'])([^"']+)(["'])/gi,
+                function (full, prefix, src, suffix) {
+                  if (/^(?:https?:|data:|\/|#)/i.test(src)) {
+                    return full;
+                  }
+                  try {
+                    var res = resolveRepoPath(src, currentFile);
+                    return prefix + res.pathname + suffix;
+                  } catch (e) {
+                    return full;
+                  }
+                }
+              );
+
+              // 2. Rewrite local raw HTML <a href="...md"> to Docsify hash routes and local code files to GitHub blob
+              html = html.replace(
+                /(<a\b[^>]*?\bhref=["'])([^"']+)(["'][^>]*>)/gi,
+                function (full, prefix, href, suffix) {
+                  var hashCodeMatch = href.match(/^#\/(.+\.(?:py|json|jsonl|yaml|yml|example)|LICENSE)$/i);
+                  if (hashCodeMatch) {
+                    var blobFromHash = REPO_BLOB_BASE + hashCodeMatch[1];
+                    if (!/\btarget=/i.test(suffix)) {
+                      suffix = suffix.replace(/>$/, ' target="_blank" rel="noopener">');
+                    }
+                    return prefix + blobFromHash + suffix;
+                  }
+                  if (/^(?:https?:|mailto:|javascript:|#)/i.test(href)) {
+                    return full;
+                  }
+                  try {
+                    var res = resolveRepoPath(href, currentFile);
+                    if (/\.md$/i.test(res.pathname)) {
+                      var routePath = res.pathname.replace(/\.md$/i, "");
+                      var hashUrl = "#/" + routePath + (res.hash ? "?id=" + encodeURIComponent(res.hash) : "");
+                      return prefix + hashUrl + suffix;
+                    }
+                    if (/\.(?:py|json|jsonl|yaml|yml|example)$/i.test(res.pathname) || res.pathname === "LICENSE") {
+                      var blobHref = REPO_BLOB_BASE + res.pathname;
+                      if (!/\btarget=/i.test(suffix)) {
+                        suffix = suffix.replace(/>$/, ' target="_blank" rel="noopener">');
+                      }
+                      return prefix + blobHref + suffix;
+                    }
+                    return full;
+                  } catch (e) {
+                    return full;
+                  }
+                }
+              );
+
+              // 3. Render GitHub-style alert blockquotes (> [!TIP], > [!NOTE], > [!WARNING]) as styled cards
+              html = html.replace(
+                /<blockquote>\s*<p>\[!(TIP|NOTE|IMPORTANT|WARNING|CAUTION)\]\s*([\s\S]*?)<\/p>([\s\S]*?)<\/blockquote>/gi,
+                function (_, kind, first, rest) {
+                  var upper = kind.toUpperCase();
+                  var labelMap = {
+                    TIP: "提示",
+                    NOTE: "说明",
+                    IMPORTANT: "核心要点",
+                    WARNING: "注意边界",
+                    CAUTION: "高危警示"
+                  };
+                  var cls = upper === "WARNING" || upper === "CAUTION" ? "atlas-callout warning" : "atlas-callout";
+                  return (
+                    '<div class="' + cls + '">' +
+                    '<div class="atlas-callout-title">' + (labelMap[upper] || upper) + '</div>' +
+                    '<p>' + first + '</p>' + rest +
+                    '</div>'
+                  );
+                }
+              );
+
+              return html;
+            });
+
+            hook.doneEach(function () {
+              // Ensure all images inside markdown-section support Docsify medium-zoom cleanly
+              if (window.mermaid) {
+                var blocks = document.querySelectorAll('pre[data-lang="mermaid"] > code');
+                blocks.forEach(function (codeEl, idx) {
+                  var pre = codeEl.parentElement;
+                  var wrap = document.createElement("div");
+                  wrap.className = "mermaid";
+                  wrap.id = "atlas-mermaid-" + idx;
+                  wrap.textContent = codeEl.textContent;
+                  pre.parentNode.replaceChild(wrap, pre);
+                });
+                try {
+                  window.mermaid.run({ querySelector: ".mermaid" });
+                } catch (e) {}
+              }
+            });
+          }
+        ]
+      };
+
+      var btn = document.getElementById("atlas-theme-toggle");
+      function syncIcon() {
+        var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        btn.textContent = isDark ? "☀" : "☾";
+      }
+      syncIcon();
+      btn.addEventListener("click", function () {
+        var next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem("atlas-theme", next); } catch (e) {}
+        syncIcon();
+      });
+    })();
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/docsify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/plugins/search.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/plugins/zoom-image.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-copy-code@3.0.0/dist/docsify-copy-code.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-pagination@2.10.1/dist/docsify-pagination.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-yaml.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-sql.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+  <script>
+    if (window.mermaid) {
+      window.mermaid.initialize({ startOnLoad: false, theme: "neutral" });
+    }
+  </script>
+</body>
+</html>
