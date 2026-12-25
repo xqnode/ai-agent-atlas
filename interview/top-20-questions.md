@@ -1,4 +1,4 @@
-# AI Agent & RAG 开发高频面试 20 题速答
+# AI Agent 应用开发高频面试 20 题速答
 
 [返回仓库首页](../README.md) · [查看简历红黑改写自检](resume-checklist.md)
 

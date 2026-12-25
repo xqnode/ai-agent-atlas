@@ -1,4 +1,4 @@
-# AI Agent / RAG 简历投前 1 分钟自检清单
+# AI Agent 应用开发简历投前 1 分钟自检清单
 
 [返回仓库首页](../README.md) · [查看 7 张简历红黑改写对照图](../diagrams/resume-rewrite/README.md)
 

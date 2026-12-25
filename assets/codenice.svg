@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="132" height="26" viewBox="0 0 132 26" role="img" aria-label="青戈AI小栈">
+  <rect width="132" height="26" rx="6" fill="#102837"/>
+  <path d="m9 8 5 5-5 5m8-1h6" fill="none" stroke="#62ebc0" stroke-width="2"/>
+  <text x="31" y="18" fill="#f7fbff" font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="14" font-weight="bold">青戈AI小栈</text>
+  <path fill="none" stroke="#62ebc0" stroke-width="1.6" d="M113 17l8-8m-7 0h7v7"/>
+</svg>

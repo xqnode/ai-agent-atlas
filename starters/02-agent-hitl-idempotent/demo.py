@@ -27,7 +27,7 @@ def main() -> None:
             sku="GPU-H20",
             quantity=2,
             buyer="alice",
-            idempotency_key="req-2026-0001",
+            idempotency_key="req-0001",
         )
         print(f"   - 状态：{paused.status} | 订单表行数：{len(wf.list_orders())}")
         print(f"   - 说明：{paused.message}")
@@ -49,7 +49,7 @@ def main() -> None:
 
         print("\n3) 脏输入校验：沿用原幂等键但把采购数量从 2 改成 5")
         try:
-            wf.replay_order_by_key("req-2026-0001", "GPU-H20", 5, "alice")
+            wf.replay_order_by_key("req-0001", "GPU-H20", 5, "alice")
         except ValueError as exc:
             print(f"   - 已拦截：{exc}")
 
@@ -58,7 +58,7 @@ def main() -> None:
             sku="GPU-H20",
             quantity=3,
             buyer="bob",
-            idempotency_key="req-2026-0002",
+            idempotency_key="req-0002",
         )
         wf.mutate_inventory_externally("GPU-H20", delta=-1)
         stale_res = wf.resume_approval(paused_2.thread_id, approved=True)

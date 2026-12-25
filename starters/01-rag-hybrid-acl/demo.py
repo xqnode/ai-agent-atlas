@@ -44,7 +44,7 @@ SAMPLE_CHUNKS: tuple[DocumentChunk, ...] = (
     DocumentChunk(
         chunk_id="fin-01",
         kb_id="kb_finance",
-        title="2026 Q4 季度利润与核心客户折扣底价",
+        title="Q4 季度利润与核心客户折扣底价",
         content="核心大客户年度协议底价为挂牌价 62 折，仅财务总监与法务组可查阅，严禁对外披露。",
     ),
     DocumentChunk(
