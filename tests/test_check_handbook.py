@@ -165,6 +165,32 @@ def need_compact(used: int, limit: int, high: float = 0.8) -> bool:
         findings = check_handbook.lint_chapter(clean_doc)
         self.assertEqual(findings, [], f"正常技术章节触发误报: {findings}")
 
+    def test_catches_subjective_pain_filler_and_opening_bare_ref(self) -> None:
+        bad_doc = (
+            "# 第 03 章：测试\n\n"
+            "新会话一开场用户体验会明显打折，上限一到很快就会冒出三类更棘手的故障，甚至带来更大的麻烦。\n\n"
+            "上游框架在 mem0 #4505、graphiti #2025 里已经多次踩坑。\n\n"
+            "## 正文小节\n\n"
+            "具体排查记录见 mem0 #4505 与 `ERR-4092`。\n"
+        )
+        findings = check_handbook.lint_chapter(bad_doc)
+        error_rules = [f.rule for f in findings if f.severity == "ERROR"]
+        warn_rules = [(f.rule, f.line) for f in findings if f.severity == "WARN"]
+        self.assertIn("guide-filler", error_rules)
+        self.assertIn(("opening-bare-ref", 5), warn_rules)
+        # Body section after first H2 must NOT trigger opening-bare-ref
+        self.assertNotIn(("opening-bare-ref", 9), warn_rules)
+
+    def test_zero_false_positive_on_grounded_opening_and_inline_ref(self) -> None:
+        clean_doc = (
+            "# 第 03 章：测试\n\n"
+            "新客体验打折活动与线上日志排查记录均在库中可查，行内标识 `#4505` 不应误报。\n\n"
+            "## 正文小节\n\n"
+            "上游修复见 PR #4505。\n"
+        )
+        findings = check_handbook.lint_chapter(clean_doc)
+        self.assertEqual([f for f in findings if f.severity in ("ERROR", "WARN")], [])
+
 
 if __name__ == "__main__":
     unittest.main()

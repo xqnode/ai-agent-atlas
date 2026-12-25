@@ -48,6 +48,7 @@ RHETORICAL_FLIP_RE = re.compile(
 )
 ZH_PAREN_RE = re.compile(r"（([^（）]+)）")
 SENT_SPLIT_RE = re.compile(r"(?<=[。？！])")
+OPENING_BARE_REF_RE = re.compile(r"(?<![A-Za-z0-9_/])#\d{2,}\b")
 
 # Deterministic ERROR rules (high precision, zero normal technical false positives)
 ERROR_PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
@@ -59,9 +60,11 @@ ERROR_PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
     (
         "guide-filler",
         re.compile(
-            r"(?:本文将从|下面聊聊|一次拆透|高下立判|记住一句|第一把手术刀|直接引爆|总而言之|综上所述|随着大模型|不难发现|值得注意的是|不仅如此|拉开.{0,6}代差)"
+            r"(?:本文将从|下面聊聊|一次拆透|高下立判|记住一句|第一把手术刀|直接引爆|总而言之|综上所述|随着大模型|不难发现|值得注意的是|不仅如此|拉开.{0,6}代差"
+            r"|体验(?:(?:会|就会|往往会)(?:明显|大大|大幅|严重)?|(?:明显|大大|大幅|严重))打折"
+            r"|(?:引出|冒出|带来|引发)[^，。？！；\n]{0,6}更(?:棘手|麻烦|头疼|严重|大)的(?:问题|故障|麻烦))"
         ),
-        "命中典型 AI 预告/修辞套话，请改为直陈技术事实。",
+        "命中典型 AI 预告/修辞套话或无依据主观痛点铺垫，请改为直陈技术事实与实据。",
     ),
     (
         "mechanical-label",
@@ -268,6 +271,16 @@ def lint_chapter(text: str) -> list[Finding]:
 
         if is_table or is_nav_line or is_footer_quote:
             continue
+
+        if not h2_headings and OPENING_BARE_REF_RE.search(readable):
+            findings.append(
+                Finding(
+                    "WARN",
+                    "opening-bare-ref",
+                    idx,
+                    "章节开篇未交代上下文前不宜裸抛 PR/Issue 编号（如 #4505），首屏请先交代具体故障现象，编号与直链放正文对应小节或表格。",
+                )
+            )
 
         chapter_zh_units += _effective_zh_len(readable)
 
