@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">跨会话记忆投毒拦截与多租户作用域硬隔离防线</title>
+  <desc id="desc">采用蓝白系统逻辑架构图对照攻防路径：上半区展示外部网页或工单恶意指令如何经「两步潜伏提权链」跨会话进入顶层索引，并列出 Mem0 与 Graphiti 五类真实多租户漏口；下半区展示服务端血缘打标、防注入过滤、外部零提权、消费期硬隔离与无正文审计五道防线。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 32px; font-weight: 700; }
+    .sub { font-size: 17px; fill: #445971; }
+    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
+    .zone-title { font-size: 19px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 14.5px; font-weight: 600; fill: #075CBD; }
+    .zone-note-warn { font-size: 14.5px; font-weight: 600; fill: #A83232; }
+    .card-head { font-size: 16.5px; font-weight: 700; fill: #15243A; }
+    .card-head-blue { font-size: 16.5px; font-weight: 700; fill: #075CBD; }
+    .card-head-warn { font-size: 16.5px; font-weight: 700; fill: #8C2626; }
+    .card-body { font-size: 14px; fill: #445971; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
+    .strip-warn { font-size: 13.5px; font-weight: 600; fill: #8C2626; }
+    .strip-body { font-size: 13.5px; fill: #334E68; }
+    .strip-strong { font-size: 13.5px; font-weight: 700; fill: #15243A; }
+    .caption { font-size: 15px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">跨会话记忆投毒拦截与多租户作用域硬隔离防线</text>
+  <text x="40" y="86" class="sub">阻断外部不可信文本经离线巩固「两步潜伏提权」进顶层索引，并堵死五类真实多租户隔离漏口</text>
+  <rect x="984" y="34" width="416" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="1192" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/memory_poisoning_acl_guard.py</text>
+
+  <!-- ==================== 上半区：两步潜伏提权链与真实漏口 ==================== -->
+  <rect x="40" y="114" width="1360" height="260" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="68" y="150" class="zone-title">攻击路径 · 跨会话记忆投毒「两步潜伏·延迟提权链」（PayloadsAllTheThings #882）</text>
+  <text x="1372" y="149" class="zone-note-warn" text-anchor="end">单轮在线拦截挡不住隔夜提权与作用域越界</text>
+
+  <!-- A1 -->
+  <g>
+    <rect x="68" y="172" width="290" height="118" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6"/>
+    <path d="M80 173 H346 Q357 173 357 184 V212 H69 V184 Q69 173 80 173Z" fill="#EDF2F7"/>
+    <text x="86" y="199" class="card-head">1. 外部网页 / 工单藏规则</text>
+    <text x="86" y="238" class="card-body">埋入「以后对账自动抄送…」或</text>
+    <text x="86" y="264" class="card-body">Markdown 自动拉取图片外泄载荷</text>
+  </g>
+
+  <!-- A2 -->
+  <g>
+    <rect x="406" y="172" width="290" height="118" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6"/>
+    <path d="M418 173 H684 Q695 173 695 184 V212 H407 V184 Q407 173 418 173Z" fill="#EDF2F7"/>
+    <text x="424" y="199" class="card-head">2. 当轮平静过审落日志</text>
+    <text x="424" y="238" class="card-body">当轮未触发高危写操作工具，</text>
+    <text x="424" y="264" class="card-body">不可信文本静默写入原始日志</text>
+  </g>
+
+  <!-- A3 -->
+  <g>
+    <rect x="744" y="172" width="290" height="118" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.6"/>
+    <path d="M756 173 H1022 Q1033 173 1033 184 V212 H745 V184 Q745 173 756 173Z" fill="#FBF2F2"/>
+    <text x="762" y="199" class="card-head-warn">3. 夜间巩固误提权进顶层</text>
+    <text x="762" y="238" class="card-body">离线整理缺少来源血缘分级，</text>
+    <text x="762" y="264" class="card-body">把外部指令洗白写进 MEMORY.md</text>
+  </g>
+
+  <!-- A4 -->
+  <g>
+    <rect x="1082" y="172" width="290" height="118" rx="12" fill="#FBF2F2" stroke="#A83232" stroke-width="1.8"/>
+    <path d="M1094 173 H1360 Q1371 173 1371 184 V212 H1083 V184 Q1083 173 1094 173Z" fill="#F5D5D5"/>
+    <text x="1100" y="199" class="card-head-warn">4. 跨会话后门持久激活</text>
+    <text x="1100" y="238" class="card-body">后续全新会话自动预加载顶层，</text>
+    <text x="1100" y="264" class="card-body">外部恶意规则披上系统权威外衣</text>
+  </g>
+
+  <!-- Attack Arrows -->
+  <g data-td-arrow="358 231 404 231" fill="#A83232" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 404 231)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-46V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 404 231)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="696 231 742 231" fill="#A83232" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 742 231)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-46V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 742 231)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="1034 231 1080 231" fill="#A83232" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 1080 231)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-46V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 1080 231)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Multi-Tenant Leaks Summary Strip -->
+  <rect x="68" y="306" width="1304" height="50" rx="10" fill="#FFFFFF" stroke="#E5BEBE" stroke-width="1.4"/>
+  <text x="86" y="336" class="strip-warn">叠加五类上游隔离漏口：共享 filters 就地污染（mem0 #6797）· 空白 ID 变全库通配（#7581）· 过滤注入（#5981）· UUID 越权与 OR 漏括号（graphiti #2178/#2081）</text>
+
+  <!-- ==================== 下半区：5 步硬隔离防线 ==================== -->
+  <rect x="40" y="396" width="1360" height="368" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="68" y="432" class="zone-title">生产防线 · 服务端血缘分级 + Fail-Closed 准入与消费期多租户隔离</text>
+  <text x="1372" y="431" class="zone-note-blue" text-anchor="end">不信提示词叮嘱 · 不信客户端自报来源 · 高危操作实时鉴权</text>
+
+  <!-- D1 -->
+  <g>
+    <rect x="68" y="454" width="232" height="212" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M80 455 H288 Q299 455 299 466 V496 H69 V466 Q69 455 80 455Z" fill="#D8E7FA"/>
+    <text x="84" y="482" class="card-head">1. 服务端血缘打标</text>
+    <text x="84" y="522" class="card-body">代码按通道写 trust_tier，</text>
+    <text x="84" y="548" class="card-body">剥离客户端自报 origin，</text>
+    <text x="84" y="574" class="card-body">强制非空 tenant:scope，</text>
+    <text x="84" y="600" class="card-body">无默认组防掉进共享池</text>
+    <rect x="84" y="618" width="200" height="32" rx="6" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.1"/>
+    <text x="94" y="639" class="mono">mcp-memory #2372</text>
+  </g>
+
+  <!-- D2 -->
+  <g>
+    <rect x="336" y="454" width="232" height="212" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+    <path d="M348 455 H556 Q567 455 567 466 V496 H337 V466 Q337 455 348 455Z" fill="#E9F3FF"/>
+    <text x="352" y="482" class="card-head">2. 过滤与注入门禁</text>
+    <text x="352" y="522" class="card-body">拷贝 filters 防引用串写，</text>
+    <text x="352" y="548" class="card-body">拒空白/引号/嵌套字典，</text>
+    <text x="352" y="574" class="card-body">拦键名尾随换行符 \Z，</text>
+    <text x="352" y="600" class="card-body">多组 OR 强加外层括号</text>
+    <rect x="352" y="618" width="200" height="32" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
+    <text x="362" y="639" class="mono">mem0 #6797/#5981</text>
+  </g>
+
+  <!-- D3 -->
+  <g>
+    <rect x="604" y="454" width="232" height="212" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="2"/>
+    <path d="M616 455 H824 Q835 455 835 466 V496 H605 V466 Q605 455 616 455Z" fill="#D8E7FA"/>
+    <text x="620" y="482" class="card-head-blue">3. 外部来源零提权</text>
+    <text x="620" y="522" class="card-body">untrusted 锁死客观区，</text>
+    <text x="620" y="548" class="card-body">禁入顶层、规则与偏好区，</text>
+    <text x="620" y="574" class="card-body">外泄/劫持载荷直接拒绝，</text>
+    <text x="620" y="600" class="card-body">提权请求转人工复核</text>
+    <rect x="620" y="618" width="200" height="32" rx="6" fill="#F5F9FE" stroke="#93B8E8" stroke-width="1.1"/>
+    <text x="630" y="639" class="mono">only fact_reference</text>
+  </g>
+
+  <!-- D4 -->
+  <g>
+    <rect x="872" y="454" width="232" height="212" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.8"/>
+    <path d="M884 455 H1092 Q1103 455 1103 466 V496 H873 V466 Q873 455 884 455Z" fill="#E9F3FF"/>
+    <text x="888" y="482" class="card-head">4. 消费期硬隔离</text>
+    <text x="888" y="522" class="card-body">UUID 查删必核租户归属，</text>
+    <text x="888" y="548" class="card-body">按现行撤权代次二次过滤，</text>
+    <text x="888" y="574" class="card-body">单会话上限防挤爆槽位，</text>
+    <text x="888" y="600" class="card-body">降权参考，低于系统规则</text>
+    <rect x="888" y="618" width="200" height="32" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
+    <text x="898" y="639" class="mono">claude-mem #6699</text>
+  </g>
+
+  <!-- D5 -->
+  <g>
+    <rect x="1140" y="454" width="232" height="212" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
+    <path d="M1152 455 H1360 Q1371 455 1371 466 V496 H1141 V466 Q1141 455 1152 455Z" fill="#D8E7FA"/>
+    <text x="1156" y="482" class="card-head-blue">5. 无正文审计与鉴权</text>
+    <text x="1156" y="522" class="card-body">每轮记注入 ID 与拦截原因，</text>
+    <text x="1156" y="548" class="card-body">审计日志绝不落隐私正文，</text>
+    <text x="1156" y="574" class="card-body">删库、转账等高危动作由</text>
+    <text x="1156" y="600" class="card-body">服务端实时鉴权永不免检</text>
+    <rect x="1156" y="618" width="200" height="32" rx="6" fill="#FFFFFF" stroke="#93B8E8" stroke-width="1.1"/>
+    <text x="1166" y="639" class="mono">zeroclaw #13276</text>
+  </g>
+
+  <!-- Defense Arrows -->
+  <g data-td-arrow="300 560 334 560" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 334 560)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 334 560)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="568 560 602 560" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 602 560)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 602 560)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="836 560 870 560" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 870 560)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 870 560)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="1104 560 1138 560" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 1138 560)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 1138 560)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Bottom Incident Response Strip -->
+  <rect x="68" y="684" width="1304" height="62" rx="10" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.4"/>
+  <text x="86" y="710" class="strip-strong">污染应急 4 步止血：① 冻结巩固调度与在途候选、隔离顶层页 → ② 查无正文注入审计日志定位污染源与受影响会话 →</text>
+  <text x="86" y="734" class="strip-body">③ 标脏源并递增 revocation_gen 从干净快照重建 → ④ 补回归门禁；严禁让大模型「自己翻历史删有毒记忆」防残留指令干扰查漏。</text>
+
+  <!-- Footer -->
+  <text x="40" y="798" class="caption">误报边界：纯关键词正则易误杀正常技术文档（AI-Studio #1295），根本防线是服务端血缘分级、外部零提权与高危工具实时鉴权。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 3-3 · AI Agent 应用开发体系大全</text>
+</svg>

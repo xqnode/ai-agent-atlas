@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">实时记笔记失焦陷阱与离线 Copy-on-Write 三条件 CAS 巩固</title>
+  <desc id="desc">采用单色岩灰蓝机制图拆解实时写入短板与离线巩固并发机制：左栏对比《宝可梦》与月见山实测中实时写笔记导致的膨胀失焦、错记循环及 Graphiti/Mem0 双时间轴与删档残留故障；右栏展示 Copy-on-Write 副本巩固与围栏令牌、现行版本、撤权代次三条件 CAS 原子切版状态机。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 32px; font-weight: 700; }
+    .sub { font-size: 17px; fill: #445971; }
+    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
+    .zone-title { font-size: 19px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 14.5px; font-weight: 600; fill: #075CBD; }
+    .box-head { font-size: 16px; font-weight: 700; fill: #15243A; }
+    .box-head-blue { font-size: 16px; font-weight: 700; fill: #075CBD; }
+    .box-head-warn { font-size: 16px; font-weight: 700; fill: #8C2626; }
+    .body { font-size: 14px; fill: #445971; }
+    .body-strong { font-size: 14px; font-weight: 700; fill: #15243A; }
+    .body-warn { font-size: 14px; font-weight: 700; fill: #A83232; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 13px; font-weight: 600; fill: #1E3A5F; }
+    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #8C2626; }
+    .edge-warn { font-size: 12.5px; font-weight: 700; fill: #A83232; }
+    .caption { font-size: 15px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">实时记笔记失焦陷阱与离线 Copy-on-Write 三条件 CAS 巩固</text>
+  <text x="40" y="86" class="sub">主链路无节制写笔记会拖垮执行；离线巩固须靠不可变快照、围栏令牌与撤权代次防覆写和复活</text>
+  <rect x="996" y="34" width="404" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="1198" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/memory_consolidation_cas.py</text>
+
+  <!-- ==================== 左栏：实测翻车对照与衍生清理坑 ==================== -->
+  <rect x="40" y="114" width="576" height="650" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="68" y="150" class="zone-title">实时写入两类实测短板与衍生合并隐患</text>
+
+  <!-- Card 1: Pokemon -->
+  <g>
+    <rect x="68" y="172" width="520" height="178" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+    <path d="M80 173 H576 Q587 173 587 184 V214 H69 V184 Q69 173 80 173Z" fill="#EDF2F7"/>
+    <text x="86" y="200" class="box-head">短板 A · 目录膨胀与失焦停摆（《宝可梦》约 1 万步）</text>
+
+    <rect x="86" y="226" width="484" height="52" rx="8" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.2"/>
+    <text x="100" y="248" class="body-warn">失控实测（Sonnet 3.7）：413 文件 / 97.8 万字 → 1 枚徽章</text>
+    <text x="100" y="269" class="body">第 10,000 步附近连着 17 步只建 6 删 9 文件，零游戏动作</text>
+
+    <rect x="86" y="288" width="484" height="48" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.2"/>
+    <text x="100" y="309" class="body-strong">克制对照（Fable 5）：10 文件 / 4.3 万字 → 4 枚徽章</text>
+    <text x="100" y="328" class="body">严控文件数量与体积，把上下文留给路线计划与实测策略</text>
+  </g>
+
+  <!-- Card 2: Mt. Moon & CL-Bench -->
+  <g>
+    <rect x="68" y="368" width="520" height="172" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+    <path d="M80 369 H576 Q587 369 587 380 V410 H69 V380 Q69 369 80 369Z" fill="#EDF2F7"/>
+    <text x="86" y="396" class="box-head">短板 B · 错记自我放大与窄规则过拟合</text>
+    <text x="86" y="436" class="body">• 月见山错记循环：误记方位连续 3 次掉进同条错路；</text>
+    <text x="86" y="460" class="body">  后台 Dreaming 对照原始日志纠偏，第 1,935 步抵达华蓝市</text>
+    <text x="86" y="486" class="body">• CL-Bench 1.0 实证：强加「只记失败」规则令强模型反降分</text>
+    <rect x="86" y="498" width="484" height="30" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
+    <text x="100" y="518" class="mono">Opus 5 -0.234 / Opus 4.7 -0.150 → 硬边界下沉代码</text>
+  </g>
+
+  <!-- Card 3: Graphiti & Mem0 upstream bugs -->
+  <g>
+    <rect x="68" y="558" width="520" height="186" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.6"/>
+    <path d="M80 559 H576 Q587 559 587 570 V600 H69 V570 Q69 559 80 559Z" fill="#FBF2F2"/>
+    <text x="86" y="586" class="box-head-warn">衍生合并与删档两类真实上游故障（Graphiti / Mem0）</text>
+    <text x="86" y="624" class="body">• 双时间轴混淆（graphiti #2012/#2175）：把未来 invalid_at</text>
+    <text x="86" y="646" class="body">  误写成系统事务 expired_at，导致有效事实入库当场过期</text>
+    <text x="86" y="672" class="body">• 删档摘要复活（graphiti #2025/#2030 · mem0 #4505）：删会话</text>
+    <text x="86" y="694" class="body">  未重建衍生摘要或漏清图谱边，重启后已删敏感事实复活</text>
+    <text x="86" y="726" class="mono-warn">解：保留后续重述事实，同步重建摘要并递增撤权代次</text>
+  </g>
+
+  <!-- ==================== 右栏：Copy-on-Write + 三条件 CAS ==================== -->
+  <rect x="636" y="114" width="764" height="650" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="664" y="150" class="zone-title">离线巩固：Copy-on-Write + 三条件 CAS 切版</text>
+  <text x="1372" y="149" class="zone-note-blue" text-anchor="end">线上全程只读不可变旧版</text>
+
+  <!-- Step 1 -->
+  <g>
+    <rect x="664" y="172" width="446" height="114" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+    <path d="M676 173 H1098 Q1109 173 1109 184 V210 H665 V184 Q665 173 676 173Z" fill="#E9F3FF"/>
+    <text x="682" y="198" class="box-head">1. 锁定快照与单调围栏令牌</text>
+    <text x="682" y="236" class="body">空闲且存在新增未整理记录时申请带 TTL 租约，</text>
+    <text x="682" y="262" class="mono">记录 base_version + fencing_token + rev_gen</text>
+  </g>
+
+  <!-- Step 2 -->
+  <g>
+    <rect x="664" y="316" width="446" height="114" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+    <path d="M676 317 H1098 Q1109 317 1109 328 V354 H665 V328 Q665 317 676 317Z" fill="#E9F3FF"/>
+    <text x="682" y="342" class="box-head">2. 克隆候选副本（Copy-on-Write）</text>
+    <text x="682" y="380" class="body">仅在隔离副本对照 L1 日志纠偏、双时间轴合并与脱敏，</text>
+    <text x="682" y="406" class="body">绝不原地改写线上索引文件，杜绝读写撕裂半成品</text>
+  </g>
+
+  <!-- Step 3 -->
+  <g>
+    <rect x="664" y="460" width="446" height="114" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.8"/>
+    <path d="M676 461 H1098 Q1109 461 1109 472 V498 H665 V472 Q665 461 676 461Z" fill="#D8E7FA"/>
+    <text x="682" y="486" class="box-head">3. 确定性门禁验收（切版前拦截）</text>
+    <text x="682" y="524" class="body">校验顶层 &lt;= 200 行且 &lt;= 25 KB、禁止单行内嵌换行，</text>
+    <text x="682" y="550" class="body">校验归属租户、双时间轴合法性与删减幅度防误清空</text>
+  </g>
+
+  <!-- Step 4 -->
+  <g>
+    <rect x="664" y="604" width="446" height="140" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
+    <path d="M676 605 H1098 Q1109 605 1109 616 V642 H665 V616 Q665 605 676 605Z" fill="#D8E7FA"/>
+    <text x="682" y="630" class="box-head-blue">4. 三条件 CAS 原子切版（同锁校验）</text>
+    <text x="682" y="668" class="mono">① version == base_version（无新版抢先提交）</text>
+    <text x="682" y="694" class="mono">② fencing_token 有效且租约未超时（挡慢任务）</text>
+    <text x="682" y="720" class="mono">③ revocation_gen 未递增（防复活已删记忆）</text>
+  </g>
+
+  <!-- Vertical Main Arrows -->
+  <g data-td-arrow="887 286 887 314" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 887 314)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-28V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 887 314)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="887 430 887 458" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 887 458)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-28V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 887 458)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="887 574 887 602" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 887 602)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-28V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 887 602)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Side Panel A: Online Read-Only -->
+  <g>
+    <rect x="1152" y="172" width="220" height="258" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
+    <path d="M1164 173 H1360 Q1371 173 1371 184 V210 H1153 V184 Q1153 173 1164 173Z" fill="#D8E7FA"/>
+    <text x="1170" y="198" class="box-head-blue">线上读路径（零干扰）</text>
+    <text x="1170" y="242" class="body-strong">全程只读不可变快照</text>
+    <text x="1170" y="270" class="mono">snapshot = store_vN</text>
+    <text x="1170" y="306" class="body">• 不读巩固中候选副本</text>
+    <text x="1170" y="334" class="body">• 切版瞬间原子换指针</text>
+    <text x="1170" y="362" class="body">• 门禁失败线上零波动</text>
+    <text x="1170" y="396" class="mono">read_snapshot()</text>
+  </g>
+
+  <!-- Side Panel B: Revocation & Preemption Abort -->
+  <g>
+    <rect x="1152" y="460" width="220" height="284" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.8"/>
+    <path d="M1164 461 H1360 Q1371 461 1371 472 V498 H1153 V472 Q1153 461 1164 461Z" fill="#FBF2F2"/>
+    <text x="1170" y="486" class="box-head-warn">并发抢占与撤权拦截</text>
+    <text x="1170" y="528" class="body-strong">两类在途失效触发：</text>
+    <text x="1170" y="556" class="body">• 租约超时 → 新 Worker</text>
+    <text x="1170" y="578" class="body">  抢占并递增围栏令牌</text>
+    <text x="1170" y="608" class="body">• 删档撤权 → 立刻递增</text>
+    <text x="1170" y="630" class="body">  revocation_gen 并清摘要</text>
+    <rect x="1166" y="654" width="192" height="72" rx="8" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.2"/>
+    <text x="1178" y="678" class="body-warn">任一失配 → 0 写入</text>
+    <text x="1178" y="702" class="body">丢弃旧候选，按新版重建</text>
+  </g>
+
+  <!-- Dashed red arrow from Side Panel B to Step 4 CAS gate -->
+  <g data-td-arrow="1152 676 1112 676" fill="#A83232" data-td-size="2.4 11 9" data-td-dash="6 4"><path transform="matrix(-1 0 0 -1 1112 676)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-17V-1.2H-8.25ZM-21 1.2H-27V-1.2H-21ZM-31 1.2H-37V-1.2H-31Z"/><path transform="matrix(-1 0 0 -1 1112 676)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <rect x="1114" y="646" width="36" height="20" rx="4" fill="#F5F9FE"/>
+  <text x="1132" y="661" class="edge-warn" text-anchor="middle">否决</text>
+
+  <!-- Footer -->
+  <text x="40" y="798" class="caption">实测口径：《宝可梦》、月见山与 CL-Bench 1.0 数据源自 Anthropic 公开评测；并发抢占与撤权单测见 tests/test_all.py。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 3-2 · AI Agent 应用开发体系大全</text>
+</svg>

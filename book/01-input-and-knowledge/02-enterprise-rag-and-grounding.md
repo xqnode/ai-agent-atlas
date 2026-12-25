@@ -363,4 +363,4 @@ def verify_citations(draft: str, live_chunks: dict[str, str], *, attempt: int = 
 
 > 本章整理自 [AI Agent 应用开发体系大全](https://github.com/xqnode/ai-agent-atlas)（作者：**程序员青戈** · 延伸企业级知识库项目见 [AnchorKB 实战专题](https://ai.codenice.cn/courses/anchorkb?utm_source=github&utm_medium=chapter02&utm_campaign=ai-agent-atlas)）。
 
-继续阅读：[第一卷 · 输入与知识层导览](README.md) · [上一章：上下文工程与 KV Cache 缓存机制](01-context-and-kv-cache.md) · [手机端 6 张实证卡片画廊](../../diagrams/rag-high-recall-pitfalls/README.md)
+继续阅读：[第一卷 · 输入与知识层导览](README.md) · [上一章：上下文工程与 KV Cache 缓存机制](01-context-and-kv-cache.md) · [下一章：Memory 长期记忆 4 层架构与防投毒](03-memory-4-layers-and-poisoning-defense.md) · [手机端 6 张实证卡片画廊](../../diagrams/rag-high-recall-pitfalls/README.md)

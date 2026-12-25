@@ -8,6 +8,7 @@
   * [卷览 · Context / RAG / Memory](/book/01-input-and-knowledge/README.md)
   * [第 01 章 · 上下文工程与 KV Cache 缓存机制](/book/01-input-and-knowledge/01-context-and-kv-cache.md)
   * [第 02 章 · 企业级 RAG 架构与防错治理](/book/01-input-and-knowledge/02-enterprise-rag-and-grounding.md)
+  * [第 03 章 · Memory 长期记忆 4 层架构与防投毒](/book/01-input-and-knowledge/03-memory-4-layers-and-poisoning-defense.md)
   * [模板 01 · 混合检索与 SQL 权限硬隔离](/starters/01-rag-hybrid-acl/README.md)
 
 * 第二卷 · 编排、协作与模型层
@@ -22,7 +23,7 @@
 
 * 第五卷 · 生产排障与前沿导读
   * [卷览 · 上线底线清单与排障索引](/book/05-troubleshooting-and-reading/README.md)
-  * [6 段可直接复制的生产防坑代码](/snippets/README.md)
+  * [8 段可直接复制的生产防坑代码](/snippets/README.md)
 
 * 第六卷 · 求职、简历与面试通关
   * [卷览 · 求职闭环指南](/book/06-career-and-interview/README.md)

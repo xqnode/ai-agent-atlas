@@ -41,3 +41,5 @@ jobs:
           python snippets/context_hysteresis_compact.py
           python snippets/rag_rrf_rerank_guard.py
           python snippets/rag_citation_verifier.py
+          python snippets/memory_consolidation_cas.py
+          python snippets/memory_poisoning_acl_guard.py
