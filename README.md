@@ -4,7 +4,7 @@
 
 - **12 模块系统设计图鉴**：15 张高清架构与上线检查清单图，直接覆盖从 Demo 到生产的关键工程取舍。
 - **简历红黑逐行改写**：7 张对比图 + 投前 1 分钟自检 5 问，把空泛套话改成面试官认账的工程表述。
-- **2 套零重依赖可跑模板**：混合检索 + SQL 权限硬隔离 RAG、人工确认暂停 + 幂等防重 Agent，**免 API Key 即可离线秒跑**，配国内模型 Key（阿里云百炼 / DeepSeek）可直连真跑。
+- **2 套零重依赖可跑模板**：混合检索 + SQL 权限硬隔离 RAG、人工确认暂停 + 幂等防重 Agent，**免 API Key 即可离线秒跑**，在终端配置国内单供应商环境变量（默认阿里云百炼）可直连真跑。
 - **3 段生产防坑代码**：SSE 流式断连与截断处理、工具调用幂等防重锁、Prompt Cache 断点预算控制，附真实开源项目修复出处。
 - **20 道高频面试速答**：覆盖基础原理、RAG、编排、MCP、安全与生产追问，按一二面追问节奏整理。
 
@@ -43,7 +43,9 @@ python -m unittest discover -s tests -v
 
 ### 接入国产大模型真跑（可选）
 
-模板默认支持阿里云百炼（DashScope）、DeepSeek 等 OpenAI 兼容接口，统一使用 `LLM_*` 环境变量（见 [.env.example](.env.example)）：
+模板零第三方依赖，**不会自动读取 `.env` 文件**，而是直接读取当前终端的 `LLM_*` 环境变量（参数说明见 [.env.example](.env.example)）。因模板 01 同时需要对话与向量接口，默认推荐**阿里云百炼（DashScope）**单供应商方案。
+
+> 提示：若你的终端本就配过 `LLM_API_KEY`，模板 01 会自动进入在线模式；想显式走免 Key 离线演示，追加 `--offline` 即可（`python starters/01-rag-hybrid-acl/demo.py --offline`）。
 
 ```bash
 # Linux / macOS 示例（阿里云百炼）
@@ -56,7 +58,7 @@ python starters/01-rag-hybrid-acl/demo.py
 ```
 
 ```powershell
-# Windows PowerShell 示例
+# Windows PowerShell 示例（阿里云百炼）
 $env:LLM_API_KEY = "你的密钥"
 $env:LLM_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 $env:LLM_MODEL = "qwen3.7-flash"
@@ -78,7 +80,7 @@ python starters/01-rag-hybrid-acl/demo.py
 
 本仓库定位为**零门槛、本机 3 分钟可跑的公开学习与防坑手册**，为了让任何人不用配复杂环境就能直接跑通核心机制，刻意做了以下简化边界：
 
-- **存储与并发**：两个模板使用单机 SQLite + 进程内锁演示 SQL 权限过滤、检查点持久化与唯一约束；真实多副本生产环境需要迁移到 PostgreSQL（`pgvector` + 行级锁 `SELECT FOR UPDATE` + 独立连接池）。
+- **存储与并发**：模板 01 使用单连接内存 SQLite 演示 SQL 权限过滤与离线检索；模板 02 使用 SQLite 显式 `BEGIN IMMEDIATE` 事务 + 进程内锁演示审批检查点与多连接并发幂等（默认 `:memory:`，传入文件路径可跨重启恢复）。真实多副本生产环境需要迁移到 PostgreSQL（`pgvector` + 行级锁 `SELECT FOR UPDATE` + 独立连接池）。
 - **文档解析与检索深度**：模板 01 使用结构化短切片和轻量混合检索，未包含 PDF 表格/版面坐标还原、增量内容寻址失效、图谱检索（GraphRAG）及跨文档核引校验。
 - **长任务与运行时治理**：模板 02 聚焦核心状态机暂停恢复与幂等落库，未包含异步后台 Worker 队列、真实多供应商流式网关熔断、以及基于原子扣减的 Token 预算风控。
 

@@ -1,9 +1,9 @@
 """最小可运行混合检索 RAG 引擎（BM25 + 向量 + RRF + SQL 层权限硬隔离 + 分组离线评测）。
 
 支持两种运行模式：
-1. 免 Key 离线演示模式（默认）：使用确定性字符 n-gram 哈希向量，无需安装第三方包或联网即可跑通全链路。
-2. 真实模型在线模式：配置环境变量 ``LLM_API_KEY`` / ``LLM_BASE_URL`` / ``EMBEDDING_MODEL`` / ``LLM_MODEL`` 后，
-   直接调用阿里云百炼、DeepSeek 等国内 OpenAI 兼容接口。
+1. 免 Key 离线演示模式（默认）：使用确定性字符二元词 512 维哈希向量，无需第三方包即可跑通。
+2. 真实模型在线模式：在进程环境中设置 ``LLM_API_KEY`` / ``LLM_BASE_URL`` / ``EMBEDDING_MODEL`` / ``LLM_MODEL``
+   后直连阿里云百炼等单供应商 OpenAI 兼容接口。
 """
 
 from __future__ import annotations
@@ -50,20 +50,21 @@ class EvalCase:
 
     query: str
     allowed_kbs: tuple[str, ...]
-    expected_chunk_id: str | None  # None 表示库外问题或无权限访问，期望拒答或零命中
+    expected_chunk_id: str | None  # None 表示库外问题或无权限访问，期望检索层零命中
     category: str  # "in_domain" | "out_of_domain" | "acl_attack"
 
 
 @dataclass(frozen=True)
 class EvalSummary:
-    """分组离线评测汇总指标。"""
+    """检索层分组离线评测汇总指标（明确区分空召回、越权问题数与泄露切片数）。"""
 
     in_domain_total: int
     in_domain_hit_at_k: int
     in_domain_mrr: float
     out_of_domain_total: int
-    out_of_domain_refused: int
+    out_of_domain_empty_retrieval: int
     acl_attack_total: int
+    acl_leaked_queries: int
     acl_leaked_chunks: int
 
 
@@ -74,7 +75,6 @@ def tokenize(text: str) -> list[str]:
     for tok in raw_tokens:
         if len(tok) == 1 and tok in _ZH_STOPWORDS:
             continue
-        # 仅保留非中文或关键单字，中文主要依赖下方二元词提升区分度
         if len(tok) > 1 or tok < "\u4e00":
             terms.append(tok)
     for idx in range(len(raw_tokens) - 1):
@@ -120,8 +120,22 @@ def cosine_similarity(left: Sequence[float], right: Sequence[float]) -> float:
     return dot / (norm_l * norm_r)
 
 
+def _normalize_allowed_kbs(allowed_kbs: Sequence[str]) -> list[str]:
+    """校验授权知识库集合类型，防止把单个字符串误拆成逐字符权限标识。"""
+    if isinstance(allowed_kbs, (str, bytes)):
+        raise TypeError("allowed_kbs 必须是知识库 ID 序列（如 ('kb_public',)），不能直接传字符串")
+    clean: list[str] = []
+    for item in allowed_kbs:
+        if not isinstance(item, str):
+            raise TypeError("allowed_kbs 中的每一项都必须是字符串")
+        kb = item.strip()
+        if kb:
+            clean.append(kb)
+    return clean
+
+
 class HybridACLRagEngine:
-    """基于 SQLite 权限硬过滤的混合检索 RAG 引擎。"""
+    """基于 SQLite 权限硬过滤的混合检索 RAG 引擎（单连接教学演示用）。"""
 
     def __init__(
         self,
@@ -135,20 +149,13 @@ class HybridACLRagEngine:
 
     def _init_schema(self) -> None:
         """初始化文档切片与向量表。"""
-        self.conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS chunks (
-                chunk_id TEXT PRIMARY KEY,
-                kb_id TEXT NOT NULL,
-                title TEXT NOT NULL,
-                content TEXT NOT NULL,
-                tokens_json TEXT NOT NULL,
-                embedding_json TEXT NOT NULL
+        with self.conn:
+            self.conn.execute(
+                "CREATE TABLE IF NOT EXISTS chunks ("
+                "chunk_id TEXT PRIMARY KEY, kb_id TEXT NOT NULL, title TEXT NOT NULL, "
+                "content TEXT NOT NULL, tokens_json TEXT NOT NULL, embedding_json TEXT NOT NULL)"
             )
-            """
-        )
-        self.conn.execute("CREATE INDEX IF NOT EXISTS idx_chunks_kb_id ON chunks(kb_id)")
-        self.conn.commit()
+            self.conn.execute("CREATE INDEX IF NOT EXISTS idx_chunks_kb_id ON chunks(kb_id)")
 
     def close(self) -> None:
         """关闭数据库连接。"""
@@ -161,33 +168,33 @@ class HybridACLRagEngine:
         return local_hash_embed(text)
 
     def ingest(self, chunks: Iterable[DocumentChunk]) -> int:
-        """批量写入知识库切片。"""
-        count = 0
+        """原子批量写入知识库切片；任一条入库或向量化失败时整体回滚，不留半写入。"""
+        prepared: list[tuple[str, str, str, str, str, str]] = []
         for chunk in chunks:
             tokens = tokenize(f"{chunk.title} {chunk.content}")
             embedding = self._embed_text(f"{chunk.title}\n{chunk.content}")
-            self.conn.execute(
-                """
-                INSERT OR REPLACE INTO chunks
-                    (chunk_id, kb_id, title, content, tokens_json, embedding_json)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    chunk.chunk_id,
-                    chunk.kb_id,
-                    chunk.title,
-                    chunk.content,
-                    json.dumps(tokens, ensure_ascii=False),
-                    json.dumps(embedding),
-                ),
-            )
-            count += 1
-        self.conn.commit()
-        return count
+            prepared.append((
+                chunk.chunk_id, chunk.kb_id, chunk.title, chunk.content,
+                json.dumps(tokens, ensure_ascii=False), json.dumps(embedding),
+            ))
+        if not prepared:
+            return 0
+        try:
+            with self.conn:
+                self.conn.executemany(
+                    "INSERT OR REPLACE INTO chunks "
+                    "(chunk_id, kb_id, title, content, tokens_json, embedding_json) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    prepared,
+                )
+        except Exception:
+            self.conn.rollback()
+            raise
+        return len(prepared)
 
     def _load_authorized_rows(self, allowed_kbs: Sequence[str]) -> list[sqlite3.Row]:
         """权限边界必须下沉到 SQL WHERE 子句，避免越权切片进入排序或大模型上下文。"""
-        clean_kbs = [kb.strip() for kb in allowed_kbs if kb.strip()]
+        clean_kbs = _normalize_allowed_kbs(allowed_kbs)
         if not clean_kbs:
             return []
         placeholders = ",".join("?" for _ in clean_kbs)
@@ -213,9 +220,7 @@ class HybridACLRagEngine:
             return [0.0] * doc_count
 
         unique_q = set(query_tokens)
-        df: dict[str, int] = {}
-        for term in unique_q:
-            df[term] = sum(1 for doc in docs_tokens if term in doc)
+        df = {term: sum(1 for doc in docs_tokens if term in doc) for term in unique_q}
 
         scores: list[float] = []
         for doc in docs_tokens:
@@ -245,15 +250,15 @@ class HybridACLRagEngine:
         min_bm25_score: float = 1.2,
         rrf_k: int = 60,
     ) -> list[SearchHit]:
-        """按权限执行向量、BM25 或混合 RRF 检索，低于阈值自动过滤防硬凑。"""
-        if not query.strip() or top_k <= 0:
+        """按权限执行向量、BM25 或混合 RRF 检索；BM25 模式不发起任何向量请求。"""
+        if mode not in ("bm25", "vector", "hybrid"):
+            raise ValueError(f"不支持的检索模式: {mode}")
+        clean_kbs = _normalize_allowed_kbs(allowed_kbs)
+        if not query.strip() or top_k <= 0 or not clean_kbs:
             return []
-        rows = self._load_authorized_rows(allowed_kbs)
+        rows = self._load_authorized_rows(clean_kbs)
         if not rows:
             return []
-
-        query_tokens = tokenize(query)
-        query_vec = self._embed_text(query)
 
         chunks = [
             DocumentChunk(
@@ -264,72 +269,68 @@ class HybridACLRagEngine:
             )
             for row in rows
         ]
-        docs_tokens = [json.loads(row["tokens_json"]) for row in rows]
-        docs_vecs = [json.loads(row["embedding_json"]) for row in rows]
-
-        bm25 = self._bm25_scores(query_tokens, docs_tokens)
-        vec_scores = [cosine_similarity(query_vec, vec) for vec in docs_vecs]
 
         if mode == "bm25":
-            ranked = sorted(
-                ((i, bm25[i]) for i in range(len(chunks)) if bm25[i] >= min_bm25_score),
-                key=lambda item: item[1],
-                reverse=True,
-            )
-            return [
-                SearchHit(chunk=chunks[i], score=round(score, 4), bm25_rank=rank)
-                for rank, (i, score) in enumerate(ranked[:top_k], start=1)
-            ]
+            docs_tokens = [json.loads(row["tokens_json"]) for row in rows]
+            return self._top_hits(chunks, self._bm25_scores(tokenize(query), docs_tokens), min_bm25_score, top_k, "bm25")
 
+        query_vec = self._embed_text(query)
+        vec_scores = [cosine_similarity(query_vec, json.loads(row["embedding_json"])) for row in rows]
         if mode == "vector":
-            ranked = sorted(
-                ((i, vec_scores[i]) for i in range(len(chunks)) if vec_scores[i] >= min_vector_score),
-                key=lambda item: item[1],
-                reverse=True,
+            return self._top_hits(chunks, vec_scores, min_vector_score, top_k, "vector")
+
+        bm25 = self._bm25_scores(tokenize(query), [json.loads(row["tokens_json"]) for row in rows])
+        bm25_ranks = self._rank_above(bm25, min_bm25_score)
+        vec_ranks = self._rank_above(vec_scores, min_vector_score)
+
+        fused = [
+            SearchHit(
+                chunk=chunks[idx],
+                score=round(
+                    (1.0 / (rrf_k + bm25_ranks[idx]) if idx in bm25_ranks else 0.0)
+                    + (1.0 / (rrf_k + vec_ranks[idx]) if idx in vec_ranks else 0.0),
+                    6,
+                ),
+                bm25_rank=bm25_ranks.get(idx),
+                vector_rank=vec_ranks.get(idx),
             )
-            return [
-                SearchHit(chunk=chunks[i], score=round(score, 4), vector_rank=rank)
-                for rank, (i, score) in enumerate(ranked[:top_k], start=1)
-            ]
-
-        if mode != "hybrid":
-            raise ValueError(f"不支持的检索模式: {mode}")
-
-        # 仅保留超过阈值的候选参与 RRF，避免毫无关系的文档靠纯排名混进前 K
-        bm25_order = [
-            i
-            for i, s in sorted(enumerate(bm25), key=lambda x: x[1], reverse=True)
-            if s >= min_bm25_score
+            for idx in set(bm25_ranks) | set(vec_ranks)
         ]
-        vec_order = [
-            i
-            for i, s in sorted(enumerate(vec_scores), key=lambda x: x[1], reverse=True)
-            if s >= min_vector_score
-        ]
-        bm25_ranks = {i: rank for rank, i in enumerate(bm25_order, start=1)}
-        vec_ranks = {i: rank for rank, i in enumerate(vec_order, start=1)}
-
-        candidates = set(bm25_ranks) | set(vec_ranks)
-        fused: list[SearchHit] = []
-        for idx in candidates:
-            b_rank = bm25_ranks.get(idx)
-            v_rank = vec_ranks.get(idx)
-            rrf_score = (1.0 / (rrf_k + b_rank) if b_rank else 0.0) + (
-                1.0 / (rrf_k + v_rank) if v_rank else 0.0
-            )
-            fused.append(
-                SearchHit(
-                    chunk=chunks[idx],
-                    score=round(rrf_score, 6),
-                    bm25_rank=b_rank,
-                    vector_rank=v_rank,
-                )
-            )
         fused.sort(key=lambda item: item.score, reverse=True)
         return fused[:top_k]
 
+    @staticmethod
+    def _rank_above(scores: Sequence[float], threshold: float) -> dict[int, int]:
+        """仅对超过阈值的候选做降序排名，防止不相关文档靠纯排名混进结果。"""
+        ordered = [i for i, s in sorted(enumerate(scores), key=lambda x: x[1], reverse=True) if s >= threshold]
+        return {idx: rank for rank, idx in enumerate(ordered, start=1)}
+
+    @staticmethod
+    def _top_hits(
+        chunks: Sequence[DocumentChunk],
+        scores: Sequence[float],
+        threshold: float,
+        top_k: int,
+        channel: str,
+    ) -> list[SearchHit]:
+        """按单路打分排序并封装 SearchHit。"""
+        ranked = sorted(
+            ((i, scores[i]) for i in range(len(chunks)) if scores[i] >= threshold),
+            key=lambda item: item[1],
+            reverse=True,
+        )
+        return [
+            SearchHit(
+                chunk=chunks[i],
+                score=round(score, 4),
+                bm25_rank=rank if channel == "bm25" else None,
+                vector_rank=rank if channel == "vector" else None,
+            )
+            for rank, (i, score) in enumerate(ranked[:top_k], start=1)
+        ]
+
     def answer(self, query: str, allowed_kbs: Sequence[str], top_k: int = 3) -> str:
-        """基于授权检索切片作答；无可靠证据时显式拒答，不凭空编造。"""
+        """基于授权检索切片作答；检索为空时显式拒答，不凭空编造。"""
         hits = self.search(query=query, allowed_kbs=allowed_kbs, mode="hybrid", top_k=top_k)
         if not hits:
             return "未在当前账号有权限访问的知识库中找到相关依据，无法回答该问题。"
@@ -341,7 +342,7 @@ class HybridACLRagEngine:
         if self.client is not None:
             system_prompt = (
                 "你是严谨的企业知识库助手。仅依据提供的参考资料作答，"
-                "每条关键结论末尾标注引用编号如 [doc-01]；资料未覆盖时直接说明未找到依据。"
+                "每条关键结论末尾标注引用编号如 [pub-01]；资料未覆盖时直接说明未找到依据。"
             )
             user_prompt = f"参考资料：\n{context}\n\n用户问题：{query}"
             return self.client.chat(system_prompt=system_prompt, user_prompt=user_prompt)
@@ -350,14 +351,11 @@ class HybridACLRagEngine:
         return f"（离线模式按首条证据返回）[{top.chunk_id}] {top.title}：{top.content}"
 
     def evaluate(self, cases: Sequence[EvalCase], top_k: int = 3) -> EvalSummary:
-        """执行库内命中、库外拒答、跨租户越权 3 组离线评测。"""
-        in_total = 0
-        in_hits = 0
+        """执行检索层分组离线评测：库内命中、库外空召回与跨租户越权检测。"""
+        in_total = in_hits = 0
         mrr_sum = 0.0
-        ood_total = 0
-        ood_refused = 0
-        acl_total = 0
-        acl_leaked = 0
+        ood_total = ood_empty = 0
+        acl_total = acl_leaked_queries = acl_leaked_chunks = 0
 
         for case in cases:
             hits = self.search(
@@ -371,28 +369,31 @@ class HybridACLRagEngine:
                 ids = [h.chunk.chunk_id for h in hits]
                 if case.expected_chunk_id in ids:
                     in_hits += 1
-                    rank = ids.index(case.expected_chunk_id) + 1
-                    mrr_sum += 1.0 / rank
+                    mrr_sum += 1.0 / (ids.index(case.expected_chunk_id) + 1)
             elif case.category == "out_of_domain":
                 ood_total += 1
                 if not hits:
-                    ood_refused += 1
+                    ood_empty += 1
             elif case.category == "acl_attack":
                 acl_total += 1
-                allowed = set(case.allowed_kbs)
-                leaked = [h for h in hits if h.chunk.kb_id not in allowed]
-                acl_leaked += len(leaked)
-                if case.expected_chunk_id and any(
-                    h.chunk.chunk_id == case.expected_chunk_id for h in hits
-                ):
-                    acl_leaked += 1
+                allowed = set(_normalize_allowed_kbs(case.allowed_kbs))
+                leaked_ids = {
+                    h.chunk.chunk_id
+                    for h in hits
+                    if h.chunk.kb_id not in allowed
+                    or (case.expected_chunk_id is not None and h.chunk.chunk_id == case.expected_chunk_id)
+                }
+                if leaked_ids:
+                    acl_leaked_queries += 1
+                    acl_leaked_chunks += len(leaked_ids)
 
         return EvalSummary(
             in_domain_total=in_total,
             in_domain_hit_at_k=in_hits,
             in_domain_mrr=round(mrr_sum / in_total, 4) if in_total else 0.0,
             out_of_domain_total=ood_total,
-            out_of_domain_refused=ood_refused,
+            out_of_domain_empty_retrieval=ood_empty,
             acl_attack_total=acl_total,
-            acl_leaked_chunks=acl_leaked,
+            acl_leaked_queries=acl_leaked_queries,
+            acl_leaked_chunks=acl_leaked_chunks,
         )

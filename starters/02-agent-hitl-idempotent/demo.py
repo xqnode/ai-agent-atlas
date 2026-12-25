@@ -16,7 +16,7 @@ from workflow import IdempotentApprovalWorkflow
 
 
 def main() -> None:
-    """串联演示：暂停审批 -> 并发防重重试 -> 幂等键参数篡改拦截 -> 过期证据拒单。"""
+    """串联演示：暂停审批 -> 8 线程并发首次提交防重 -> 参数篡改拦截 -> 过期证据拒单。"""
     print("=== Starter 02 · Agent 人工确认暂停（HITL）与幂等防重演示 ===\n")
     wf = IdempotentApprovalWorkflow()
     try:
@@ -32,39 +32,28 @@ def main() -> None:
         print(f"   - 状态：{paused.status} | 订单表行数：{len(wf.list_orders())}")
         print(f"   - 说明：{paused.message}")
 
-        print("\n2) 人工确认通过，恢复检查点并单事务落库")
-        committed = wf.resume_approval(paused.thread_id, approved=True)
-        stock, ver = wf.get_inventory("GPU-H20")
-        print(f"   - 状态：{committed.status} | 订单号：{committed.order_id}")
-        print(f"   - 剩余库存：{stock}（版本 v{ver}）")
-
-        print("\n3) 模拟网络超时：8 个并发线程拿同一个幂等键重复重试")
+        print("\n2) 模拟网络抖动：8 个并发线程同时触发首次审批提交")
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
             futures = [
-                pool.submit(
-                    wf.submit_approved_with_key,
-                    "req-2026-0001",
-                    "GPU-H20",
-                    2,
-                    "alice",
-                )
+                pool.submit(wf.resume_approval, paused.thread_id, True)
                 for _ in range(8)
             ]
             results = [f.result() for f in futures]
-        replayed_count = sum(1 for r in results if r.replayed)
-        stock_after_retry, _ = wf.get_inventory("GPU-H20")
+        fresh = sum(1 for r in results if not r.replayed)
+        replayed = sum(1 for r in results if r.replayed)
+        stock, ver = wf.get_inventory("GPU-H20")
         print(
-            f"   - 8 次并发重试：命中幂等重放 {replayed_count} 次 | "
-            f"订单总数仍为 {len(wf.list_orders())} | 库存仍为 {stock_after_retry}"
+            f"   - 8 次并发提交：首次落单 {fresh} 次 | 幂等重放 {replayed} 次 | "
+            f"订单号：{results[0].order_id} | 剩余库存：{stock}（版本 v{ver}）"
         )
 
-        print("\n4) 脏输入校验：沿用原幂等键但把采购数量从 2 改成 5")
+        print("\n3) 脏输入校验：沿用原幂等键但把采购数量从 2 改成 5")
         try:
-            wf.submit_approved_with_key("req-2026-0001", "GPU-H20", 5, "alice")
+            wf.replay_order_by_key("req-2026-0001", "GPU-H20", 5, "alice")
         except ValueError as exc:
             print(f"   - 已拦截：{exc}")
 
-        print("\n5) 过期证据拦截：审批挂起期间外部改动库存，恢复时拒绝盲目提交")
+        print("\n4) 过期证据拦截：审批挂起期间外部改动库存，恢复时拒绝盲目提交")
         paused_2 = wf.start_purchase(
             sku="GPU-H20",
             quantity=3,

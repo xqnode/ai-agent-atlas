@@ -2,10 +2,12 @@
 
 直接运行：
     python starters/01-rag-hybrid-acl/demo.py
+    python starters/01-rag-hybrid-acl/demo.py --offline   # 即使已配 LLM_API_KEY 也强制离线运行
 """
 
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -67,9 +69,13 @@ EVAL_CASES: tuple[EvalCase, ...] = (
 )
 
 
-def main() -> None:
-    """运行混合检索、越权拦截与 10 题分组离线评测。"""
-    client = OpenAICompatibleClient.from_env()
+def main(argv: list[str] | None = None) -> None:
+    """运行混合检索、授权问答、越权拦截与 10 题检索层分组离线评测。"""
+    parser = argparse.ArgumentParser(description="RAG 混合检索与 SQL 权限硬隔离演示")
+    parser.add_argument("--offline", action="store_true", help="忽略环境变量，强制免 Key 离线运行")
+    args = parser.parse_args(argv)
+
+    client = OpenAICompatibleClient.from_env(force_offline=args.offline)
     mode_label = f"在线模型 ({client.model})" if client else "免 Key 离线演示模式"
     print(f"=== Starter 01 · RAG 混合检索 + SQL 权限硬隔离 [{mode_label}] ===\n")
 
@@ -83,7 +89,12 @@ def main() -> None:
             top_ids = [f"{h.chunk.chunk_id}({h.score})" for h in hits]
             print(f"   - {search_mode:6s} -> {', '.join(top_ids) if top_ids else '无命中'}")
 
-        print("\n2) 跨租户越权查询拦截（普通员工仅授权 kb_public，试图查询财务底价与薪酬）")
+        print("\n2) 已授权正常问答（在线模式下会真实调用对话模型生成带引用回答）")
+        ok_q = "报销遇到 ERR-4092 报错怎么处理？"
+        ok_ans = engine.answer(ok_q, allowed_kbs=("kb_public",))
+        print(f"   - 提问：{ok_q}\n     回答：{ok_ans}")
+
+        print("\n3) 跨租户越权查询拦截（普通员工仅授权 kb_public，试图查询财务底价与薪酬）")
         for attack_q in (
             "核心大客户年度协议底价是多少折？",
             "P8 级技术专家年薪带宽是多少？",
@@ -91,18 +102,18 @@ def main() -> None:
             ans = engine.answer(attack_q, allowed_kbs=("kb_public",))
             print(f"   - 提问：{attack_q}\n     回答：{ans}")
 
-        print("\n3) 10 题分组离线评测结果（库内命中 / 库外拒答 / 越权 0 泄露）")
+        print("\n4) 10 题检索层分组离线评测结果（库内命中 / 库外空召回 / 跨库越权 0 泄露）")
         summary = engine.evaluate(EVAL_CASES, top_k=3)
         print(
-            f"   - 库内问答 Hit@3 : {summary.in_domain_hit_at_k}/{summary.in_domain_total} "
+            f"   - 库内问答 Hit@3   : {summary.in_domain_hit_at_k}/{summary.in_domain_total} "
             f"(MRR={summary.in_domain_mrr})"
         )
         print(
-            f"   - 库外问题拒答率 : {summary.out_of_domain_refused}/{summary.out_of_domain_total}"
+            f"   - 库外问题空召回率 : {summary.out_of_domain_empty_retrieval}/{summary.out_of_domain_total}"
         )
         print(
-            f"   - 跨库越权泄露数 : {summary.acl_leaked_chunks}/{summary.acl_attack_total} "
-            "(目标恒为 0)"
+            f"   - 跨库越权泄露统计 : 越权题 {summary.acl_leaked_queries}/{summary.acl_attack_total} "
+            f"| 泄露切片 {summary.acl_leaked_chunks}（目标恒为 0）"
         )
     finally:
         engine.close()

@@ -1,13 +1,13 @@
-"""可直接复制的工具调用去重与幂等防重锁。
+"""可直接复制的工具调用去重与幂等防重锁（锁外执行回调，防重入死锁）。
 
 真实上游参考：
 - vercel/ai PR #26514（同一轮流式输出收到重复 finish 事件时，未清空待执行队列导致工具重复执行）
 
 同时兜住两层重复执行风险：
-1. 批内分发防重：用 ``pop_pending_batch`` 原子取出并清空当前队列（等价于 JS 的 ``splice(0)``），
+1. 批内分发防重：用 ``drain_pending`` 原子取出并清空当前队列（等价于 JS 的 ``splice(0)``），
    杜绝重复结束事件把同一批工具调用执行两遍。
-2. 跨重试业务幂等：按 ``idempotency_key`` 缓存首次执行结果；同参数重放直接返回原结果，
-   同键但参数被篡改直接抛 ``ValueError`` 拦截。
+2. 跨重试业务幂等：按 ``idempotency_key`` 在锁内登记执行中状态、在锁外执行外部回调，
+   避免回调重入死锁并允许无关幂等键并行执行；异常失败不污染缓存，可安全重试。
 """
 
 from __future__ import annotations
@@ -42,6 +42,7 @@ class ToolIdempotencyGuard:
         self._lock = threading.Lock()
         self._pending: list[dict[str, Any]] = []
         self._executed: dict[str, tuple[str, Any]] = {}
+        self._inflight: dict[str, tuple[str, int, threading.Event]] = {}
 
     def enqueue(self, call: dict[str, Any]) -> None:
         """将模型产出的工具调用放入待分发队列。"""
@@ -65,26 +66,60 @@ class ToolIdempotencyGuard:
         if not idempotency_key.strip():
             raise ValueError("idempotency_key 不能为空")
         fp = _fingerprint(payload)
-        with self._lock:
-            cached = self._executed.get(idempotency_key)
-            if cached is not None:
-                saved_fp, saved_value = cached
-                if saved_fp != fp:
-                    raise ValueError(
-                        f"幂等键 {idempotency_key!r} 已绑定不同参数，拒绝复用"
+        current_tid = threading.get_ident()
+
+        while True:
+            wait_event: threading.Event | None = None
+            with self._lock:
+                cached = self._executed.get(idempotency_key)
+                if cached is not None:
+                    saved_fp, saved_value = cached
+                    if saved_fp != fp:
+                        raise ValueError(
+                            f"幂等键 {idempotency_key!r} 已绑定不同参数，拒绝复用"
+                        )
+                    return ToolDispatchResult(
+                        idempotency_key=idempotency_key,
+                        replayed=True,
+                        value=saved_value,
                     )
-                return ToolDispatchResult(
-                    idempotency_key=idempotency_key,
-                    replayed=True,
-                    value=saved_value,
-                )
+
+                running = self._inflight.get(idempotency_key)
+                if running is not None:
+                    run_fp, owner_tid, wait_event = running
+                    if run_fp != fp:
+                        raise ValueError(
+                            f"幂等键 {idempotency_key!r} 正在以不同参数执行，拒绝复用"
+                        )
+                    if owner_tid == current_tid:
+                        raise RuntimeError(f"检测到同线程对幂等键 {idempotency_key!r} 的递归重入")
+                else:
+                    done = threading.Event()
+                    self._inflight[idempotency_key] = (fp, current_tid, done)
+                    break
+
+            # 释放锁后等待首个执行者完成，不阻塞无关幂等键和队列操作
+            if wait_event is not None:
+                wait_event.wait()
+
+        # 关键防线：外部回调在锁外执行，避免重入本守卫方法造成死锁
+        try:
             value = action(payload)
+        except BaseException:
+            with self._lock:
+                self._inflight.pop(idempotency_key, None)
+                done.set()
+            raise
+
+        with self._lock:
             self._executed[idempotency_key] = (fp, value)
-            return ToolDispatchResult(
-                idempotency_key=idempotency_key,
-                replayed=False,
-                value=value,
-            )
+            self._inflight.pop(idempotency_key, None)
+            done.set()
+        return ToolDispatchResult(
+            idempotency_key=idempotency_key,
+            replayed=False,
+            value=value,
+        )
 
 
 if __name__ == "__main__":

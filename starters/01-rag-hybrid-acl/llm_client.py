@@ -3,17 +3,27 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import urllib.error
 import urllib.request
+from dataclasses import dataclass
 
 DEFAULT_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 DEFAULT_LLM_MODEL = "qwen3.7-flash"
 DEFAULT_EMBEDDING_MODEL = "qwen3.7-text-embedding-flash"
 
 
+@dataclass(frozen=True)
+class ChatReply:
+    """结构化对话响应，显式保留结束原因以防把截断结果当完整回答。"""
+
+    content: str
+    finish_reason: str | None
+
+
 class OpenAICompatibleClient:
-    """使用标准库发起兼容接口的向量与对话请求，支持阿里云百炼、DeepSeek 等国内服务。"""
+    """使用标准库发起兼容接口的向量与对话请求（默认推荐阿里云百炼单供应商）。"""
 
     def __init__(
         self,
@@ -30,8 +40,10 @@ class OpenAICompatibleClient:
         self.timeout_seconds = timeout_seconds
 
     @classmethod
-    def from_env(cls) -> OpenAICompatibleClient | None:
-        """从环境变量构建客户端；未配置有效密钥时返回 None 并自动走离线演示。"""
+    def from_env(cls, *, force_offline: bool = False) -> OpenAICompatibleClient | None:
+        """从进程环境变量构建客户端；未配置有效密钥或显式离线时返回 None。"""
+        if force_offline:
+            return None
         api_key = os.getenv("LLM_API_KEY", "").strip()
         if not api_key or api_key == "your_api_key_here":
             return None
@@ -49,7 +61,7 @@ class OpenAICompatibleClient:
         )
 
     def _post_json(self, path: str, payload: dict[str, object]) -> dict[str, object]:
-        """发起带显式超时的 JSON POST 请求。"""
+        """发起带显式超时的 JSON POST 请求并校验顶层为 JSON 对象。"""
         body = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
             url=f"{self.base_url}{path}",
@@ -62,27 +74,38 @@ class OpenAICompatibleClient:
         )
         try:
             with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
-                return json.loads(resp.read().decode("utf-8"))
+                parsed = json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")[:200]
             raise RuntimeError(f"模型接口返回 HTTP {exc.code}: {detail}") from exc
+        if not isinstance(parsed, dict):
+            raise TypeError("模型接口返回了非 JSON 对象响应")
+        return parsed
 
     def embed(self, text: str) -> list[float]:
-        """调用兼容接口生成文本向量。"""
+        """调用兼容接口生成文本向量，严格校验非空且全为有限数值。"""
         data = self._post_json(
             "/embeddings",
             {"model": self.embedding_model, "input": text},
         )
         items = data.get("data")
-        if not isinstance(items, list) or not items:
-            raise RuntimeError("Embedding 响应缺少 data 字段")
+        if not isinstance(items, list) or not items or not isinstance(items[0], dict):
+            raise ValueError("Embedding 响应缺少有效 data[0] 对象")
         vec = items[0].get("embedding")
-        if not isinstance(vec, list):
-            raise TypeError("Embedding 响应中的 embedding 字段必须为列表")
-        return [float(x) for x in vec]
+        if not isinstance(vec, list) or not vec:
+            raise ValueError("Embedding 响应中的 embedding 必须为非空数值列表")
+        result: list[float] = []
+        for item in vec:
+            if isinstance(item, bool) or not isinstance(item, (int, float)):
+                raise TypeError("Embedding 向量包含非数值元素")
+            val = float(item)
+            if not math.isfinite(val):
+                raise ValueError("Embedding 向量包含 NaN 或无穷大")
+            result.append(val)
+        return result
 
-    def chat(self, system_prompt: str, user_prompt: str) -> str:
-        """调用兼容接口生成带引用约束的回答。"""
+    def chat_with_meta(self, system_prompt: str, user_prompt: str) -> ChatReply:
+        """调用兼容接口生成回答，并严格校验非空字符串正文与结束原因。"""
         data = self._post_json(
             "/chat/completions",
             {
@@ -95,7 +118,22 @@ class OpenAICompatibleClient:
             },
         )
         choices = data.get("choices")
-        if not isinstance(choices, list) or not choices:
-            raise RuntimeError("对话响应缺少 choices 字段")
-        message = choices[0].get("message", {})
-        return str(message.get("content", "")).strip()
+        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+            raise ValueError("对话响应缺少有效 choices[0] 对象")
+        first = choices[0]
+        message = first.get("message")
+        if not isinstance(message, dict):
+            raise TypeError("对话响应缺少 message 对象")
+        content = message.get("content")
+        if not isinstance(content, str) or not content.strip():
+            raise ValueError("对话响应缺少非空字符串 message.content")
+        raw_reason = first.get("finish_reason")
+        finish_reason = raw_reason if isinstance(raw_reason, str) else None
+        return ChatReply(content=content.strip(), finish_reason=finish_reason)
+
+    def chat(self, system_prompt: str, user_prompt: str) -> str:
+        """返回生成正文；若服务端报告按长度截断（length），显式提示避免误当完整答案。"""
+        reply = self.chat_with_meta(system_prompt=system_prompt, user_prompt=user_prompt)
+        if reply.finish_reason == "length":
+            return f"{reply.content}\n[注意：上游输出达到长度上限被截断，finish_reason=length]"
+        return reply.content

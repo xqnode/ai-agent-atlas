@@ -7,8 +7,8 @@
 解决两个常见漏算坑：
 1. 选「最近 N 条消息」不等于「最多 N 个断点」——单条多模态/多段消息拆成 3 个 content block
    就会吃掉 3 个断点。
-2. 如果上游中间件或调用方已经提前写入了部分 ``cache_control``，本函数会先统计已有标记数，
-   只消费剩余预算（并保留全部原始正文），确保整份请求体总断点数严格不超过 ``max_breakpoints``。
+2. 统计与裁剪必须覆盖全部 ``system``、``messages[*].content`` 与**全部** ``tools[*]`` 项，
+   不能只看最后一个工具，否则前面工具已有的 ``cache_control`` 会被漏算导致仍发 5+ 个断点。
 """
 
 from __future__ import annotations
@@ -19,8 +19,32 @@ from typing import Any
 EPHEMERAL_MARKER: dict[str, str] = {"type": "ephemeral"}
 
 
-def _iter_blocks(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    """按系统提示 -> 历史消息块 -> 最后一个工具定义的顺序收集可挂载断点的字典块。"""
+def _iter_all_blocks(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """收集请求体中所有可能携带 cache_control 的块（涵盖全部 tools，用于准确统计与裁剪）。"""
+    blocks: list[dict[str, Any]] = []
+
+    system = payload.get("system")
+    if isinstance(system, list):
+        blocks.extend(item for item in system if isinstance(item, dict))
+
+    messages = payload.get("messages")
+    if isinstance(messages, list):
+        for msg in messages:
+            if not isinstance(msg, dict):
+                continue
+            content = msg.get("content")
+            if isinstance(content, list):
+                blocks.extend(part for part in content if isinstance(part, dict))
+
+    tools = payload.get("tools")
+    if isinstance(tools, list):
+        blocks.extend(tool for tool in tools if isinstance(tool, dict))
+
+    return blocks
+
+
+def _iter_placement_candidates(payload: dict[str, Any]) -> list[dict[str, Any]]:
+    """新增断点时的优先挂载位置：系统块 -> 历史消息块 -> 最后一个工具定义。"""
     blocks: list[dict[str, Any]] = []
 
     system = payload.get("system")
@@ -44,8 +68,8 @@ def _iter_blocks(payload: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def count_cache_breakpoints(payload: dict[str, Any]) -> int:
-    """统计出站请求体中当前已存在的 cache_control 断点总数。"""
-    return sum(1 for block in _iter_blocks(payload) if "cache_control" in block)
+    """统计出站请求体中（含全部工具定义）当前已存在的 cache_control 断点总数。"""
+    return sum(1 for block in _iter_all_blocks(payload) if "cache_control" in block)
 
 
 def apply_cache_breakpoints(
@@ -53,18 +77,18 @@ def apply_cache_breakpoints(
     *,
     max_breakpoints: int = 4,
 ) -> dict[str, Any]:
-    """返回添加断点后的新请求体拷贝，保证总断点数严格 <= max_breakpoints。"""
+    """返回添加或裁剪断点后的新请求体拷贝，保证总断点数严格 <= max_breakpoints。"""
     if max_breakpoints < 0:
         raise ValueError("max_breakpoints 不能为负数")
 
     result = copy.deepcopy(payload)
-    blocks = _iter_blocks(result)
-    existing_count = sum(1 for b in blocks if "cache_control" in b)
+    all_blocks = _iter_all_blocks(result)
+    existing_count = sum(1 for b in all_blocks if "cache_control" in b)
 
-    # 若外部组件已写入超过上限的标记，从最靠前（前缀最容易重算或由调用方叠放）的标记依次裁剪至上限内
+    # 若外部组件已写入超过上限的标记，跨全部块从前往后裁剪至上限以内
     if existing_count > max_breakpoints:
         overflow = existing_count - max_breakpoints
-        for block in blocks:
+        for block in all_blocks:
             if overflow == 0:
                 break
             if "cache_control" in block:
@@ -76,8 +100,8 @@ def apply_cache_breakpoints(
     if remaining == 0:
         return result
 
-    # 从后往前挑选尚未标记的块，优先把缓存前缀锚定在最新上下文末尾与最后一个工具处
-    unmarked = [b for b in blocks if "cache_control" not in b]
+    # 仅使用剩余预算，在优先挂载位从后往前补足断点
+    unmarked = [b for b in _iter_placement_candidates(result) if "cache_control" not in b]
     for block in unmarked[-remaining:]:
         block["cache_control"] = dict(EPHEMERAL_MARKER)
     return result

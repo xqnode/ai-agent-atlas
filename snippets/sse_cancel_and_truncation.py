@@ -1,12 +1,12 @@
-"""可直接复制的 SSE 流式断连清理与输出截断识别封装。
+"""可直接复制的 SSE 流式断连清理与输出截断识别封装（兼容 Python 3.10+）。
 
 真实上游参考：
 - HKUDS/LightRAG PR #5196 / #5251 / #5252（流式断连释放上游 + 输出长度截断透传）
 - TanStack/ai PR #2492（会话销毁前先中止流信号，防止连接挂起泄漏）
 
 解决两个线上高频暗坑：
-1. 客户端点「停止生成」或断开连接时，必须把取消信号立刻传导并关闭上游异步流（``aclose``），
-   避免后端继续空跑并耗尽并发槽位。
+1. 客户端点「停止生成」或任务被 ``task.cancel()`` 取消时，必须把清理动作执行完毕关闭上游流
+   （``aclose``），同时绝不吞掉 ``asyncio.CancelledError``。
 2. 模型因达到 ``max_tokens`` 截断时，不能把空文本标记吞掉（如误用 ``if chunk:`` 过滤），
    必须显式把 ``finish_reason="length"`` 透传给下游，阻止残缺回答被当成完整答案缓存。
 """
@@ -14,7 +14,7 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 
 
@@ -27,10 +27,28 @@ class StreamEvent:
     finish_reason: str | None = None  # "stop" | "length" | "cancelled" | "error"
 
 
+async def _close_upstream_safely(aclose: Callable[[], Awaitable[None]]) -> None:
+    """等待上游流完成清理，若清理期间收到外部取消信号则等清理结束后重新抛出取消异常。"""
+    close_task: asyncio.Task[None] = asyncio.create_task(aclose())
+    cancelled_exc: asyncio.CancelledError | None = None
+    while not close_task.done():
+        try:
+            await asyncio.shield(close_task)
+        except asyncio.CancelledError as exc:
+            cancelled_exc = exc
+
+    if cancelled_exc is not None:
+        if not close_task.cancelled():
+            # 消费子任务异常避免 asyncio 报未检索异常警告
+            _ = close_task.exception()
+        raise cancelled_exc
+    close_task.result()
+
+
 async def relay_stream_with_guard(
     upstream: AsyncIterator[StreamEvent],
 ) -> AsyncIterator[StreamEvent]:
-    """透传上游事件流；确保任何退出路径（正常结束、报错或客户端断连取消）都关闭上游流。"""
+    """透传上游事件流；确保任何退出路径都关闭上游流且不吞掉真实的任务取消。"""
     saw_terminal = False
     try:
         async for event in upstream:
@@ -42,14 +60,9 @@ async def relay_stream_with_guard(
             if event.delta:
                 yield event
     finally:
-        # 无论正常结束、报错还是客户端断连触发 CancelledError，都在此关闭上游流且不吞异常
         aclose = getattr(upstream, "aclose", None)
         if callable(aclose):
-            # 清理阶段用 shield 保护，确保外层任务取消时上游清理动作仍能完成
-            try:
-                await asyncio.shield(aclose())
-            except asyncio.CancelledError:
-                pass
+            await _close_upstream_safely(aclose)
 
     if not saw_terminal:
         # 上游提前断流且未发终止事件，严禁伪装成正常 stop
