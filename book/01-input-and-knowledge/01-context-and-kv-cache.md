@@ -387,4 +387,4 @@ def compact_with_hysteresis(
 
 > 本章整理自 [AI Agent 应用开发体系大全](https://github.com/xqnode/ai-agent-atlas)（作者：**程序员青戈** · 延伸企业级项目与在线题库见 [青戈AI小栈](https://ai.codenice.cn/?utm_source=github&utm_medium=chapter01&utm_campaign=ai-agent-atlas)）。
 
-继续阅读：[第一卷 · 输入与知识层导览](README.md) · [手机端 8 张速查卡片画廊](../../diagrams/context-kv-cache/README.md)
+继续阅读：[第一卷 · 输入与知识层导览](README.md) · [下一章：企业级 RAG 架构与防错治理](02-enterprise-rag-and-grounding.md) · [手机端 8 张速查卡片画廊](../../diagrams/context-kv-cache/README.md)

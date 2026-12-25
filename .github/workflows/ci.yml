@@ -39,3 +39,5 @@ jobs:
           python snippets/tool_idempotency_guard.py
           python snippets/prompt_cache_budget.py
           python snippets/context_hysteresis_compact.py
+          python snippets/rag_rrf_rerank_guard.py
+          python snippets/rag_citation_verifier.py

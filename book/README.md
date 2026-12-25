@@ -19,5 +19,5 @@
 ## 配套可执行底座（零第三方依赖）
 
 - **3 分钟可跑模板**：[模板 01 · RAG 混合检索与 SQL 权限硬隔离](../starters/01-rag-hybrid-acl/README.md) · [模板 02 · 人工确认暂停与并发幂等防重](../starters/02-agent-hitl-idempotent/README.md)
-- **可直接复制的生产防坑代码**：[3 段开源 PR 防坑封装](../snippets/README.md)
+- **可直接复制的生产防坑代码**：[6 段开源 PR 防坑封装](../snippets/README.md)
 - **完整图鉴画廊**：[生产级 12 模块图鉴（15 张）](../diagrams/system-design-12-modules/README.md) · [简历红黑改写（7 张）](../diagrams/resume-rewrite/README.md)

@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">Wiki 导航回源与先草稿后句级核引流水线</title>
+  <desc id="desc">采用蓝白系统逻辑架构图拆解两段防错机制：上半区展示 Wiki 与图谱只作召回导航，命中后剥离二级摘要并在同一事务内联表 live_chunks 回查原始活跃切片及三道冲突短路；下半区展示高审计场景先生成完整草稿、保护文件名与版本号点号安全分句、执行三道确定性句级核引并按通过、受控重生或裁剪拒答分流。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 32px; font-weight: 700; }
+    .sub { font-size: 17px; fill: #445971; }
+    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
+    .zone-title { font-size: 19.5px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 15px; font-weight: 600; fill: #075CBD; }
+    .card-head { font-size: 17px; font-weight: 700; fill: #15243A; }
+    .card-head-blue { font-size: 17px; font-weight: 700; fill: #075CBD; }
+    .card-head-warn { font-size: 16.5px; font-weight: 700; fill: #8C2626; }
+    .card-head-amber { font-size: 15.5px; font-weight: 700; fill: #8C5100; }
+    .card-body { font-size: 14px; fill: #445971; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 13px; font-weight: 600; fill: #1E3A5F; }
+    .wire-blue { fill: none; stroke: #075CBD; stroke-width: 2.4; stroke-linecap: butt; stroke-linejoin: round; }
+    .wire-warn { fill: none; stroke: #A83232; stroke-width: 2.4; stroke-dasharray: 6 4; stroke-linecap: butt; stroke-linejoin: round; }
+    .edge-blue { font-size: 13.5px; font-weight: 700; fill: #075CBD; }
+    .edge-warn { font-size: 13.5px; font-weight: 700; fill: #A83232; }
+    .strip-body { font-size: 14px; fill: #334E68; }
+    .caption { font-size: 15.5px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">Wiki 导航回源与先草稿后句级核引流水线</text>
+  <text x="40" y="86" class="sub">绝不拿二级摘要冒充原始证据；高审计问答在输出前完成活跃版本回查与逐句事实核对</text>
+  <rect x="1028" y="34" width="372" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="1214" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/rag_citation_verifier.py</text>
+
+  <!-- ==================== 阶段一：Wiki 导航回源 ==================== -->
+  <rect x="40" y="114" width="1360" height="308" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="68" y="150" class="zone-title">阶段一 · Wiki / 图谱只做召回导航，同事务回查原始活跃切片</text>
+  <text x="1372" y="149" class="zone-note-blue" text-anchor="end">零二级摘要失真 · 后续查询自动排除已删与撤权切片</text>
+
+  <!-- S1 -->
+  <g>
+    <rect x="68" y="170" width="276" height="148" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+    <path d="M80 171 H332 Q343 171 343 182 V212 H69 V182 Q69 171 80 171Z" fill="#E9F3FF"/>
+    <text x="86" y="198" class="card-head">1. Wiki / 1-2 跳图谱</text>
+    <text x="86" y="240" class="card-body">按主题与实体定位关联文档，</text>
+    <text x="86" y="264" class="card-body">补齐纯关键词漏掉的跨页线索</text>
+    <text x="86" y="294" class="mono">输出：候选 wiki_id / entity</text>
+  </g>
+
+  <!-- S2 -->
+  <g>
+    <rect x="396" y="170" width="292" height="148" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+    <path d="M408 171 H676 Q687 171 687 182 V212 H397 V182 Q397 171 408 171Z" fill="#E9F3FF"/>
+    <text x="414" y="198" class="card-head">2. 剥离二级摘要正文</text>
+    <text x="414" y="240" class="card-body">不把离线编译摘要直接喂模型，</text>
+    <text x="414" y="264" class="card-body">阻断「离线压缩+在线转述」双重失真</text>
+    <text x="414" y="294" class="mono">仅保留 citation 指针 ID</text>
+  </g>
+
+  <!-- S3 -->
+  <g>
+    <rect x="740" y="170" width="292" height="148" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M752 171 H1020 Q1031 171 1031 182 V212 H741 V182 Q741 171 752 171Z" fill="#D8E7FA"/>
+    <text x="758" y="198" class="card-head">3. 同事务回查 live_chunks</text>
+    <text x="758" y="240" class="card-body">通过 wiki_citations 联表查询，</text>
+    <text x="758" y="264" class="card-body">同步校验租户权限与现行生效版本</text>
+    <text x="758" y="294" class="mono">JOIN live_chunks WHERE acl</text>
+  </g>
+
+  <!-- S4 -->
+  <g>
+    <rect x="1084" y="170" width="288" height="148" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M1096 171 H1360 Q1371 171 1371 182 V212 H1085 V182 Q1085 171 1096 171Z" fill="#D8E7FA"/>
+    <text x="1102" y="198" class="card-head">4. 原始活跃切片进池</text>
+    <text x="1102" y="240" class="card-body">携带原页坐标与精确数值入池，</text>
+    <text x="1102" y="264" class="card-body">后续查询自动排除已删与撤权切片</text>
+    <text x="1102" y="294" class="mono">is_live=True &amp; kb_id in acl</text>
+  </g>
+
+  <!-- Row 1 Arrows -->
+  <g data-td-arrow="344 244 394 244" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 394 244)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-50V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 394 244)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="688 244 738 244" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 738 244)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-50V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 738 244)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="1032 244 1082 244" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 1082 244)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-50V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 1082 244)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Conflict Short-Circuit 3 Cards -->
+  <rect x="68" y="336" width="416" height="68" rx="10" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.4"/>
+  <text x="86" y="364" class="card-head">冲突短路 01 · 环境不同或数值一致</text>
+  <text x="86" y="388" class="card-body">如测试 vs 生产参数区分明确，直接并行合并保留</text>
+
+  <rect x="512" y="336" width="416" height="68" rx="10" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.4"/>
+  <text x="530" y="364" class="card-head">冲突短路 02 · 同范围含更晚生效日期</text>
+  <text x="530" y="388" class="card-body">新旧文档适用范围重合且带生效日期，按时效替换旧值</text>
+
+  <rect x="956" y="336" width="416" height="68" rx="10" fill="#FFFFFF" stroke="#8C5100" stroke-width="1.6"/>
+  <text x="974" y="364" class="card-head-amber">冲突短路 03 · 缺日期且数值硬碰硬（CAS 409）</text>
+  <text x="974" y="388" class="card-body">如限流 2000 vs 5000 req/s，生成 Diff 拦截进人工审批</text>
+
+  <!-- ==================== 阶段二：先草稿后确定性句级核引 ==================== -->
+  <rect x="40" y="442" width="1360" height="322" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="68" y="478" class="zone-title">阶段二 · 先生成完整草稿，再执行确定性句级引用与硬事实核验</text>
+  <text x="1372" y="477" class="zone-note-blue" text-anchor="end">双保险丝：改写 ≤ 2 轮 · 核引重生 ≤ 1 次</text>
+
+  <!-- G1 -->
+  <g>
+    <rect x="68" y="498" width="248" height="168" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+    <path d="M80 499 H304 Q315 499 315 510 V540 H69 V510 Q69 499 80 499Z" fill="#E9F3FF"/>
+    <text x="86" y="526" class="card-head">1. 生成完整草稿</text>
+    <text x="86" y="568" class="card-body">仅依据活跃原文起草，</text>
+    <text x="86" y="594" class="card-body">每条结论附 [chunk_id]，</text>
+    <text x="86" y="620" class="card-body">不边写边逐字推给前端</text>
+    <text x="86" y="648" class="mono">先落草稿，再审再吐</text>
+  </g>
+
+  <!-- G2 -->
+  <g>
+    <rect x="364" y="498" width="286" height="168" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+    <path d="M376 499 H638 Q649 499 649 510 V540 H365 V510 Q365 499 376 499Z" fill="#E9F3FF"/>
+    <text x="382" y="526" class="card-head">2. 防误切安全分句</text>
+    <text x="382" y="568" class="card-body">保护文件名、版本号与小数点号，</text>
+    <text x="382" y="594" class="card-body">吸收句末闭引号与后置角标，</text>
+    <text x="382" y="620" class="card-body">防止合法句子被点号腰斩误杀</text>
+    <text x="382" y="648" class="mono">gateway-spec.md / v0.8.0</text>
+  </g>
+
+  <!-- G3 -->
+  <g>
+    <rect x="698" y="498" width="316" height="168" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="2"/>
+    <path d="M710 499 H1002 Q1013 499 1013 510 V540 H699 V510 Q699 499 710 499Z" fill="#D8E7FA"/>
+    <text x="716" y="526" class="card-head-blue">3. 引用白名单与硬事实核验</text>
+    <text x="716" y="568" class="card-body">① 非严格纯拒答句必须带引用角标</text>
+    <text x="716" y="594" class="card-body">② 所有角标无条件过活跃授权白名单</text>
+    <text x="716" y="620" class="card-body">③ 数字/编号/版本边界精确命中原文</text>
+    <text x="716" y="648" class="mono">抓出数字/编号篡改与伪造角标</text>
+  </g>
+
+  <!-- Exit A: Pass -->
+  <g>
+    <rect x="1104" y="498" width="268" height="74" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="1.8"/>
+    <text x="1122" y="528" class="card-head-blue">全部通过 → 整段放行</text>
+    <text x="1122" y="554" class="mono">action = accept（配合上游溯源）</text>
+  </g>
+
+  <!-- Exit B: Fail -->
+  <g>
+    <rect x="1104" y="592" width="268" height="74" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.8"/>
+    <text x="1122" y="622" class="card-head-warn">未通过 → 重生 ≤ 1 次</text>
+    <text x="1122" y="648" class="card-body">二次仍败剔除无依据句或拒答</text>
+  </g>
+
+  <!-- Row 2 Arrows -->
+  <g data-td-arrow="316 582 362 582" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 362 582)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-46V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 362 582)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="650 582 696 582" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 696 582)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-46V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 696 582)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Branching Connectors G3 -> Exit A / Exit B -->
+  <path d="M1014 558 H1044 V535" class="wire-blue"/>
+  <g data-td-arrow="1044 535 1102 535" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 1102 535)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-58V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 1102 535)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <rect x="1048" y="508" width="44" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="1070" y="523" class="edge-blue" text-anchor="middle">通过</text>
+
+  <path d="M1014 606 H1044 V629" class="wire-warn"/>
+  <g data-td-arrow="1044 629 1102 629" fill="#A83232" data-td-size="2.4 11 9" data-td-dash="6 4"><path transform="matrix(1 0 0 1 1102 629)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-17V-1.2H-8.25ZM-21 1.2H-27V-1.2H-21ZM-31 1.2H-37V-1.2H-31ZM-41 1.2H-47V-1.2H-41ZM-51 1.2H-57V-1.2H-51Z"/><path transform="matrix(1 0 0 1 1102 629)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <rect x="1048" y="636" width="44" height="20" rx="4" fill="#F8FAFC"/>
+  <text x="1070" y="651" class="edge-warn" text-anchor="middle">拦截</text>
+
+  <!-- Bottom Note Strip -->
+  <rect x="68" y="684" width="1304" height="62" rx="10" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.4"/>
+  <text x="88" y="712" class="strip-body">为何高审计场景放弃逐字直出：逐字流式首字虽快，但前半句已落屏、后半句编造或角标错位时服务端无法撤回；</text>
+  <text x="88" y="734" class="strip-body">配合简单事实快路径（中位 2.81s vs 多轮 5.88s），AnchorKB 整档均值仅 3.98s（比混合检索多 0.65s 与 8% Token）。</text>
+
+  <!-- Footer -->
+  <text x="40" y="798" class="caption">后处理提示：若网关或守卫层在回答前插入提示注记，须同步平移 citation 字符偏移，防止引用标位错乱（semantic-router #9628）。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 2-3 · AI Agent 应用开发体系大全</text>
+</svg>

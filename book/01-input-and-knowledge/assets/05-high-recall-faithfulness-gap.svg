@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">高召回为何仍答错：同题实证对照与检索生成解耦机制</title>
+  <desc id="desc">采用单色工程蓝灰机制图拆解 AnchorKB v1.0.2 消融实证：左侧展示 10 道零拒答 global_wiki 综合题三档对照柱图，证明叠加图谱与 Wiki 后 Recall@5 升至 100% 但忠实度骤降 16.5 个点、正确率掉 10.0 个点，引入证据评分与严格核引后回升；右侧拆解噪声稀释与生成约束缺失的因果链路。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 32px; font-weight: 700; }
+    .sub { font-size: 17px; fill: #445971; }
+    .legend { font-size: 14.5px; font-weight: 600; fill: #334E68; }
+    .zone-title { font-size: 19.5px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 15px; font-weight: 600; fill: #075CBD; }
+    .axis { font-size: 13.5px; font-weight: 600; fill: #64748B; }
+    .bar-val { font-size: 13px; font-weight: 700; fill: #15243A; }
+    .bar-val-warn { font-size: 13px; font-weight: 700; fill: #A83232; }
+    .bar-delta { font-size: 12px; font-weight: 700; fill: #A83232; }
+    .group-title { font-size: 15px; font-weight: 700; fill: #15243A; }
+    .group-sub { font-size: 13px; fill: #445971; }
+    .box-head { font-size: 16.5px; font-weight: 700; fill: #15243A; }
+    .box-head-blue { font-size: 16.5px; font-weight: 700; fill: #075CBD; }
+    .box-head-warn { font-size: 16.5px; font-weight: 700; fill: #8C2626; }
+    .body { font-size: 14.5px; fill: #445971; }
+    .body-strong { font-size: 14.5px; font-weight: 700; fill: #15243A; }
+    .body-warn { font-size: 14.5px; font-weight: 700; fill: #A83232; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 13.5px; font-weight: 600; fill: #1E3A5F; }
+    .caption { font-size: 15.5px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">高召回为何仍答错：同题实证对照与检索生成解耦机制</text>
+  <text x="40" y="86" class="sub">52 道可答题 Recall@5 涨 8.01 个点而全量 70 题正确率反微降；抽 10 道零拒答综合题拆出「查到」与「答对」</text>
+
+  <!-- Legend -->
+  <g>
+    <rect x="978" y="40" width="15" height="15" rx="3" fill="#1E4E8C"/>
+    <text x="1000" y="53" class="legend">Recall@5</text>
+    <rect x="1090" y="40" width="15" height="15" rx="3" fill="#5B8EC9"/>
+    <text x="1112" y="53" class="legend">忠实度</text>
+    <rect x="1184" y="40" width="15" height="15" rx="3" fill="#C4DAF4" stroke="#6E99CC" stroke-width="1.2"/>
+    <text x="1206" y="53" class="legend">正确率</text>
+    <rect x="1276" y="40" width="15" height="15" rx="3" fill="#F5D5D5" stroke="#A83232" stroke-width="1.4"/>
+    <text x="1298" y="53" class="legend">异常跌落</text>
+  </g>
+
+  <!-- ==================== 左栏：10 题同题实测数据 ==================== -->
+  <rect x="40" y="116" width="764" height="648" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="68" y="152" class="zone-title">10 道 global_wiki 零拒答同题对照（样本 100% 重合）</text>
+  <text x="776" y="151" class="zone-note-blue" text-anchor="end">AnchorKB v1.0.2 实证</text>
+
+  <!-- Chart Panel -->
+  <rect x="68" y="174" width="708" height="398" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+
+  <!-- Axes & Short Axis Ticks (0% at y=506, 100% at y=246 -> 2.6px per %) -->
+  <line x1="126" y1="226" x2="126" y2="506" stroke="#94A3B8" stroke-width="1.6"/>
+  <line x1="126" y1="506" x2="746" y2="506" stroke="#94A3B8" stroke-width="1.8"/>
+
+  <!-- Y Ticks & Labels -->
+  <line x1="120" y1="246" x2="126" y2="246" stroke="#94A3B8" stroke-width="1.6"/>
+  <text x="112" y="251" class="axis" text-anchor="end">100%</text>
+  <line x1="120" y1="298" x2="126" y2="298" stroke="#94A3B8" stroke-width="1.6"/>
+  <text x="112" y="303" class="axis" text-anchor="end">80%</text>
+  <line x1="120" y1="350" x2="126" y2="350" stroke="#94A3B8" stroke-width="1.6"/>
+  <text x="112" y="355" class="axis" text-anchor="end">60%</text>
+  <line x1="120" y1="402" x2="126" y2="402" stroke="#94A3B8" stroke-width="1.6"/>
+  <text x="112" y="407" class="axis" text-anchor="end">40%</text>
+  <line x1="120" y1="454" x2="126" y2="454" stroke="#94A3B8" stroke-width="1.6"/>
+  <text x="112" y="459" class="axis" text-anchor="end">20%</text>
+  <text x="112" y="511" class="axis" text-anchor="end">0%</text>
+
+  <!-- Group 1: 02 混合检索 (bar w=38, gap=18 -> x=156, 212, 268; center=231) -->
+  <!-- Recall@5 96.7%: h=251.4, y=255 -->
+  <rect x="156" y="255" width="38" height="251" rx="4" fill="#1E4E8C"/>
+  <text x="175" y="242" class="bar-val" text-anchor="middle">96.7%</text>
+  <!-- 忠实度 89.0%: h=231.4, y=275 -->
+  <rect x="212" y="275" width="38" height="231" rx="4" fill="#5B8EC9"/>
+  <text x="231" y="262" class="bar-val" text-anchor="middle">89.0%</text>
+  <!-- 正确率 69.5%: h=180.7, y=325 -->
+  <rect x="268" y="325" width="38" height="181" rx="4" fill="#C4DAF4" stroke="#6E99CC" stroke-width="1.2"/>
+  <text x="287" y="312" class="bar-val" text-anchor="middle">69.5%</text>
+  <text x="231" y="534" class="group-title" text-anchor="middle">02 混合检索</text>
+  <text x="231" y="555" class="group-sub" text-anchor="middle">基线对照组</text>
+
+  <!-- Group 2: 03 图谱+Wiki (bar w=38, gap=24 -> x=366, 428, 490; center=447) -->
+  <!-- Recall@5 100%: h=260, y=246 -->
+  <rect x="366" y="246" width="38" height="260" rx="4" fill="#1E4E8C"/>
+  <text x="385" y="233" class="bar-val" text-anchor="middle">100%</text>
+  <!-- 忠实度 72.5%: h=188.5, y=318 (WARN) -->
+  <rect x="428" y="318" width="38" height="188" rx="4" fill="#F5D5D5" stroke="#A83232" stroke-width="1.6"/>
+  <text x="447" y="305" class="bar-val-warn" text-anchor="middle">72.5%</text>
+  <text x="447" y="287" class="bar-delta" text-anchor="middle">-16.5 点</text>
+  <!-- 正确率 59.5%: h=154.7, y=351 (WARN) -->
+  <rect x="490" y="351" width="38" height="155" rx="4" fill="#FBF2F2" stroke="#A83232" stroke-width="1.6"/>
+  <text x="509" y="338" class="bar-val-warn" text-anchor="middle">59.5%</text>
+  <text x="509" y="320" class="bar-delta" text-anchor="middle">-10.0 点</text>
+  <text x="447" y="534" class="group-title" text-anchor="middle">03 图谱+Wiki</text>
+  <text x="447" y="555" class="group-sub" text-anchor="middle">召回登顶 · 生成反降</text>
+
+  <!-- Group 3: 04 智能体 (bar w=42, gap=24 -> x=596, 662; center=650) -->
+  <!-- 忠实度 90.0%: h=234, y=272 -->
+  <rect x="596" y="272" width="42" height="234" rx="4" fill="#5B8EC9"/>
+  <text x="617" y="259" class="bar-val" text-anchor="middle">90.0%</text>
+  <!-- 正确率 74.0%: h=192.4, y=314 -->
+  <rect x="662" y="314" width="42" height="192" rx="4" fill="#C4DAF4" stroke="#6E99CC" stroke-width="1.2"/>
+  <text x="683" y="301" class="bar-val" text-anchor="middle">74.0%</text>
+  <text x="650" y="534" class="group-title" text-anchor="middle">04 智能体（含核引）</text>
+  <text x="650" y="555" class="group-sub" text-anchor="middle">证据评分 + 句级核引回升</text>
+
+  <!-- Lower Panel: 全量 70 题分母陷阱与越权对照 -->
+  <rect x="68" y="590" width="708" height="154" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+  <text x="88" y="622" class="box-head">全量 70 题（52 可答 + 18 应拒）里的另一重错觉：分母陷阱</text>
+
+  <rect x="88" y="638" width="324" height="88" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.2"/>
+  <text x="104" y="664" class="body-strong">02 混合检索（偏保守）</text>
+  <text x="104" y="690" class="body">忠实度 92.04%（分母 49 题）</text>
+  <text x="104" y="714" class="body">拒答决策准确 78.57%（55/70）· 守住应拒题</text>
+
+  <rect x="428" y="638" width="328" height="88" rx="8" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.2"/>
+  <text x="444" y="664" class="box-head-warn">04 智能体（偏激进硬答）</text>
+  <text x="444" y="690" class="body">忠实度 84.49%（分母 59 题，净多答 10 题）</text>
+  <text x="444" y="714" class="body-warn">多答含 6 道应拒硬答，撑大分母并拉低均分</text>
+
+  <!-- ==================== 右栏：因果拆解与解耦机制 ==================== -->
+  <rect x="824" y="116" width="576" height="648" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="852" y="152" class="zone-title">机制拆解：为什么查得更全，生成反倒翻车？</text>
+
+  <!-- Step 1 -->
+  <rect x="852" y="176" width="520" height="154" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+  <path d="M864 177 H1360 Q1371 177 1371 188 V218 H853 V188 Q853 177 864 177Z" fill="#EDF4FD"/>
+  <text x="870" y="204" class="box-head">1. 检索扩窗：边缘段落与旧版干扰同步进窗</text>
+  <text x="870" y="246" class="body">打开图谱和 Wiki 后，金标切片确实全进了前 5 条，</text>
+  <text x="870" y="272" class="body">但相关实体牵出的边缘文档与相近条款也一并塞入，</text>
+  <text x="870" y="298" class="body">有效证据在长上下文里的信噪比被明显拉低。</text>
+
+  <!-- Arrow 1->2 -->
+  <g data-td-arrow="1112 330 1112 368" fill="#64748B" data-td-size="2.5 11 9"><path transform="matrix(0 1 -1 0 1112 368)" style="stroke:none!important;marker:none!important" d="M-8.25 1.25H-38V-1.25H-8.25Z"/><path transform="matrix(0 1 -1 0 1112 368)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Step 2 -->
+  <rect x="852" y="370" width="520" height="158" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.6"/>
+  <path d="M864 371 H1360 Q1371 371 1371 382 V412 H853 V382 Q853 371 864 371Z" fill="#FBF2F2"/>
+  <text x="870" y="398" class="box-head-warn">2. 生成失控：张冠李戴 + 爱硬答不肯认输</text>
+  <text x="870" y="440" class="body">缺少生成层校验时，模型容易把相邻条款的数值或</text>
+  <text x="870" y="466" class="body">生效条件拼串，甚至漏掉前提直接编造答案；</text>
+  <text x="870" y="492" class="body">Recall@5 只管「进没进候选」，不管回答忠不忠于原文。</text>
+
+  <!-- Arrow 2->3 -->
+  <g data-td-arrow="1112 528 1112 566" fill="#075CBD" data-td-size="2.5 11 9"><path transform="matrix(0 1 -1 0 1112 566)" style="stroke:none!important;marker:none!important" d="M-8.25 1.25H-38V-1.25H-8.25Z"/><path transform="matrix(0 1 -1 0 1112 566)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Step 3 -->
+  <rect x="852" y="568" width="520" height="176" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
+  <path d="M864 569 H1360 Q1371 569 1371 580 V610 H853 V580 Q853 569 864 569Z" fill="#D8E7FA"/>
+  <text x="870" y="596" class="box-head-blue">3. 工程解耦：检索控噪声 + 生成加硬门禁</text>
+  <text x="870" y="638" class="body-strong">① 检索层先减法：门槛过滤 + 证据评分，压低低相关噪声</text>
+  <text x="870" y="668" class="body-strong">② 生成层加门禁：先写完整草稿，逐句对齐原文再输出</text>
+  <text x="870" y="698" class="body-strong">③ 分流不硬堆：日常查询首选混合检索，复杂排查再切多步</text>
+  <text x="870" y="726" class="mono">同 10 题收益：忠实度 72.5% → 90.0% | 正确率 59.5% → 74.0%</text>
+
+  <!-- Footer -->
+  <text x="40" y="798" class="caption">实验口径：75 份中文研发文档（1,297 活跃切片），70 题快照横向消融基准（回答模型 qwen3.7-flash，裁判 deepseek-v4.1-flash）。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 2-2 · AI Agent 应用开发体系大全</text>
+</svg>

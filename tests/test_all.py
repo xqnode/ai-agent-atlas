@@ -1,4 +1,4 @@
-"""全仓零依赖自动化回归测试（覆盖 2 个 Starter、在线客户端与 3 个防坑 Snippet 的真实反例）。
+"""全仓零依赖自动化回归测试（覆盖 2 个 Starter、在线客户端与 6 个防坑 Snippet 的真实反例）。
 
 运行方式：
     python -m unittest discover -s tests -v
@@ -43,7 +43,20 @@ from context_hysteresis_compact import (
 )
 from llm_client import OpenAICompatibleClient
 from prompt_cache_budget import apply_cache_breakpoints, count_cache_breakpoints
+from rag_citation_verifier import (
+    DEFAULT_REFUSAL_TEXT,
+    EvidenceChunk,
+    split_sentences_safe,
+    verify_draft_citations,
+)
 from rag_engine import DocumentChunk, HybridACLRagEngine
+from rag_rrf_rerank_guard import (
+    FusedCandidate,
+    ScoredChunk,
+    fuse_rrf_with_thresholds,
+    normalize_rerank_scores,
+    rerank_with_fallback,
+)
 from sse_cancel_and_truncation import StreamEvent, relay_stream_with_guard
 from tool_idempotency_guard import ToolIdempotencyGuard
 from workflow import IdempotentApprovalWorkflow
@@ -748,6 +761,245 @@ class TestProductionSnippets(unittest.TestCase):
         )
         self.assertLessEqual(raw_len(exact_low_out), 500)
         self.assertTrue(any(str(m.get("content", "")).startswith("H5") for m in exact_low_out))
+
+    def test_rag_rrf_rerank_guard_scale_cap_and_fallback(self) -> None:
+        # 反例 1：双路均低于阈值不进入 RRF；跨路冲突 kb_id 或正文版本均显式报错；拒绝裸字符串授权
+        bm25 = [
+            ScoredChunk("pub-01", "kb_public", "错误码 ERR-4092 处理指南", 3.5),
+            ScoredChunk("pub-low", "kb_public", "低分噪声", 0.2),
+            ScoredChunk("fin-01", "kb_finance", "大客户 62 折", 4.0),
+        ]
+        vec = [
+            ScoredChunk("pub-02", "kb_public", "发票税号校验规则", 0.72),
+            ScoredChunk("pub-01", "kb_public", "错误码 ERR-4092 处理指南", 0.61),
+            ScoredChunk("pub-low", "kb_public", "低分噪声", 0.12),
+        ]
+        fused = fuse_rrf_with_thresholds(bm25, vec, allowed_kbs=("kb_public",), top_k=5)
+        self.assertEqual([c.chunk_id for c in fused], ["pub-01", "pub-02"])
+
+        with self.assertRaises(TypeError):
+            fuse_rrf_with_thresholds(bm25, vec, allowed_kbs="kb_public")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            fuse_rrf_with_thresholds(
+                [ScoredChunk("dup-1", "kb_a", "a", 2.0)],
+                [ScoredChunk("dup-1", "kb_b", "b", 0.8)],
+                allowed_kbs=("kb_a", "kb_b"),
+            )
+        # 异步索引更新期间同 ID 携带不同版本正文，即便向量新版低于 0.22 门槛也必须报错防旧版静默进入
+        with self.assertRaises(ValueError):
+            fuse_rrf_with_thresholds(
+                [ScoredChunk("ver-1", "kb_a", "旧版限流 2000", 3.0)],
+                [ScoredChunk("ver-1", "kb_a", "新版限流 5000", 0.21)],
+                allowed_kbs=("kb_a",),
+            )
+        with self.assertRaises(ValueError):
+            fuse_rrf_with_thresholds([ScoredChunk("nan-1", "kb_a", "a", float("nan"))], [], allowed_kbs=("kb_a",))
+
+        # 反例 2：全精度 RRF 排序在进入重排阶段后依然不丢失精度（含平批 [0.5, 0.5] 与 rerank_weight=0）
+        bm25_tie = [ScoredChunk(f"b-{i:02d}", "kb_a", f"txt-{i}", 100.0 - i) for i in range(1, 30)]
+        bm25_tie[0] = ScoredChunk("cand-z", "kb_a", "shared-z", 100.0)   # rank 1
+        bm25_tie[1] = ScoredChunk("cand-a", "kb_a", "shared-a", 99.0)    # rank 2
+        vec_tie = [ScoredChunk(f"v-{i:02d}", "kb_a", f"vtxt-{i}", 1.0 - i * 0.01) for i in range(1, 30)]
+        vec_tie[25] = ScoredChunk("cand-a", "kb_a", "shared-a", 1.0 - 26 * 0.01)  # rank 26 -> 0.02775694
+        vec_tie[27] = ScoredChunk("cand-z", "kb_a", "shared-z", 1.0 - 28 * 0.01)  # rank 28 -> 0.02775708
+        precise_fused = fuse_rrf_with_thresholds(
+            bm25_tie, vec_tie, allowed_kbs=("kb_a",), min_bm25_score=0.0, min_vector_score=0.0, top_k=2
+        )
+        self.assertEqual([c.chunk_id for c in precise_fused], ["cand-z", "cand-a"])
+        flat_reranked = rerank_with_fallback("q", precise_fused, lambda _q, _d: [0.5, 0.5], top_k=2)
+        self.assertEqual([c.chunk_id for c in flat_reranked], ["cand-z", "cand-a"])
+        zero_weight = rerank_with_fallback("q", precise_fused, lambda _q, _d: [0.5, 0.5], top_k=2, rerank_weight=0.0)
+        self.assertEqual([c.chunk_id for c in zero_weight], ["cand-z", "cand-a"])
+
+        # 反例 3：范围感知归一化——已校准 [0, 1] 保留原值；极端大浮点 [-1e308, 1e308] 不溢出 NaN；
+        #         未显式声明 calibrated=True 时禁止启用绝对重排下限过滤（防 logits 落入 [0,1] 被误判校准）
+        self.assertEqual(normalize_rerank_scores([0.15, 0.25]), [0.15, 0.25])
+        self.assertEqual(normalize_rerank_scores([-4.0, 1.0, 6.0]), [0.0, 0.5, 1.0])
+        self.assertEqual(normalize_rerank_scores([-1e308, 1e308]), [0.0, 1.0])
+        flat_neg = normalize_rerank_scores([-5.0, -5.0])
+        self.assertTrue(all(0.0 < s < 0.02 for s in flat_neg))
+        flat_pos = normalize_rerank_scores([5.0, 5.0])
+        self.assertTrue(all(0.98 < s < 1.0 for s in flat_pos))
+        with self.assertRaises(ValueError):
+            normalize_rerank_scores([0.2, float("inf")])
+
+        with self.assertRaises(ValueError):
+            rerank_with_fallback("q", fused, lambda _q, _d: [0.2, 0.4], top_k=2, min_calibrated_rerank_score=0.5)
+
+        extreme_reranked = rerank_with_fallback("q", fused, lambda _q, _d: [-1e308, 1e308], top_k=2)
+        self.assertTrue(all(r.rerank_applied and r.final_score == r.final_score for r in extreme_reranked))
+        # 显式声明 calibrated=True 后可按绝对门槛过滤；若校准器返回越界值则触发降级
+        calibrated_filtered = rerank_with_fallback(
+            "q",
+            fused,
+            lambda _q, _d: [0.12, 0.85],
+            top_k=2,
+            reranker_scores_calibrated=True,
+            min_calibrated_rerank_score=0.5,
+        )
+        self.assertEqual([r.chunk_id for r in calibrated_filtered], ["pub-02"])
+        bad_calibrated = rerank_with_fallback(
+            "q",
+            fused,
+            lambda _q, _d: [0.2, 1.5],
+            top_k=2,
+            reranker_scores_calibrated=True,
+            min_calibrated_rerank_score=0.5,
+        )
+        self.assertFalse(bad_calibrated[0].rerank_applied)
+        self.assertIn("out_of_unit_range", bad_calibrated[0].fallback_reason or "")
+
+        # 反例 4：超 64 条硬封顶；异常/长度失配/NaN/超时降级回退完整 RRF 列表（含 top_k > 64）
+        large_pool = [
+            FusedCandidate(f"c-{i:03d}", "kb_public", f"doc {i}", round(1.0 / (61 + i), 6), round(1.0 / (61 + i), 6))
+            for i in range(80)
+        ]
+        batch_sizes: list[int] = []
+
+        def _provider(_q: str, docs: list[str]) -> list[float]:
+            batch_sizes.append(len(docs))
+            return [-2.0 + 0.1 * i for i in range(len(docs))]
+
+        reranked = rerank_with_fallback("q", large_pool, _provider, top_k=3, provider_max_docs=64)
+        self.assertEqual(batch_sizes, [64])
+        self.assertTrue(all(r.rerank_applied for r in reranked))
+        self.assertEqual(reranked[0].chunk_id, "c-063")
+
+        timeout_large = rerank_with_fallback(
+            "q",
+            large_pool,
+            lambda _q, _d: (_ for _ in ()).throw(TimeoutError("upstream timeout")),
+            top_k=75,
+            provider_max_docs=64,
+        )
+        self.assertEqual(len(timeout_large), 75)
+        self.assertIn("TimeoutError", timeout_large[0].fallback_reason or "")
+
+        bad_len = rerank_with_fallback("q", fused, lambda _q, _d: [0.9], top_k=2)
+        self.assertEqual([r.chunk_id for r in bad_len], ["pub-01", "pub-02"])
+        self.assertIn("length_mismatch", bad_len[0].fallback_reason or "")
+
+        bad_nan = rerank_with_fallback("q", fused, lambda _q, _d: [0.9, float("nan")], top_k=2)
+        self.assertEqual([r.chunk_id for r in bad_nan], ["pub-01", "pub-02"])
+        self.assertFalse(bad_nan[0].rerank_applied)
+
+    def test_rag_citation_verifier_protects_dots_and_blocks_hallucinations(self) -> None:
+        evidence = [
+            EvidenceChunk(
+                chunk_id="p.1",
+                kb_id="kb_public",
+                content=(
+                    "按gateway-spec.md（版本 1.2.3 / v0.8.0）：错误码 ERR-4092 / HTTP-400（等级 P30），"
+                    "时限 15-25 分钟内重传，默认限流 2000 req/s，超时 300ms，召回率 99.36%，"
+                    "比例 62％，差值 -16.5，折扣上限 620 元，详见 https://example.org。"
+                ),
+                is_live=True,
+            ),
+            EvidenceChunk(
+                chunk_id="fin-01",
+                kb_id="kb_finance",
+                content="核心客户协议底价 62 折。",
+                is_live=True,
+            ),
+            EvidenceChunk(
+                chunk_id="stale-01",
+                kb_id="kb_public",
+                content="已作废旧规：默认限流 1000 req/s。",
+                is_live=False,
+            ),
+        ]
+
+        # 反例 1：URL 后接中文句号与角标、紧邻中文文件名、带点角标 [p.1]、列表前缀与伪造占位符均无残留不误切
+        self.assertEqual(split_sentences_safe("见 https://example.org。[p.1]"), ["见 https://example.org。[p.1]"])
+        self.assertEqual(split_sentences_safe("按gateway-spec.md执行。[p.1]"), ["按gateway-spec.md执行。[p.1]"])
+        self.assertEqual(split_sentences_safe("默认 15[p.1]。"), ["默认 15[p.1]。"])
+        self.assertEqual(split_sentences_safe("1. 时限 15 分钟。[p.1]"), ["1. 时限 15 分钟。[p.1]"])
+        self.assertEqual(
+            split_sentences_safe("第一句。[p.1] v0.8.0 是当前版本。[p.1]"),
+            ["第一句。[p.1]", "v0.8.0 是当前版本。[p.1]"],
+        )
+        self.assertEqual(split_sentences_safe("\x00DOT9\x00"), ["\x00DOT9\x00"])
+
+        ok_res = verify_draft_citations(
+            "1. 见 https://example.org。[p.1]\n"
+            "按gateway-spec.md（1.2.3 / v0.8.0）：ERR-4092 时限 15-25 分钟，限流 2,000 req/s，超时 300ms，比例 62%，差值 -16.5。[p.1]",
+            evidence,
+            allowed_kbs=("kb_public",),
+        )
+        self.assertTrue(ok_res.passed)
+        self.assertEqual(ok_res.action, "accept")
+
+        # 反例 2：句末点号数字(5000.[p.1])、无字母多段版本(9.8.7)、区间右端(15-90)、全角％裸数字(62％->62)、
+        #         多段错误码(API-ERR-9999)、四位整数、带单位、版本前缀、错误码内数字与负数反转均被拦死
+        for tampered in (
+            "限流 5000.[p.1]",
+            "版本 9.8.7。[p.1]",
+            "时限 15-90 分钟。[p.1]",
+            "金额 62 元。[p.1]",
+            "错误码 API-ERR-9999。[p.1]",
+            "默认限流 5000 req/s。[p.1]",
+            "默认限流 5,000 req/s。[p.1]",
+            "接口超时 900ms。[p.1]",
+            "当前版本为 v0.8。[p.1]",
+            "审批额度为 30。[p.1]",
+            "ERR-4092 需在 45 分钟内重传。[p.1]",
+            "差值为 16.5。[p.1]",
+        ):
+            r = verify_draft_citations(tampered, evidence, allowed_kbs=("kb_public",), attempt=1)
+            self.assertFalse(r.passed, f"未拦截篡改事实: {tampered}")
+            self.assertEqual(r.action, "regenerate")
+
+        # 反例 3：拒答关键词拼接业务结论或伪造角标绝不可绕过白名单（即便证据池和权限均为空）
+        for bypass_draft in (
+            "此前无权限访问，但已批准。[fin-01]",
+            "此前无权限访问，但已批准。",
+            "资料未覆盖，限流 5000。[fin-01]",
+            "   ",
+        ):
+            r = verify_draft_citations(bypass_draft, (), allowed_kbs=(), attempt=2)
+            self.assertFalse(r.passed, f"拒答绕过未被拦截: {bypass_draft}")
+            self.assertEqual(r.action, "refuse")
+            self.assertEqual(r.verified_text, DEFAULT_REFUSAL_TEXT)
+
+        # 反例 4：引用未授权切片、失效切片或伪造角标被拦截；非 bool is_live="false" 显式报错
+        for bad_cite in (
+            "核心客户协议底价 62 折。[fin-01]",
+            "默认限流 1000 req/s。[stale-01]",
+            "报错按常规处理。[pub-99]",
+        ):
+            r = verify_draft_citations(bad_cite, evidence, allowed_kbs=("kb_public",), attempt=2)
+            self.assertFalse(r.passed)
+            self.assertEqual(r.action, "refuse")
+
+        with self.assertRaises(TypeError):
+            verify_draft_citations(
+                "测试。[x]",
+                [EvidenceChunk("x", "kb_public", "测试", is_live="false")],  # type: ignore[arg-type]
+                allowed_kbs=("kb_public",),
+            )
+
+        # 反例 5：严格纯拒答与正常带角标句共存时放行；二次核验含坏句仅保留过审句
+        partial_refusal = verify_draft_citations(
+            "ERR-4092 需在 15 分钟内重传。[p.1]\n其余标准资料未覆盖。",
+            evidence,
+            allowed_kbs=("kb_public",),
+        )
+        self.assertTrue(partial_refusal.passed)
+        self.assertEqual(partial_refusal.action, "accept")
+
+        filtered = verify_draft_citations(
+            "ERR-4092 需在 15 分钟内重传。[p.1]\n默认限流 1000 req/s。[stale-01]",
+            evidence,
+            allowed_kbs=("kb_public",),
+            attempt=2,
+        )
+        self.assertEqual(filtered.action, "filtered")
+        self.assertIn("ERR-4092", filtered.verified_text)
+        self.assertNotIn("1000", filtered.verified_text)
+
+        # 反例 6：拒绝裸字符串 allowed_kbs
+        with self.assertRaises(TypeError):
+            verify_draft_citations("测试[p.1]", evidence, allowed_kbs="kb_public")  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":

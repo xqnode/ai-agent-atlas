@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">企业级混合检索与多租户权限硬隔离架构</title>
+  <desc id="desc">采用蓝白系统逻辑架构图对照典型风险与生产链路：上半区拆开展示两类独立风险路径，左侧为先全库召回再应用层后过滤导致的候选饿死与重排尺度/上限故障，右侧为缺少查询层过滤、仅靠提示词防越权导致的数据泄露；下半区展示服务端可信授权下沉 SQL WHERE 查询层硬隔离、双路阈值 RRF 与受控重排降级的生产链路。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 32px; font-weight: 700; }
+    .sub { font-size: 17px; fill: #445971; }
+    .ref-pill { font-size: 14px; font-weight: 600; fill: #1E4E8C; }
+    .zone-title { font-size: 19.5px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 15.5px; font-weight: 600; fill: #075CBD; }
+    .zone-note-warn { font-size: 15.5px; font-weight: 600; fill: #A83232; }
+    .card-head { font-size: 17.5px; font-weight: 700; fill: #15243A; }
+    .card-head-warn { font-size: 17.5px; font-weight: 700; fill: #8C2626; }
+    .card-body { font-size: 14.5px; fill: #445971; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 13.5px; font-weight: 600; fill: #1E3A5F; }
+    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 13.5px; font-weight: 600; fill: #8C2626; }
+    .strip-head { font-size: 15px; font-weight: 700; fill: #1E4E8C; }
+    .strip-body { font-size: 14.5px; fill: #334E68; }
+    .caption { font-size: 15.5px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">企业级混合检索与多租户权限硬隔离架构</text>
+  <text x="40" y="86" class="sub">把服务端可信授权下沉到 SQL WHERE 查询层，并用阈值 RRF 与受控重排守住权限边界与排序稳定</text>
+  <rect x="988" y="34" width="412" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="1194" y="57" class="ref-pill" text-anchor="middle">实据锚点：Starter 01 · WeKnora #7124 · ragflow #15429</text>
+
+  <!-- ==================== 上半区：三类典型风险（拆开独立失效路径，不强连成必然因果） ==================== -->
+  <rect x="40" y="116" width="1360" height="266" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="68" y="152" class="zone-title">典型风险 · 后过滤饿死、重排尺度失配与靠提示词防越权（彼此独立触发）</text>
+  <text x="1372" y="151" class="zone-note-warn" text-anchor="end">三类独立失效模式，缺任一道防线即踩坑</text>
+
+  <!-- Risk 1 -->
+  <g>
+    <rect x="68" y="174" width="414" height="182" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6"/>
+    <path d="M80 175 H470 Q481 175 481 186 V218 H69 V186 Q69 175 80 175Z" fill="#EDF2F7"/>
+    <text x="86" y="203" class="card-head">风险 A · 全库召回后再应用层后过滤</text>
+    <text x="86" y="246" class="card-body">高频会话或大库先占满 Top-K 窗口，应用层事后剔除</text>
+    <text x="86" y="272" class="card-body">导致目标租户或历史记录被挤空（候选窗口饿死）</text>
+    <rect x="86" y="298" width="378" height="36" rx="6" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.2"/>
+    <text x="100" y="321" class="mono-warn">会话后过滤 WeKnora #7124 | 小库 HNSW 0.08</text>
+  </g>
+
+  <!-- Risk 2 -->
+  <g>
+    <rect x="512" y="174" width="414" height="182" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6"/>
+    <path d="M524 175 H914 Q925 175 925 186 V218 H513 V186 Q513 175 524 175Z" fill="#EDF2F7"/>
+    <text x="530" y="203" class="card-head">风险 B · 原始重排分数混拼与超限 400</text>
+    <text x="530" y="246" class="card-body">无界 logits 与 [0, 1] 词项分直接线性加权打乱排序，</text>
+    <text x="530" y="272" class="card-body">且送审候选超出重排上限（如 64 条）直接报 400</text>
+    <rect x="530" y="298" width="378" height="36" rx="6" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.2"/>
+    <text x="544" y="321" class="mono-warn">ragflow #15429 (logits) / #14084 (cap 64)</text>
+  </g>
+
+  <!-- Risk 3 -->
+  <g>
+    <rect x="956" y="174" width="416" height="182" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.8"/>
+    <path d="M968 175 H1360 Q1371 175 1371 186 V218 H957 V186 Q957 175 968 175Z" fill="#FBF2F2"/>
+    <text x="974" y="203" class="card-head-warn">风险 C · 跳过查询层过滤，靠提示词拦截越权</text>
+    <text x="974" y="246" class="card-body">越权切片已被查出送进模型上下文，数据离开安全边界；</text>
+    <text x="974" y="272" class="card-body">28 次跨库越权实测中，模型按模板主动拒答仅 11 次</text>
+    <rect x="974" y="298" width="380" height="36" rx="6" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.2"/>
+    <text x="988" y="321" class="mono-warn">Prompt 软防线失守：仅 11/28 主动拒答</text>
+  </g>
+
+  <!-- ==================== 下半区：生产链路 ==================== -->
+  <rect x="40" y="404" width="1360" height="360" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="68" y="440" class="zone-title">生产链路 · SQL WHERE 查询层硬隔离 + 双路阈值 RRF + 受控重排降级</text>
+  <text x="1372" y="439" class="zone-note-blue" text-anchor="end">跨库零泄露（0/28）· 小库高召回 · 异常回退完整 RRF</text>
+
+  <!-- B1 -->
+  <g>
+    <rect x="68" y="462" width="276" height="192" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M80 463 H332 Q343 463 343 474 V506 H69 V474 Q69 463 80 463Z" fill="#D8E7FA"/>
+    <text x="86" y="491" class="card-head">1. SQL 查询层硬隔离</text>
+    <text x="86" y="534" class="card-body">服务端鉴权生成授权列表，</text>
+    <text x="86" y="560" class="card-body">参数化条件写入 WHERE 层，</text>
+    <text x="86" y="586" class="card-body">未授权切片不返回应用与模型</text>
+    <rect x="86" y="604" width="240" height="34" rx="6" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.2"/>
+    <text x="98" y="626" class="mono">WHERE kb_id IN (?, ...)</text>
+  </g>
+
+  <!-- B2 -->
+  <g>
+    <rect x="396" y="462" width="292" height="192" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.8"/>
+    <path d="M408 463 H676 Q687 463 687 474 V506 H397 V474 Q397 463 408 463Z" fill="#E9F3FF"/>
+    <text x="414" y="491" class="card-head">2. 双路独立阈值门禁</text>
+    <text x="414" y="534" class="card-body">BM25 召回完整编号与报错码，</text>
+    <text x="414" y="560" class="card-body">向量召回同义问法与语义表达，</text>
+    <text x="414" y="586" class="card-body">两路先过绝对门槛再进入排名</text>
+    <rect x="414" y="604" width="256" height="34" rx="6" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.2"/>
+    <text x="426" y="626" class="mono">bm25&gt;=1.2 | cos&gt;=0.22</text>
+  </g>
+
+  <!-- B3 -->
+  <g>
+    <rect x="740" y="462" width="292" height="192" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.8"/>
+    <path d="M752 463 H1020 Q1031 463 1031 474 V506 H741 V474 Q741 463 752 463Z" fill="#E9F3FF"/>
+    <text x="758" y="491" class="card-head">3. RRF 融合与受控重排</text>
+    <text x="758" y="534" class="card-body">全精度 RRF 合并并校验版本一致，</text>
+    <text x="758" y="560" class="card-body">重排送审硬封顶 &lt;= 64 条候选，</text>
+    <text x="758" y="586" class="card-body">越界 logits 溢出安全缩放至 [0,1]</text>
+    <rect x="758" y="604" width="256" height="34" rx="6" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.2"/>
+    <text x="770" y="626" class="mono">1/(60+r_b) + 1/(60+r_v)</text>
+  </g>
+
+  <!-- B4 -->
+  <g>
+    <rect x="1084" y="462" width="288" height="192" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
+    <path d="M1096 463 H1360 Q1371 463 1371 474 V506 H1085 V474 Q1085 463 1096 463Z" fill="#D8E7FA"/>
+    <text x="1102" y="491" class="card-head">4. 授权证据池与拒答</text>
+    <text x="1102" y="534" class="card-body">仅通过权限、版本与阈值的</text>
+    <text x="1102" y="560" class="card-body">活跃原文切片允许进入生成层，</text>
+    <text x="1102" y="586" class="card-body">检索为空直接显式拒答不编造</text>
+    <rect x="1102" y="604" width="252" height="34" rx="6" fill="#FFFFFF" stroke="#93B8E8" stroke-width="1.2"/>
+    <text x="1114" y="626" class="mono">if not hits: refuse()</text>
+  </g>
+
+  <!-- Row B Arrows (solid blue) -->
+  <g data-td-arrow="344 558 394 558" fill="#075CBD" data-td-size="2.5 11 9"><path transform="matrix(1 0 0 1 394 558)" style="stroke:none!important;marker:none!important" d="M-8.25 1.25H-50V-1.25H-8.25Z"/><path transform="matrix(1 0 0 1 394 558)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="688 558 738 558" fill="#075CBD" data-td-size="2.5 11 9"><path transform="matrix(1 0 0 1 738 558)" style="stroke:none!important;marker:none!important" d="M-8.25 1.25H-50V-1.25H-8.25Z"/><path transform="matrix(1 0 0 1 738 558)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="1032 558 1082 558" fill="#075CBD" data-td-size="2.5 11 9"><path transform="matrix(1 0 0 1 1082 558)" style="stroke:none!important;marker:none!important" d="M-8.25 1.25H-50V-1.25H-8.25Z"/><path transform="matrix(1 0 0 1 1082 558)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Production Guard Strips -->
+  <rect x="68" y="674" width="620" height="72" rx="10" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="86" y="702" class="strip-head">pgvector HNSW 过滤防塌陷兜底</text>
+  <text x="86" y="728" class="strip-body">按数字校验 pgvector &gt;= 0.8.0 后事务内开 iterative_scan（旧版跳过防 42602）</text>
+
+  <rect x="740" y="674" width="632" height="72" rx="10" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="758" y="702" class="strip-head">重排客户端超时与异常降级（rag_rrf_rerank_guard.py）</text>
+  <text x="758" y="728" class="strip-body">调用方配客户端超时；捕获超时、长度失配或非有限值后回退完整 RRF 原序，不阻塞主链路</text>
+
+  <!-- Footer -->
+  <text x="40" y="798" class="caption">边界提示：共享表 WHERE 属查询层硬隔离；物理隔离须按租户分库分表或独立索引，并校验索引归属与删档清库（LightRAG #3828/#4263）。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 2-1 · AI Agent 应用开发体系大全</text>
+</svg>
