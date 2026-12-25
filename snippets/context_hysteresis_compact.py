@@ -153,17 +153,26 @@ def compact_with_hysteresis(
             raise RuntimeError("摘要器返回空内容，拒绝静默丢弃历史组，请由调用方执行降级策略")
         return {"role": "user", "content": f"{SUMMARY_PREFIX}{text}"}
 
-    # 6. 把摘要算进硬预算；若仍超出 max_tokens，则继续把最旧保留组并入摘要，全量仍超限则显式抛错
+    # 6. 把摘要一并计入低水位目标；未落回低水位时批量把最旧保留组并入摘要再重算，
+    #    避免折叠后总长仍逼近或超过高水位而导致下一轮继续重算；保留组清空后在 <= max_tokens 内放行
     summary_msg = _build_summary(dropped_groups)
     while True:
         kept_msgs = [m for g in kept_groups for m in g]
         candidate = [*system_msgs, summary_msg, *kept_msgs, *locked_tail]
-        if token_counter(candidate) <= max_tokens:
+        total = token_counter(candidate)
+        if total <= low_limit:
             return candidate
-        if not kept_groups:
-            raise RuntimeError("全量历史折叠后的摘要仍超出 max_tokens 硬上限，请由调用方二次压缩或降级")
-        dropped_groups.append(kept_groups.pop(0))
-        summary_msg = _build_summary(dropped_groups)
+        if kept_groups:
+            while kept_groups:
+                dropped_groups.append(kept_groups.pop(0))
+                probe_kept = [m for g in kept_groups for m in g]
+                if token_counter([*system_msgs, summary_msg, *probe_kept, *locked_tail]) <= low_limit:
+                    break
+            summary_msg = _build_summary(dropped_groups)
+            continue
+        if total <= max_tokens:
+            return candidate
+        raise RuntimeError("全量历史折叠后的摘要仍超出 max_tokens 硬上限，请由调用方二次压缩或降级")
 
 
 def _demo_counter(msgs: list[Message]) -> int:
@@ -190,7 +199,7 @@ if __name__ == "__main__":
     groups = group_atomic_turns(parallel_history)
     assert len(groups) == 2 and len(groups[1]) == 3
 
-    # 自检 2：触及高水位后折叠并严格满足 max_tokens，且摘要带非系统指令前缀
+    # 自检 2：触及高水位后折叠并压回低水位目标（<= 225），且摘要带非系统指令前缀
     long_history: list[Message] = [
         {"role": "user", "content": "A" * 120},
         {"role": "assistant", "content": "B" * 120},
@@ -206,7 +215,7 @@ if __name__ == "__main__":
         token_counter=_demo_counter,
         summarizer=lambda dropped: f"已压缩 {len(dropped)} 条历史",
     )
-    assert _demo_counter(compacted) <= 450
+    assert _demo_counter(compacted) <= int(450 * 0.50)
     assert compacted[1]["content"].startswith(SUMMARY_PREFIX)
 
     # 自检 3：跨列表边界（assistant 在 history，tool 在 current_turn）不拆散

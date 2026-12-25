@@ -561,6 +561,91 @@ class TestProductionSnippets(unittest.TestCase):
         self.assertNotIn("cache_control", blocks[1])
         self.assertIn("cache_control", blocks[2])
 
+        # 反例：tool_result 嵌套 content 块内已有 cache_control，且另含无效 None，总数仍须严格 <= 4 且外层不重复打标
+        nested_payload = {
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": "t1",
+                            "content": [
+                                {"type": "text", "text": "res", "cache_control": {"type": "ephemeral"}},
+                            ],
+                        },
+                        {"type": "text", "text": "a", "cache_control": None},
+                        {"type": "text", "text": "b"},
+                        {"type": "text", "text": "c"},
+                    ],
+                }
+            ],
+            "tools": [{"name": "fn"}],
+        }
+        nested_patched = apply_cache_breakpoints(nested_payload, max_breakpoints=4)
+        self.assertEqual(_count_cache_control_independently(nested_patched), 4)
+        self.assertEqual(count_cache_breakpoints(nested_patched), 4)
+        self.assertNotIn("cache_control", nested_patched["messages"][0]["content"][0])
+
+        # 反例：仅含 1 个内部已打标 tool_result 时，外层不重复占名额；空文本/空白文本块跳过不打标
+        empty_and_nested_payload = {
+            "messages": [
+                {
+                    "role": "assistant",
+                    "content": [
+                        {"type": "text", "text": ""},
+                        {"type": "text", "text": "   "},
+                        {"type": "tool_use", "id": "u1", "name": "f", "input": {}},
+                    ],
+                },
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "tool_result",
+                            "tool_use_id": "u1",
+                            "content": [
+                                {"type": "text", "text": "ok", "cache_control": {"type": "ephemeral"}},
+                            ],
+                        }
+                    ],
+                },
+            ]
+        }
+        en_patched = apply_cache_breakpoints(empty_and_nested_payload, max_breakpoints=4)
+        asst_blocks = en_patched["messages"][0]["content"]
+        self.assertNotIn("cache_control", asst_blocks[0])
+        self.assertNotIn("cache_control", asst_blocks[1])
+        self.assertIn("cache_control", asst_blocks[2])
+        self.assertNotIn("cache_control", en_patched["messages"][1]["content"][0])
+        self.assertEqual(_count_cache_control_independently(en_patched), 2)
+        self.assertEqual(count_cache_breakpoints(en_patched), 2)
+
+        # 反例：按 Anthropic 顺序（tools -> system -> messages），仅 1 个名额落消息末尾；超限优先保顶层与消息
+        order_payload = {
+            "tools": [{"name": "fn"}],
+            "system": [{"type": "text", "text": "sys"}],
+            "messages": [{"role": "user", "content": [{"type": "text", "text": "last"}]}],
+        }
+        single_patched = apply_cache_breakpoints(order_payload, max_breakpoints=1)
+        self.assertIn("cache_control", single_patched["messages"][0]["content"][0])
+        self.assertNotIn("cache_control", single_patched["tools"][0])
+
+        trim_order_payload = {
+            "cache_control": {"type": "ephemeral"},
+            "tools": [
+                {"name": "t1", "cache_control": {"type": "ephemeral"}},
+                {"name": "t2", "cache_control": {"type": "ephemeral"}},
+            ],
+            "system": [{"type": "text", "text": "sys", "cache_control": {"type": "ephemeral"}}],
+            "messages": [{"role": "user", "content": [{"type": "text", "text": "m", "cache_control": {"type": "ephemeral"}}]}],
+        }
+        trim_order_patched = apply_cache_breakpoints(trim_order_payload, max_breakpoints=4)
+        self.assertEqual(_count_cache_control_independently(trim_order_patched), 4)
+        self.assertNotIn("cache_control", trim_order_patched["tools"][0])
+        self.assertIn("cache_control", trim_order_patched)
+        self.assertIn("cache_control", trim_order_patched["messages"][0]["content"][0])
+
     def test_context_hysteresis_compact_protects_tool_pairs_and_budget(self) -> None:
         def counter(msgs: list[dict[str, Any]]) -> int:
             return sum(len(str(m.get("content", ""))) + 20 for m in msgs)
@@ -627,6 +712,42 @@ class TestProductionSnippets(unittest.TestCase):
                 token_counter=counter,
                 summarizer=lambda _: "Z" * 400,
             )
+
+        # 反例 5：摘要体积计入低水位防抖，避免折叠后总长仍 >= high_limit 退化为连续每轮折叠
+        raw_len = lambda msgs: sum(len(str(m.get("content", ""))) for m in msgs)
+        summarize_calls = 0
+
+        def medium_summarizer(dropped: list[dict[str, Any]]) -> str:
+            nonlocal summarize_calls
+            summarize_calls += 1
+            return "M" * 300
+
+        hysteresis_out = compact_with_hysteresis(
+            [{"role": "system", "content": "S" * 100}],
+            [{"role": "user", "content": "H" * 100} for _ in range(6)],
+            [{"role": "user", "content": "C" * 100}],
+            max_tokens=1000,
+            high_ratio=0.80,
+            low_ratio=0.50,
+            token_counter=raw_len,
+            summarizer=medium_summarizer,
+        )
+        self.assertLess(raw_len(hysteresis_out), 800)
+        self.assertLessEqual(summarize_calls, 2)
+
+        # 反例 6：摘要适中时精准压回 <= low_limit 且保留最新历史组
+        exact_low_out = compact_with_hysteresis(
+            [{"role": "system", "content": "S" * 100}],
+            [{"role": "user", "content": f"H{i}" + "x" * 98} for i in range(6)],
+            [{"role": "user", "content": "C" * 100}],
+            max_tokens=1000,
+            high_ratio=0.80,
+            low_ratio=0.50,
+            token_counter=raw_len,
+            summarizer=lambda _: "M" * 180,
+        )
+        self.assertLessEqual(raw_len(exact_low_out), 500)
+        self.assertTrue(any(str(m.get("content", "")).startswith("H5") for m in exact_low_out))
 
 
 if __name__ == "__main__":

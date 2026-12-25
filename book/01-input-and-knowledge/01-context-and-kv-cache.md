@@ -45,7 +45,7 @@
 
 > 算例边界：上表忽略了首次建缓存耗时、部分托管接口的缓存写入溢价、分块余数重算和 TTL 过期；不同厂商起缓存门槛与折扣差异很大，自托管引擎的收益体现在算力与吞吐。另外，命中前缀只省下 Prefill 计算，实际 TTFT 与 P95 仍受排队、批处理和缓存加载影响。
 
-再看一组可直接验真的开源实测。[vllm-project/vllm PR #66683](https://github.com/vllm-project/vllm/pull/66683)（关闭 Issue [#63741](https://github.com/vllm-project/vllm/issues/63741)）在单卡 A100 上用 `Llama-3.1-8B-Instruct` 跑了 16 轮对话复现实验（每组 3 轮取 TTFT 中位数）：
+再看一组可直接验真的开源实测。[vllm-project/vllm PR #66683](https://github.com/vllm-project/vllm/pull/66683)（关闭 Issue [#63741](https://github.com/vllm-project/vllm/issues/63741)）在单卡 A100 上用 `Llama-3.1-8B-Instruct` 跑了 16 轮对话复现实验（每组重复 3 次取 TTFT 中位数）：
 
 | 后续请求构造方式 | 输入 Token 数 | Prefix Cache 命中率 | TTFT 中位数 |
 | :--- | ---: | ---: | ---: |
@@ -144,7 +144,7 @@
 
 这里也要看静态前缀和动态历史的占比：如果固定的 `System + Tools` 占 20,000 Token、滑动历史只占 2,000 Token，静态部分仍能覆盖大部分复用。真正显著拉高账单和首字延迟的，是**动态多轮历史远大于静态前缀**的长任务。
 
-[vercel/eve PR #8244](https://github.com/vercel/eve/pull/8244)（关闭 [#6145](https://github.com/vercel/eve/issues/6145) 与 [#4768](https://github.com/vercel/eve/issues/4768)）专门移除了旧的 10 条尾部上限，改用按 Token 预算配置的 `keepRecentTokens` 逆序保留完整交互轮，明确保证**不会把工具调用和工具结果切散**，并在折叠请求上补齐了缓存断点。
+[vercel/eve PR #8244](https://github.com/vercel/eve/pull/8244)（关闭 [#6145](https://github.com/vercel/eve/issues/6145) 与 [#4768](https://github.com/vercel/eve/issues/4768)）新增了按 Token 预算配置的 `keepRecentTokens` 参数，用以解除旧的 10 条尾部硬编码上限（未配置时默认行为不变）。该选项逆序保留完整交互轮，明确保证**不会把工具调用和工具结果切散**，并在折叠请求上补齐了缓存断点。
 
 ## 原子分组与双水位折叠：代码实现与边界
 
@@ -253,7 +253,7 @@ def compact_with_hysteresis(
     if not dropped:
         return full_payload
 
-    # 4. 生成摘要并计入硬预算；空摘要或全量折叠仍超限则显式抛错，拒绝静默丢历史
+    # 4. 摘要体积一并计入低水位目标防抖；全量折叠仍超硬上限则显式抛错，拒绝静默丢历史
     def _make_summary(groups_to_drop: list[list[Message]]) -> Message:
         text = summarizer([m for g in groups_to_drop for m in g]).strip()
         if not text:
@@ -263,12 +263,19 @@ def compact_with_hysteresis(
     summary_msg = _make_summary(dropped)
     while True:
         cand = [*system_msgs, summary_msg, *[m for g in kept for m in g], *locked_tail]
-        if token_counter(cand) <= max_tokens:
+        total = token_counter(cand)
+        if total <= low_limit:
             return cand
-        if not kept:
-            raise RuntimeError("全量折叠后的摘要仍超出 max_tokens，请由调用方降级")
-        dropped.append(kept.pop(0))
-        summary_msg = _make_summary(dropped)
+        if kept:
+            while kept:
+                dropped.append(kept.pop(0))
+                if token_counter([*system_msgs, summary_msg, *[m for g in kept for m in g], *locked_tail]) <= low_limit:
+                    break
+            summary_msg = _make_summary(dropped)
+            continue
+        if total <= max_tokens:
+            return cand
+        raise RuntimeError("全量折叠后的摘要仍超出 max_tokens，请由调用方降级")
 ```
 
 > 完整生产版（补齐非空/重复 ID 防御校验、参数校验与 4 项内置自检）见 [snippets/context_hysteresis_compact.py](../../snippets/context_hysteresis_compact.py)，本机运行 `python snippets/context_hysteresis_compact.py` 即可验证。
@@ -290,14 +297,14 @@ def compact_with_hysteresis(
 
 [bytedance/deer-flow Issue #2448 / PR #2449](https://github.com/bytedance/deer-flow/pull/2449) 遇到过这个限制：原实现往 `system` 每个文本块、最近 `prompt_cache_size` 条消息的**每个内容块**以及最后一个工具定义都插入了 `cache_control`。只要最近 3 条消息每条拆出 2 个结构化块，断点数就变成 `1 + 3×2 + 1 = 8`，上游直接报 HTTP 400（`A maximum of 4 blocks with cache_control may be provided`），流式场景下甚至表现为 `No generations found in stream`。
 
-上游 PR `#2449` 按顺序收集候选位置后，只给末尾最多 4 个位置打标记。本仓库的 [snippets/prompt_cache_budget.py](../../snippets/prompt_cache_budget.py)（约 170 行零依赖实现）额外补了四项保护：
+上游 PR `#2449` 按顺序收集候选位置后，只给末尾最多 4 个位置打标记。本仓库的 [snippets/prompt_cache_budget.py](../../snippets/prompt_cache_budget.py)（约 200 行零依赖实现）额外补了四项保护：
 
-- 统计与超限裁剪覆盖顶层 `cache_control` 和全部 `tools[*]`。
+- 按 Anthropic 真实前缀顺序（`tools → system → messages`，顶层自动缓存置末保留）收集与裁剪断点，使末尾优先策略真正覆盖最长前缀。
+- 统计与超限裁剪覆盖顶层 `cache_control`、全部 `tools[*]` 与 `tool_result` 嵌套内容块，并清理无效 `None` 标记。
 - 拷贝阶段解耦共享字典引用，防止 `[block] * 5` 改一处污染五处。
-- 新增断点时默认跳过 `thinking` / `redacted_thinking` 不可缓存块。
-- 内置三项自检，本机运行 `python snippets/prompt_cache_budget.py` 即可验证。
+- 新增断点时默认跳过 `thinking` / `redacted_thinking`、空文本块及子块已含断点的容器块，内置自检运行 `python snippets/prompt_cache_budget.py` 即可验证。
 
-> 适配提示：候选遍历顺序与服务端拼接顺序未必一致。AWS Bedrock Converse API 使用 `cachePoint` 字段而非 `cache_control`。Anthropic 混用 1 小时与 5 分钟 TTL 时要求长 TTL 在前、短 TTL 在后，上线前按目标接口文档核对。
+> 适配提示：不同平台的缓存前缀拼接顺序可能存在差异；AWS Bedrock Converse API 使用 `cachePoint` 字段而非 `cache_control`。Anthropic 混用 1 小时与 5 分钟 TTL 时要求长 TTL 在前、短 TTL 在后，上线前按目标接口文档核对。
 
 ## 上下文冗余时的外置卸载与阶段隔离
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
   <title id="title">跨请求前缀缓存机制：静态前缀复用与链式失配</title>
-  <desc id="desc">采用单色工程蓝灰机制图对照两种场景：场景A静态System、固定Tools与历史消息保持不变，仅末尾追加新输入，前3块直接复用历史KV；场景B在System开头混入秒级时间戳，首块哈希分叉并沿链向后传导，导致后3块内容未改却全部失效重算。</desc>
+  <desc id="desc">采用单色工程蓝灰机制图对照两种场景：场景A静态System、固定Tools与前序历史消息保持不变，仅末尾追加新输入，前序块直接复用历史KV；场景B在System开头混入秒级时间戳，首块哈希分叉并沿链向后传导，导致后3块内容未改却全部失效重算，同时区分了仅移出最早1轮历史时System仍命中的情形。</desc>
   <style>
     text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
     .title { font-size: 32px; font-weight: 700; }
@@ -45,8 +45,8 @@
 
   <!-- ==================== 场景 A：前缀复用 ==================== -->
   <rect x="40" y="114" width="1360" height="314" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
-  <text x="68" y="152" class="zone-title">场景 A · 静态前缀 + 末尾只追加（Turn 2 复用 Turn 1）</text>
-  <text x="1372" y="151" class="zone-note-blue" text-anchor="end">前 3 块跳过计算 · 命中率 99.2%（vLLM #66683）</text>
+  <text x="68" y="152" class="zone-title">场景 A · 静态前缀 + 末尾只追加（长会话复用前序逻辑块）</text>
+  <text x="1372" y="151" class="zone-note-blue" text-anchor="end">前序块跳过 Prefill · 16 轮实测命中率 99.2%（vLLM #66683）</text>
 
   <!-- Block 0 (HIT) -->
   <g>
@@ -79,7 +79,7 @@
     <text x="758" y="201" class="blk-id">Block 2</text>
     <text x="1018" y="201" class="tag-hit" text-anchor="end">KV 复用</text>
     <text x="758" y="246" class="card-title">已提交历史消息</text>
-    <text x="758" y="274" class="card-desc">Turn 1 对话与工具结果原样不动</text>
+    <text x="758" y="274" class="card-desc">前序轮次对话与工具结果原样不动</text>
     <rect x="758" y="292" width="260" height="30" rx="6" fill="#FFFFFF" stroke="#B9D2F2" stroke-width="1.2"/>
     <text x="770" y="312" class="mono">H2 = hash(H1, History)</text>
   </g>
@@ -108,7 +108,7 @@
 
   <!-- ==================== 场景 B：头部变动链式失配 ==================== -->
   <rect x="40" y="454" width="1360" height="314" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
-  <text x="68" y="492" class="zone-title">场景 B · 开头混入动态时间戳（或滑动窗口移出早期轮次）</text>
+  <text x="68" y="492" class="zone-title">场景 B · 开头混入动态时间戳（首块分叉导致全链失配）</text>
   <text x="1372" y="491" class="zone-note-warn" text-anchor="end">后 3 块正文未改 · 全链重算 Prefill（cached_tokens = 0）</text>
 
   <!-- Block 0 (DIVERGE) -->
@@ -166,7 +166,7 @@
 
   <!-- Curly brace under B1..B3 -->
   <path d="M410 692 Q410 702 422 702 H876 Q888 702 888 712 Q888 702 900 702 H1354 Q1366 702 1366 692" class="brace-muted"/>
-  <text x="888" y="740" class="foot-note" text-anchor="middle">父哈希变化沿块链向后传导：vLLM #66683 实测移出最早 1 轮后，命中率从 99.2% 跌至 9.0%</text>
+  <text x="888" y="740" class="foot-note" text-anchor="middle">分叉在 System 时整链归零；若仅移出最早 1 轮历史，vLLM #66683 实测仅剩 System 命中（99.2% → 9.0%）</text>
 
   <!-- Footer Caption -->
   <text x="40" y="798" class="caption">工程原则：静态 System 与固定 Tools 置顶；动态时间放入本轮 User 且工具循环内不修改；折叠前仅末尾追加。</text>
