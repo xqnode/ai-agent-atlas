@@ -36,6 +36,11 @@ _rag_demo_spec.loader.exec_module(_rag_demo)
 EVAL_CASES = _rag_demo.EVAL_CASES
 SAMPLE_CHUNKS = _rag_demo.SAMPLE_CHUNKS
 
+from context_hysteresis_compact import (
+    SUMMARY_PREFIX,
+    compact_with_hysteresis,
+    group_atomic_turns,
+)
 from llm_client import OpenAICompatibleClient
 from prompt_cache_budget import apply_cache_breakpoints, count_cache_breakpoints
 from rag_engine import DocumentChunk, HybridACLRagEngine
@@ -555,6 +560,73 @@ class TestProductionSnippets(unittest.TestCase):
         self.assertNotIn("cache_control", blocks[0])
         self.assertNotIn("cache_control", blocks[1])
         self.assertIn("cache_control", blocks[2])
+
+    def test_context_hysteresis_compact_protects_tool_pairs_and_budget(self) -> None:
+        def counter(msgs: list[dict[str, Any]]) -> int:
+            return sum(len(str(m.get("content", ""))) + 20 for m in msgs)
+
+        sys_msgs = [{"role": "system", "content": "sys"}]
+        # 反例 1：孤立 tool 回执与缺失回执均须报错
+        with self.assertRaises(ValueError):
+            group_atomic_turns([{"role": "tool", "tool_call_id": "t1", "content": "orphan"}])
+        with self.assertRaises(ValueError):
+            group_atomic_turns(
+                [
+                    {"role": "assistant", "content": "", "tool_calls": [{"id": "t1"}, {"id": "t2"}]},
+                    {"role": "tool", "tool_call_id": "t1", "content": "only one"},
+                ]
+            )
+
+        # 反例 2：并行回执乱序到达仍正确归入同一原子组
+        groups = group_atomic_turns(
+            [
+                {"role": "assistant", "content": "", "tool_calls": [{"id": "a"}, {"id": "b"}]},
+                {"role": "tool", "tool_call_id": "b", "content": "rb"},
+                {"role": "tool", "tool_call_id": "a", "content": "ra"},
+            ]
+        )
+        self.assertEqual(len(groups), 1)
+        self.assertEqual(len(groups[0]), 3)
+
+        # 反例 3：跨列表边界（assistant 在 history，tool 在 current_turn）不拆断
+        cross_out = compact_with_hysteresis(
+            sys_msgs,
+            [
+                {"role": "user", "content": "U" * 200},
+                {"role": "assistant", "content": "", "tool_calls": [{"id": "cx"}]},
+            ],
+            [{"role": "tool", "tool_call_id": "cx", "content": "ok"}],
+            max_tokens=300,
+            token_counter=counter,
+            summarizer=lambda _: "简短摘要",
+        )
+        self.assertLessEqual(counter(cross_out), 300)
+        self.assertTrue(cross_out[1]["content"].startswith(SUMMARY_PREFIX))
+        self.assertEqual(len(group_atomic_turns(cross_out[1:])), 2)
+
+        # 反例 4：空摘要或超长摘要必须显式抛错，禁止静默丢弃历史
+        long_hist = [
+            {"role": "user", "content": "A" * 160},
+            {"role": "assistant", "content": "B" * 160},
+        ]
+        with self.assertRaises(RuntimeError):
+            compact_with_hysteresis(
+                sys_msgs,
+                long_hist,
+                [{"role": "user", "content": "q"}],
+                max_tokens=260,
+                token_counter=counter,
+                summarizer=lambda _: "",
+            )
+        with self.assertRaises(RuntimeError):
+            compact_with_hysteresis(
+                sys_msgs,
+                long_hist,
+                [{"role": "user", "content": "q"}],
+                max_tokens=260,
+                token_counter=counter,
+                summarizer=lambda _: "Z" * 400,
+            )
 
 
 if __name__ == "__main__":

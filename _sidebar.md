@@ -21,7 +21,7 @@
 
 * 第五卷 · 生产排障与前沿导读
   * [卷览 · 上线底线清单与排障索引](/book/05-troubleshooting-and-reading/README.md)
-  * [3 段可直接复制的生产防坑代码](/snippets/README.md)
+  * [4 段可直接复制的生产防坑代码](/snippets/README.md)
 
 * 第六卷 · 求职、简历与面试通关
   * [卷览 · 求职闭环指南](/book/06-career-and-interview/README.md)

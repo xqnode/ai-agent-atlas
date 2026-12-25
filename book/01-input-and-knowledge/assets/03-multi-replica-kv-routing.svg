@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">自托管多副本推理路由：无状态轮询与会话亲和对照</title>
+  <desc id="desc">采用蓝白系统逻辑架构图对照两种多副本路由拓扑：上半区展示无状态负载均衡轮询将同一会话两轮请求打散到不同副本导致本地KV失配；下半区展示按会话键或前缀树亲和路由将同会话稳定命中同一副本，并在过载时平滑溢出至备用副本。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 32px; font-weight: 700; }
+    .sub { font-size: 17px; fill: #445971; }
+    .ref-pill { font-size: 14px; font-weight: 600; fill: #1E4E8C; }
+    .zone-title { font-size: 20px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 15.5px; font-weight: 600; fill: #075CBD; }
+    .zone-note-warn { font-size: 15.5px; font-weight: 600; fill: #A83232; }
+    .card-head { font-size: 18px; font-weight: 700; fill: #15243A; }
+    .card-head-warn { font-size: 18px; font-weight: 700; fill: #8C2626; }
+    .card-body { font-size: 15px; fill: #445971; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 14px; font-weight: 600; fill: #1E3A5F; }
+    .edge-blue { font-size: 14.5px; font-weight: 600; fill: #075CBD; }
+    .edge-muted { font-size: 14.5px; font-weight: 600; fill: #445971; }
+    .edge-warn { font-size: 14.5px; font-weight: 600; fill: #A83232; }
+    .edge-amber { font-size: 14.5px; font-weight: 600; fill: #8C5100; }
+    .wire-blue { fill: none; stroke: #075CBD; stroke-width: 2.5; stroke-linecap: butt; stroke-linejoin: round; }
+    .wire-muted { fill: none; stroke: #64748B; stroke-width: 2.5; stroke-linecap: butt; stroke-linejoin: round; }
+    .wire-warn { fill: none; stroke: #A83232; stroke-width: 2.5; stroke-dasharray: 6 4; stroke-linecap: butt; stroke-linejoin: round; }
+    .wire-amber { fill: none; stroke: #8C5100; stroke-width: 2.5; stroke-dasharray: 6 4; stroke-linecap: butt; stroke-linejoin: round; }
+    .caption { font-size: 15.5px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">自托管多副本推理路由：无状态轮询与会话亲和对照</text>
+  <text x="40" y="86" class="sub">无跨节点共享 KV 层时，同一会话打散到不同 GPU 副本会让本地前缀缓存落空</text>
+  <rect x="1032" y="34" width="368" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="1216" y="57" class="ref-pill" text-anchor="middle">单副本内复用：vLLM APC / SGLang RadixAttention</text>
+
+  <!-- ==================== 场景 A：无状态轮询 ==================== -->
+  <rect x="40" y="118" width="1360" height="304" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="68" y="156" class="zone-title">场景 A · 无状态轮询 / 随机分发（本地 KV 无法跨副本共享）</text>
+  <text x="1372" y="155" class="zone-note-warn" text-anchor="end">跨副本前缀缓存归零</text>
+
+  <!-- A: Client Card -->
+  <g>
+    <rect x="68" y="188" width="318" height="198" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.8"/>
+    <path d="M80 189 H374 Q385 189 385 200 V234 H69 V200 Q69 189 80 189Z" fill="#E9F3FF"/>
+    <text x="86" y="218" class="card-head">同一会话 Agent 请求</text>
+    <text x="86" y="266" class="card-body">Turn 1：System + User1</text>
+    <text x="86" y="294" class="card-body">Turn 2：System + User1 + Tool + User2</text>
+    <rect x="86" y="324" width="214" height="32" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.2"/>
+    <text x="100" y="345" class="mono">thread_id = t-4092</text>
+  </g>
+
+  <!-- A: Stateless LB Card -->
+  <g>
+    <rect x="492" y="204" width="320" height="166" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.8"/>
+    <path d="M504 205 H800 Q811 205 811 216 V250 H493 V216 Q493 205 504 205Z" fill="#EDF2F7"/>
+    <text x="510" y="234" class="card-head">无状态负载均衡网关</text>
+    <text x="510" y="282" class="card-body">Round-Robin 轮询分发，</text>
+    <text x="510" y="310" class="card-body">或对整段请求正文哈希</text>
+    <text x="510" y="338" class="card-body">（每轮消息变长，哈希全打散）</text>
+  </g>
+
+  <!-- A: Replica A -->
+  <g>
+    <rect x="968" y="182" width="404" height="96" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.8"/>
+    <path d="M980 183 H1360 Q1371 183 1371 194 V224 H969 V194 Q969 183 980 183Z" fill="#E9F3FF"/>
+    <text x="986" y="210" class="card-head">推理副本 A（本地显存）</text>
+    <text x="986" y="256" class="card-body">收到 Turn 1，已建 KV 块 [Sys + U1]；Turn 2 未落此处</text>
+  </g>
+
+  <!-- A: Replica B (MISS) -->
+  <g>
+    <rect x="968" y="298" width="404" height="96" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.8"/>
+    <path d="M980 299 H1360 Q1371 299 1371 310 V340 H969 V310 Q969 299 980 299Z" fill="#FBF2F2"/>
+    <text x="986" y="326" class="card-head-warn">推理副本 B（本地显存）· MISS</text>
+    <text x="986" y="372" class="card-body">收到 Turn 2，本地无 [Sys + U1] 缓存，整段重算 Prefill</text>
+  </g>
+
+  <!-- A: Connectors -->
+  <g data-td-arrow="386 287 490 287" fill="#64748B" data-td-size="2.5 11 9"><path transform="matrix(1 0 0 1 490 287)" style="stroke:none!important;marker:none!important" d="M-8.25 1.25H-104V-1.25H-8.25Z"/><path transform="matrix(1 0 0 1 490 287)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <rect x="408" y="254" width="66" height="24" rx="5" fill="#F8FAFC"/>
+  <text x="441" y="271" class="edge-muted" text-anchor="middle">R1 / R2</text>
+
+  <path d="M812 254 H862 V230" class="wire-muted"/>
+  <g data-td-arrow="862 230 966 230" fill="#64748B" data-td-size="2.5 11 9"><path transform="matrix(1 0 0 1 966 230)" style="stroke:none!important;marker:none!important" d="M-8.25 1.25H-104V-1.25H-8.25Z"/><path transform="matrix(1 0 0 1 966 230)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <rect x="866" y="198" width="94" height="24" rx="5" fill="#F8FAFC"/>
+  <text x="913" y="215" class="edge-muted" text-anchor="middle">Turn 1 建块</text>
+
+  <path d="M812 320 H862 V346" class="wire-warn"/>
+  <g data-td-arrow="862 346 966 346" fill="#A83232" data-td-size="2.5 11 9" data-td-dash="6 4"><path transform="matrix(1 0 0 1 966 346)" style="stroke:none!important;marker:none!important" d="M-8.25 1.25H-17V-1.25H-8.25ZM-21 1.25H-27V-1.25H-21ZM-31 1.25H-37V-1.25H-31ZM-41 1.25H-47V-1.25H-41ZM-51 1.25H-57V-1.25H-51ZM-61 1.25H-67V-1.25H-61ZM-71 1.25H-77V-1.25H-71ZM-81 1.25H-87V-1.25H-81ZM-91 1.25H-97V-1.25H-91ZM-101 1.25H-104V-1.25H-101Z"/><path transform="matrix(1 0 0 1 966 346)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <rect x="866" y="356" width="94" height="24" rx="5" fill="#F8FAFC"/>
+  <text x="913" y="373" class="edge-warn" text-anchor="middle">Turn 2 失配</text>
+
+  <!-- ==================== 场景 B：会话亲和 / 缓存感知路由 ==================== -->
+  <rect x="40" y="450" width="1360" height="314" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="68" y="488" class="zone-title">场景 B · 会话粘性 / 缓存感知路由（按会话键或前缀块定向分发）</text>
+  <text x="1372" y="487" class="zone-note-blue" text-anchor="end">多轮前缀连续命中 + 过载保护</text>
+
+  <!-- B: Client Card -->
+  <g>
+    <rect x="68" y="520" width="318" height="198" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.8"/>
+    <path d="M80 521 H374 Q385 521 385 532 V566 H69 V532 Q69 521 80 521Z" fill="#E9F3FF"/>
+    <text x="86" y="550" class="card-head">同一会话 Agent 请求</text>
+    <text x="86" y="598" class="card-body">携带稳定会话键与增量历史，</text>
+    <text x="86" y="626" class="card-body">不对全局 System 哈希以防单机热点</text>
+    <rect x="86" y="656" width="234" height="32" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.2"/>
+    <text x="100" y="677" class="mono">key = thread_id / prefix</text>
+  </g>
+
+  <!-- B: Affinity Router Card -->
+  <g>
+    <rect x="492" y="536" width="320" height="166" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="2"/>
+    <path d="M504 537 H800 Q811 537 811 548 V582 H493 V548 Q493 537 504 537Z" fill="#D8E7FA"/>
+    <text x="510" y="566" class="card-head">亲和 / 缓存感知路由层</text>
+    <text x="510" y="614" class="card-body">1. 按 thread_id 一致性哈希粘性路由</text>
+    <text x="510" y="644" class="card-body">2. 或追踪各副本前缀块择优分发</text>
+    <text x="510" y="674" class="card-body">3. 单副本过载时允许受控溢出</text>
+  </g>
+
+  <!-- B: Replica A (HIT) -->
+  <g>
+    <rect x="968" y="514" width="404" height="96" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="2"/>
+    <path d="M980 515 H1360 Q1371 515 1371 526 V556 H969 V526 Q969 515 980 515Z" fill="#D8E7FA"/>
+    <text x="986" y="542" class="card-head">推理副本 A（命中本地 KV）· HIT</text>
+    <text x="986" y="588" class="card-body">Turn 1 &amp; 2 同落此副本，直接复用 [Sys + U1]</text>
+  </g>
+
+  <!-- B: Replica B (Overflow) -->
+  <g>
+    <rect x="968" y="630" width="404" height="96" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.8"/>
+    <path d="M980 631 H1360 Q1371 631 1371 642 V672 H969 V642 Q969 631 980 631Z" fill="#F1F5F9"/>
+    <text x="986" y="658" class="card-head">推理副本 B（承接溢出与新会话）</text>
+    <text x="986" y="704" class="card-body">副本 A 队列过载或故障时按溢出策略兜底</text>
+  </g>
+
+  <!-- B: Connectors -->
+  <g data-td-arrow="386 619 490 619" fill="#075CBD" data-td-size="2.5 11 9"><path transform="matrix(1 0 0 1 490 619)" style="stroke:none!important;marker:none!important" d="M-8.25 1.25H-104V-1.25H-8.25Z"/><path transform="matrix(1 0 0 1 490 619)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <rect x="408" y="586" width="66" height="24" rx="5" fill="#F5F9FE"/>
+  <text x="441" y="603" class="edge-blue" text-anchor="middle">R1 + R2</text>
+
+  <path d="M812 586 H862 V562" class="wire-blue"/>
+  <g data-td-arrow="862 562 966 562" fill="#075CBD" data-td-size="2.5 11 9"><path transform="matrix(1 0 0 1 966 562)" style="stroke:none!important;marker:none!important" d="M-8.25 1.25H-104V-1.25H-8.25Z"/><path transform="matrix(1 0 0 1 966 562)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <rect x="866" y="530" width="94" height="24" rx="5" fill="#F5F9FE"/>
+  <text x="913" y="547" class="edge-blue" text-anchor="middle">同会话复用</text>
+
+  <path d="M812 652 H862 V678" class="wire-amber"/>
+  <g data-td-arrow="862 678 966 678" fill="#8C5100" data-td-size="2.5 11 9" data-td-dash="6 4"><path transform="matrix(1 0 0 1 966 678)" style="stroke:none!important;marker:none!important" d="M-8.25 1.25H-17V-1.25H-8.25ZM-21 1.25H-27V-1.25H-21ZM-31 1.25H-37V-1.25H-31ZM-41 1.25H-47V-1.25H-41ZM-51 1.25H-57V-1.25H-51ZM-61 1.25H-67V-1.25H-61ZM-71 1.25H-77V-1.25H-71ZM-81 1.25H-87V-1.25H-81ZM-91 1.25H-97V-1.25H-91ZM-101 1.25H-104V-1.25H-101Z"/><path transform="matrix(1 0 0 1 966 678)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <rect x="872" y="688" width="82" height="24" rx="5" fill="#F5F9FE"/>
+  <text x="913" y="705" class="edge-amber" text-anchor="middle">过载溢出</text>
+
+  <!-- Footer Caption -->
+  <text x="40" y="798" class="caption">监控口径（vLLM #66683）：启动加 --enable-prompt-tokens-details 查单次 cached_tokens，聚合看 prefix_cache_hits / queries。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 1-3 · AI Agent 应用开发体系大全</text>
+</svg>

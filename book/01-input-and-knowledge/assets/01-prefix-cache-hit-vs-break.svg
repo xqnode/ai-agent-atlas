@@ -1,0 +1,174 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">跨请求前缀缓存机制：静态前缀复用与链式失配</title>
+  <desc id="desc">采用单色工程蓝灰机制图对照两种场景：场景A静态System、固定Tools与历史消息保持不变，仅末尾追加新输入，前3块直接复用历史KV；场景B在System开头混入秒级时间戳，首块哈希分叉并沿链向后传导，导致后3块内容未改却全部失效重算。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 32px; font-weight: 700; }
+    .sub { font-size: 17px; fill: #445971; }
+    .legend { font-size: 15px; font-weight: 600; fill: #334E68; }
+    .zone-title { font-size: 20px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 16px; font-weight: 600; fill: #075CBD; }
+    .zone-note-warn { font-size: 16px; font-weight: 600; fill: #A83232; }
+    .blk-id { font-size: 14px; font-weight: 700; fill: #1E4E8C; }
+    .blk-id-muted { font-size: 14px; font-weight: 700; fill: #475569; }
+    .blk-id-warn { font-size: 14px; font-weight: 700; fill: #8C2626; }
+    .tag-hit { font-size: 13.5px; font-weight: 700; fill: #075CBD; }
+    .tag-warn { font-size: 13.5px; font-weight: 700; fill: #A83232; }
+    .card-title { font-size: 19px; font-weight: 700; fill: #15243A; }
+    .card-desc { font-size: 14.5px; fill: #445971; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 14px; font-weight: 600; fill: #1E3A5F; }
+    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 14px; font-weight: 600; fill: #8C2626; }
+    .brace { fill: none; stroke: #7A9BC2; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .brace-muted { fill: none; stroke: #94A3B8; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .foot-note { font-size: 15.5px; fill: #334E68; }
+    .foot-blue { font-size: 15px; font-weight: 600; fill: #075CBD; }
+    .caption { font-size: 15.5px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">跨请求前缀缓存机制：静态前缀复用与链式失配</text>
+  <text x="40" y="86" class="sub">推理引擎（如 vLLM APC）按「父块哈希 + 当前块内容」索引物理 KV，第 0 块一旦分叉，后续全链哈希偏移</text>
+
+  <!-- Minimal Engineering Legend -->
+  <g>
+    <rect x="974" y="40" width="16" height="16" rx="3" fill="#D8E7FA" stroke="#1E5AA8" stroke-width="1.6"/>
+    <text x="998" y="53" class="legend">复用历史 KV</text>
+    <rect x="1114" y="40" width="16" height="16" rx="3" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
+    <text x="1138" y="53" class="legend">新增 Prefill</text>
+    <rect x="1256" y="40" width="16" height="16" rx="3" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="4 2"/>
+    <text x="1280" y="53" class="legend">失效重算</text>
+  </g>
+
+  <!-- ==================== 场景 A：前缀复用 ==================== -->
+  <rect x="40" y="114" width="1360" height="314" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="68" y="152" class="zone-title">场景 A · 静态前缀 + 末尾只追加（Turn 2 复用 Turn 1）</text>
+  <text x="1372" y="151" class="zone-note-blue" text-anchor="end">前 3 块跳过计算 · 命中率 99.2%（vLLM #66683）</text>
+
+  <!-- Block 0 (HIT) -->
+  <g>
+    <rect x="68" y="176" width="296" height="162" rx="12" fill="#EDF4FD" stroke="#1E5AA8" stroke-width="1.8"/>
+    <path d="M80 177 H352 Q363 177 363 188 V214 H69 V188 Q69 177 80 177Z" fill="#D8E7FA"/>
+    <text x="86" y="201" class="blk-id">Block 0</text>
+    <text x="346" y="201" class="tag-hit" text-anchor="end">KV 复用</text>
+    <text x="86" y="246" class="card-title">静态 System 提示词</text>
+    <text x="86" y="274" class="card-desc">纯规则文本，不含秒级时间与 trace_id</text>
+    <rect x="86" y="292" width="260" height="30" rx="6" fill="#FFFFFF" stroke="#B9D2F2" stroke-width="1.2"/>
+    <text x="98" y="312" class="mono">H0 = hash(System)</text>
+  </g>
+
+  <!-- Block 1 (HIT) -->
+  <g>
+    <rect x="404" y="176" width="296" height="162" rx="12" fill="#EDF4FD" stroke="#1E5AA8" stroke-width="1.8"/>
+    <path d="M416 177 H688 Q699 177 699 188 V214 H405 V188 Q405 177 416 177Z" fill="#D8E7FA"/>
+    <text x="422" y="201" class="blk-id">Block 1</text>
+    <text x="682" y="201" class="tag-hit" text-anchor="end">KV 复用</text>
+    <text x="422" y="246" class="card-title">固定 Tools 定义列表</text>
+    <text x="422" y="274" class="card-desc">同一会话内保持工具数组与顺序不变</text>
+    <rect x="422" y="292" width="260" height="30" rx="6" fill="#FFFFFF" stroke="#B9D2F2" stroke-width="1.2"/>
+    <text x="434" y="312" class="mono">H1 = hash(H0, Tools)</text>
+  </g>
+
+  <!-- Block 2 (HIT) -->
+  <g>
+    <rect x="740" y="176" width="296" height="162" rx="12" fill="#EDF4FD" stroke="#1E5AA8" stroke-width="1.8"/>
+    <path d="M752 177 H1024 Q1035 177 1035 188 V214 H741 V188 Q741 177 752 177Z" fill="#D8E7FA"/>
+    <text x="758" y="201" class="blk-id">Block 2</text>
+    <text x="1018" y="201" class="tag-hit" text-anchor="end">KV 复用</text>
+    <text x="758" y="246" class="card-title">已提交历史消息</text>
+    <text x="758" y="274" class="card-desc">Turn 1 对话与工具结果原样不动</text>
+    <rect x="758" y="292" width="260" height="30" rx="6" fill="#FFFFFF" stroke="#B9D2F2" stroke-width="1.2"/>
+    <text x="770" y="312" class="mono">H2 = hash(H1, History)</text>
+  </g>
+
+  <!-- Block 3 (PREFILL) -->
+  <g>
+    <rect x="1076" y="176" width="296" height="162" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="2"/>
+    <path d="M1088 177 H1360 Q1371 177 1371 188 V214 H1077 V188 Q1077 177 1088 177Z" fill="#EDF4FD"/>
+    <text x="1094" y="201" class="blk-id">Block 3</text>
+    <text x="1354" y="201" class="tag-hit" text-anchor="end">新增 Prefill</text>
+    <text x="1094" y="246" class="card-title">本轮新增输入</text>
+    <text x="1094" y="274" class="card-desc">仅此处算 Q/K/V 并读前 3 块 KV</text>
+    <rect x="1094" y="292" width="260" height="30" rx="6" fill="#F8FAFC" stroke="#CBD8E8" stroke-width="1.2"/>
+    <text x="1106" y="312" class="mono">H3 = hash(H2, New)</text>
+  </g>
+
+  <!-- Arrows Row A -->
+  <g data-td-arrow="364 257 402 257" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 402 257)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-38V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 402 257)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="700 257 738 257" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 738 257)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-38V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 738 257)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="1036 257 1074 257" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 1074 257)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-38V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 1074 257)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Curly brace under B0..B2 -->
+  <path d="M74 352 Q74 362 86 362 H540 Q552 362 552 372 Q552 362 564 362 H1018 Q1030 362 1030 352" class="brace"/>
+  <text x="552" y="400" class="foot-note" text-anchor="middle">因果自注意力单向依赖：前 n 个 Token 完全一致，逐层 K、V 张量保持不变，直接复用</text>
+  <text x="1224" y="400" class="foot-blue" text-anchor="middle">仅此块触发新算力</text>
+
+  <!-- ==================== 场景 B：头部变动链式失配 ==================== -->
+  <rect x="40" y="454" width="1360" height="314" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="68" y="492" class="zone-title">场景 B · 开头混入动态时间戳（或滑动窗口移出早期轮次）</text>
+  <text x="1372" y="491" class="zone-note-warn" text-anchor="end">后 3 块正文未改 · 全链重算 Prefill（cached_tokens = 0）</text>
+
+  <!-- Block 0 (DIVERGE) -->
+  <g>
+    <rect x="68" y="516" width="296" height="162" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="2"/>
+    <path d="M80 517 H352 Q363 517 363 528 V554 H69 V528 Q69 517 80 517Z" fill="#FBF2F2"/>
+    <text x="86" y="541" class="blk-id-warn">Block 0</text>
+    <text x="346" y="541" class="tag-warn" text-anchor="end">分叉起点</text>
+    <text x="86" y="586" class="card-title">System + 14:20:02</text>
+    <text x="86" y="614" class="card-desc">秒级时间变 1 位，首块哈希立刻分叉</text>
+    <rect x="86" y="632" width="260" height="30" rx="6" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.2"/>
+    <text x="98" y="652" class="mono-warn">H0' != H0</text>
+  </g>
+
+  <!-- Block 1 (MISS) -->
+  <g>
+    <rect x="404" y="516" width="296" height="162" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <path d="M416 517 H688 Q699 517 699 528 V554 H405 V528 Q405 517 416 517Z" fill="#F1F5F9"/>
+    <text x="422" y="541" class="blk-id-muted">Block 1</text>
+    <text x="682" y="541" class="tag-warn" text-anchor="end">失配重算</text>
+    <text x="422" y="586" class="card-title">Tools 定义（未改动）</text>
+    <text x="422" y="614" class="card-desc">父哈希 H0' 变动，后续隐藏状态偏移</text>
+    <rect x="422" y="632" width="260" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="434" y="652" class="mono-warn">H1' = hash(H0', Tools)</text>
+  </g>
+
+  <!-- Block 2 (MISS) -->
+  <g>
+    <rect x="740" y="516" width="296" height="162" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <path d="M752 517 H1024 Q1035 517 1035 528 V554 H741 V528 Q741 517 752 517Z" fill="#F1F5F9"/>
+    <text x="758" y="541" class="blk-id-muted">Block 2</text>
+    <text x="1018" y="541" class="tag-warn" text-anchor="end">失配重算</text>
+    <text x="758" y="586" class="card-title">历史消息（未改动）</text>
+    <text x="758" y="614" class="card-desc">父链持续失配，旧块无法沿用</text>
+    <rect x="758" y="632" width="260" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="770" y="652" class="mono-warn">H2' = hash(H1', History)</text>
+  </g>
+
+  <!-- Block 3 (MISS) -->
+  <g>
+    <rect x="1076" y="516" width="296" height="162" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.8" stroke-dasharray="6 4"/>
+    <path d="M1088 517 H1360 Q1371 517 1371 528 V554 H1077 V528 Q1077 517 1088 517Z" fill="#F1F5F9"/>
+    <text x="1094" y="541" class="blk-id-muted">Block 3</text>
+    <text x="1354" y="541" class="tag-warn" text-anchor="end">失配重算</text>
+    <text x="1094" y="586" class="card-title">本轮新增输入</text>
+    <text x="1094" y="614" class="card-desc">须等前文重跑 Prefill 才能出首字</text>
+    <rect x="1094" y="632" width="260" height="30" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="1106" y="652" class="mono-warn">H3' = hash(H2', New)</text>
+  </g>
+
+  <!-- Arrows Row B (dashed) -->
+  <g data-td-arrow="364 597 402 597" fill="#A83232" data-td-size="2.4 11 9" data-td-dash="6 4"><path transform="matrix(1 0 0 1 402 597)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-17V-1.2H-8.25ZM-21 1.2H-27V-1.2H-21ZM-31 1.2H-37V-1.2H-31Z"/><path transform="matrix(1 0 0 1 402 597)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="700 597 738 597" fill="#A83232" data-td-size="2.4 11 9" data-td-dash="6 4"><path transform="matrix(1 0 0 1 738 597)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-17V-1.2H-8.25ZM-21 1.2H-27V-1.2H-21ZM-31 1.2H-37V-1.2H-31Z"/><path transform="matrix(1 0 0 1 738 597)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="1036 597 1074 597" fill="#A83232" data-td-size="2.4 11 9" data-td-dash="6 4"><path transform="matrix(1 0 0 1 1074 597)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-17V-1.2H-8.25ZM-21 1.2H-27V-1.2H-21ZM-31 1.2H-37V-1.2H-31Z"/><path transform="matrix(1 0 0 1 1074 597)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Curly brace under B1..B3 -->
+  <path d="M410 692 Q410 702 422 702 H876 Q888 702 888 712 Q888 702 900 702 H1354 Q1366 702 1366 692" class="brace-muted"/>
+  <text x="888" y="740" class="foot-note" text-anchor="middle">父哈希变化沿块链向后传导：vLLM #66683 实测移出最早 1 轮后，命中率从 99.2% 跌至 9.0%</text>
+
+  <!-- Footer Caption -->
+  <text x="40" y="798" class="caption">工程原则：静态 System 与固定 Tools 置顶；动态时间放入本轮 User 且工具循环内不修改；折叠前仅末尾追加。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 1-1 · AI Agent 应用开发体系大全</text>
+</svg>

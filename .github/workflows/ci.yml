@@ -38,3 +38,4 @@ jobs:
           python snippets/sse_cancel_and_truncation.py
           python snippets/tool_idempotency_guard.py
           python snippets/prompt_cache_budget.py
+          python snippets/context_hysteresis_compact.py

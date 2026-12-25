@@ -46,7 +46,8 @@
 
 ## 可直接复制的生产防坑代码
 
-- [3 段可直接复制的生产防坑代码](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/README.md) (`snippets/README.md`)
+- [4 段可直接复制的生产防坑代码](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/README.md) (`snippets/README.md`)
+- [`context_hysteresis_compact.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/context_hysteresis_compact.py) (`snippets/context_hysteresis_compact.py`)
 - [`prompt_cache_budget.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/prompt_cache_budget.py) (`snippets/prompt_cache_budget.py`)
 - [`sse_cancel_and_truncation.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/sse_cancel_and_truncation.py) (`snippets/sse_cancel_and_truncation.py`)
 - [`tool_idempotency_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/tool_idempotency_guard.py) (`snippets/tool_idempotency_guard.py`)
