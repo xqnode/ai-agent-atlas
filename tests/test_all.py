@@ -11,6 +11,7 @@ import concurrent.futures
 import importlib.util
 import io
 import json
+import sqlite3
 import sys
 import tempfile
 import threading
@@ -81,10 +82,14 @@ class TestRagHybridACL(unittest.TestCase):
         ans = self.engine.answer("核心大客户年度协议底价", allowed_kbs=("kb_public",))
         self.assertIn("未在当前账号有权限访问的知识库中找到相关依据", ans)
 
-        # 防止误传普通字符串 "xy" 被拆成单字符权限标识导致越权
+        # 防止误传普通字符串 "xy" 或首尾含空白的知识库 ID 破坏权限边界
         self.engine.ingest([DocumentChunk("sec-x", "x", "机密", "alpha secret")])
         with self.assertRaises(TypeError):
             self.engine.search("alpha", "xy")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            self.engine.ingest([DocumentChunk("sec-ws", " x ", "机密", "beta")])
+        with self.assertRaises(ValueError):
+            self.engine.search("alpha", (" x ",))
 
     def test_bm25_mode_skips_embedding_calls(self) -> None:
         class _FailEmbedClient(OpenAICompatibleClient):
@@ -103,12 +108,13 @@ class TestRagHybridACL(unittest.TestCase):
     def test_ingest_failure_rolls_back_atomically(self) -> None:
         engine = HybridACLRagEngine()
         try:
-            def broken_stream() -> Any:
-                yield DocumentChunk("d-1", "kb_a", "标题", "内容")
-                raise RuntimeError("模拟中途网络失败")
-
-            with self.assertRaises(RuntimeError):
-                engine.ingest(broken_stream())
+            # 第一行正常写入后，第二行触发 SQLite NOT NULL 约束失败，验证整批事务真正回滚
+            bad_chunks = [
+                DocumentChunk("d-1", "kb_a", "标题", "内容"),
+                DocumentChunk("d-2", "kb_a", None, "内容"),  # type: ignore[arg-type]
+            ]
+            with self.assertRaises(sqlite3.IntegrityError):
+                engine.ingest(bad_chunks)
             self.assertFalse(engine.conn.in_transaction)
             self.assertEqual(engine.conn.execute("SELECT COUNT(*) FROM chunks").fetchone()[0], 0)
         finally:
@@ -151,15 +157,40 @@ class TestRagHybridACL(unittest.TestCase):
         ):
             client.embed("hello")
 
-        with patch(
-            "urllib.request.urlopen",
-            return_value=mock_resp(
-                {"choices": [{"finish_reason": "length", "message": {"content": "半截回答"}}]}
+        with (
+            patch(
+                "urllib.request.urlopen",
+                return_value=mock_resp(
+                    {"choices": [{"finish_reason": "length", "message": {"content": "半截回答"}}]}
+                ),
             ),
         ):
             out = client.chat("sys", "hi")
             self.assertIn("半截回答", out)
             self.assertIn("finish_reason=length", out)
+
+        with (
+            patch(
+                "urllib.request.urlopen",
+                return_value=mock_resp(
+                    {"choices": [{"finish_reason": 123, "message": {"content": "partial"}}]}
+                ),
+            ),
+            self.assertRaises(TypeError),
+        ):
+            client.chat("sys", "hi")
+
+        # 校验认证头通过 unredirected_hdrs 挂载，防止跨域 302 重定向转发密钥
+        captured_reqs: list[Any] = []
+
+        def capture_urlopen(req: Any, timeout: float = 0.0) -> io.BytesIO:
+            captured_reqs.append(req)
+            return mock_resp({"choices": [{"finish_reason": "stop", "message": {"content": "ok"}}]})
+
+        with patch("urllib.request.urlopen", side_effect=capture_urlopen):
+            self.assertEqual(client.chat("sys", "hi"), "ok")
+        self.assertIn("Authorization", captured_reqs[0].unredirected_hdrs)
+        self.assertNotIn("Authorization", captured_reqs[0].headers)
 
 
 class TestAgentHitlIdempotent(unittest.TestCase):
@@ -223,16 +254,39 @@ class TestAgentHitlIdempotent(unittest.TestCase):
                 p_a = wf_a.start_purchase("GPU-H20", 2, "alice", "req-conn-a")
                 p_b = wf_b.start_purchase("GPU-H20", 2, "bob", "req-conn-b")
 
-                res_a = wf_a.resume_approval(p_a.thread_id, approved=True)
-                res_b = wf_b.resume_approval(p_b.thread_id, approved=True)
+                # 用 Barrier(2) 让两个独立 SQLite 连接在同一时刻并发提交，验证恰好 1 笔成功、1 笔过期中止
+                barrier = threading.Barrier(2, timeout=3.0)
 
-                self.assertEqual(res_a.status, "committed")
-                self.assertEqual(res_b.status, "aborted_stale")
+                def run_resume(wf: IdempotentApprovalWorkflow, tid: str) -> Any:
+                    barrier.wait()
+                    return wf.resume_approval(tid, approved=True)
+
+                with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                    fa = pool.submit(run_resume, wf_a, p_a.thread_id)
+                    fb = pool.submit(run_resume, wf_b, p_b.thread_id)
+                    statuses = {fa.result().status, fb.result().status}
+
+                self.assertEqual(statuses, {"committed", "aborted_stale"})
                 self.assertEqual(len(wf_a.list_orders()), 1)
                 self.assertEqual(wf_a.get_inventory("GPU-H20"), (8, 2))
             finally:
                 wf_a.close()
                 wf_b.close()
+
+    def test_overwrite_inventory_bumps_version_and_strict_types_rejected(self) -> None:
+        paused = self.wf.start_purchase("GPU-H20", 2, "alice", "req-ov-ver")
+        # 覆盖库存必须递增版本号，不能把旧版本重设回 v1 令过期审批重新生效
+        self.wf.seed_inventory("GPU-H20", stock=7, overwrite=True)
+        res = self.wf.resume_approval(paused.thread_id, approved=True)
+        self.assertEqual(res.status, "aborted_stale")
+        self.assertEqual(self.wf.get_inventory("GPU-H20"), (7, 2))
+
+        with self.assertRaises(TypeError):
+            self.wf.resume_approval(paused.thread_id, "false")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            self.wf.start_purchase("GPU-H20", 1.9, "alice", "req-float")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            self.wf.start_purchase("GPU-H20", True, "alice", "req-bool")  # type: ignore[arg-type]
 
     def test_file_db_restart_recovery_preserves_checkpoint_and_inventory(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -327,6 +381,36 @@ class TestProductionSnippets(unittest.TestCase):
         self.assertTrue(was_cancelled)
         self.assertTrue(upstream_closed)
 
+        # 反例 2：收到外部取消后，即使上游清理自身抛出 RuntimeError，也必须优先传播取消异常
+        async def run_cancel_with_failing_cleanup() -> bool:
+            cleanup_started = asyncio.Event()
+            allow_fail = asyncio.Event()
+
+            async def failing_upstream() -> AsyncIterator[StreamEvent]:
+                try:
+                    yield StreamEvent(delta="part-1")
+                    yield StreamEvent(delta="", done=True, finish_reason="stop")
+                finally:
+                    cleanup_started.set()
+                    await allow_fail.wait()
+                    raise RuntimeError("close failed")
+
+            async def consumer() -> list[StreamEvent]:
+                return [ev async for ev in relay_stream_with_guard(failing_upstream())]
+
+            task = asyncio.create_task(consumer())
+            await cleanup_started.wait()
+            task.cancel()
+            await asyncio.sleep(0)
+            allow_fail.set()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+            return task.cancelled()
+
+        self.assertTrue(asyncio.run(run_cancel_with_failing_cleanup()))
+
     def test_tool_guard_reentrant_parallel_and_error_recovery(self) -> None:
         guard = ToolIdempotencyGuard()
         guard.enqueue({"id": "call-A", "name": "reserve"})
@@ -364,6 +448,28 @@ class TestProductionSnippets(unittest.TestCase):
                 {"x": 1},
                 lambda p: guard.execute_once("self-rec", p, lambda _: 0),
             )
+
+        # 反例 5：双线程交叉等待对方持有键时应直接报错，避免 AB-BA 死锁
+        cross_barrier = threading.Barrier(2, timeout=2.0)
+
+        def cross_a(_: dict[str, str]) -> str:
+            cross_barrier.wait()
+            return str(guard.execute_once("cross-b", {"k": "b"}, lambda _: "b").value)
+
+        def cross_b(_: dict[str, str]) -> str:
+            cross_barrier.wait()
+            return str(guard.execute_once("cross-a", {"k": "a"}, lambda _: "a").value)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            fa = pool.submit(guard.execute_once, "cross-a", {"k": "a"}, cross_a)
+            fb = pool.submit(guard.execute_once, "cross-b", {"k": "b"}, cross_b)
+            errors = 0
+            for fut in (fa, fb):
+                try:
+                    fut.result(timeout=3.0)
+                except RuntimeError:
+                    errors += 1
+            self.assertGreaterEqual(errors, 1)
 
     def test_prompt_cache_budget_counts_all_tools_independently(self) -> None:
         # 反例：第一个工具已带标记、第二个工具未标记 + 3 个消息块，旧实现漏算会输出 5 个断点
@@ -408,6 +514,20 @@ class TestProductionSnippets(unittest.TestCase):
         trimmed = apply_cache_breakpoints(overflow_payload, max_breakpoints=4)
         self.assertEqual(_count_cache_control_independently(trimmed), 4)
         self.assertEqual(count_cache_breakpoints(trimmed), 4)
+
+        # 顶层自动缓存标记也占用 1 个预算，新增后总数仍须严格 <= 4
+        auto_cache_payload = {
+            "cache_control": {"type": "ephemeral"},
+            "system": [
+                {"type": "text", "text": "s1"},
+                {"type": "text", "text": "s2"},
+                {"type": "text", "text": "s3"},
+                {"type": "text", "text": "s4"},
+            ],
+        }
+        auto_patched = apply_cache_breakpoints(auto_cache_payload, max_breakpoints=4)
+        self.assertEqual(_count_cache_control_independently(auto_patched), 4)
+        self.assertEqual(count_cache_breakpoints(auto_patched), 4)
 
 
 if __name__ == "__main__":

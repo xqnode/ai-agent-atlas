@@ -68,11 +68,8 @@ class IdempotentApprovalWorkflow:
         self._lock = threading.Lock()
         # isolation_level=None 关闭隐式延迟事务，配合 BEGIN IMMEDIATE 串行化多连接写入。
         self.conn = sqlite3.connect(
-            db_path,
-            check_same_thread=False,
-            isolation_level=None,
-            uri=uri,
-            timeout=busy_timeout_ms / 1000.0,
+            db_path, check_same_thread=False, isolation_level=None,
+            uri=uri, timeout=busy_timeout_ms / 1000.0,
         )
         self.conn.row_factory = sqlite3.Row
         self.conn.execute(f"PRAGMA busy_timeout = {busy_timeout_ms}")
@@ -127,11 +124,12 @@ class IdempotentApprovalWorkflow:
         return nxt
 
     def seed_inventory(self, sku: str, stock: int, *, overwrite: bool = False) -> None:
-        """初始化某个 SKU 的库存；默认仅在首次不存在时写入，避免重启恢复时重置库存。"""
-        if stock < 0:
-            raise ValueError("库存不能为负数")
+        """初始化某个 SKU 的库存；覆盖已有库存时递增版本号，防止旧审批检查点重新生效。"""
+        if type(stock) is not int or stock < 0:
+            raise ValueError("库存必须是非负整数")
         sql = (
-            "INSERT OR REPLACE INTO inventory (sku, stock, version) VALUES (?, ?, 1)"
+            "INSERT INTO inventory (sku, stock, version) VALUES (?, ?, 1) "
+            "ON CONFLICT(sku) DO UPDATE SET stock = excluded.stock, version = inventory.version + 1"
             if overwrite
             else "INSERT OR IGNORE INTO inventory (sku, stock, version) VALUES (?, ?, 1)"
         )
@@ -186,10 +184,10 @@ class IdempotentApprovalWorkflow:
         thread_id: str | None = None,
     ) -> RunResult:
         """第 1 阶段：校验库存并落检查点暂停；禁止覆盖已有 thread_id 的待审参数。"""
-        if quantity <= 0:
-            raise ValueError("采购数量必须大于 0")
-        if not idempotency_key.strip():
-            raise ValueError("高危写操作必须携带非空幂等键")
+        if type(quantity) is not int or quantity <= 0:
+            raise ValueError("采购数量必须是大于 0 的整数")
+        if not isinstance(idempotency_key, str) or not idempotency_key.strip():
+            raise ValueError("高危写操作必须携带非空字符串幂等键")
 
         steps = self._bump_step(0)
         req_hash = _payload_hash(sku, quantity, buyer)
@@ -246,7 +244,9 @@ class IdempotentApprovalWorkflow:
         )
 
     def resume_approval(self, thread_id: str, approved: bool) -> RunResult:
-        """第 2 阶段：在显式 BEGIN IMMEDIATE 事务内严守状态转换、版本复核与幂等落库。"""
+        """第 2 阶段：在显式 BEGIN IMMEDIATE 事务内严守类型、状态转换、版本复核与幂等落库。"""
+        if type(approved) is not bool:
+            raise TypeError("approved 必须为严格的布尔值 True 或 False")
         now = _utc_now_iso()
         with self._write_tx():
             return self._resume_in_tx(thread_id=thread_id, approved=approved, now=now)
@@ -259,7 +259,9 @@ class IdempotentApprovalWorkflow:
         buyer: str,
     ) -> RunResult:
         """仅查询并校验已审批提交的幂等记录，严禁绕过审批直接创建新订单。"""
-        if not idempotency_key.strip():
+        if type(quantity) is not int or quantity <= 0:
+            raise ValueError("采购数量必须是大于 0 的整数")
+        if not isinstance(idempotency_key, str) or not idempotency_key.strip():
             raise ValueError("idempotency_key 不能为空")
         req_hash = _payload_hash(sku, quantity, buyer)
         with self._lock:
@@ -294,12 +296,9 @@ class IdempotentApprovalWorkflow:
             if not approved:
                 raise ValueError(f"检查点 {thread_id} 已提交订单 {cp['order_id']}，不可改为驳回")
             return RunResult(
-                thread_id=thread_id,
-                status="committed",
-                order_id=str(cp["order_id"]),
-                replayed=True,
+                thread_id=thread_id, status="committed", order_id=str(cp["order_id"]),
+                replayed=True, steps_used=int(cp["steps_used"]),
                 message=f"命中幂等检查点，直接返回已有订单 {cp['order_id']}，未重复扣库存。",
-                steps_used=int(cp["steps_used"]),
             )
         if status == "rejected":
             if approved:

@@ -120,18 +120,20 @@ def cosine_similarity(left: Sequence[float], right: Sequence[float]) -> float:
     return dot / (norm_l * norm_r)
 
 
+def _validate_kb_id(kb_id: object) -> str:
+    """严格校验知识库 ID，拒绝空串或首尾含空白字符，确保入库与权限过滤口径完全一致。"""
+    if not isinstance(kb_id, str):
+        raise TypeError("kb_id 必须是字符串")
+    if not kb_id or kb_id != kb_id.strip():
+        raise ValueError(f"kb_id 不能为空或包含首尾空白字符: {kb_id!r}")
+    return kb_id
+
+
 def _normalize_allowed_kbs(allowed_kbs: Sequence[str]) -> list[str]:
-    """校验授权知识库集合类型，防止把单个字符串误拆成逐字符权限标识。"""
+    """校验授权知识库集合类型与每项标识，防止把字符串误拆成逐字符权限标识。"""
     if isinstance(allowed_kbs, (str, bytes)):
         raise TypeError("allowed_kbs 必须是知识库 ID 序列（如 ('kb_public',)），不能直接传字符串")
-    clean: list[str] = []
-    for item in allowed_kbs:
-        if not isinstance(item, str):
-            raise TypeError("allowed_kbs 中的每一项都必须是字符串")
-        kb = item.strip()
-        if kb:
-            clean.append(kb)
-    return clean
+    return [_validate_kb_id(item) for item in allowed_kbs]
 
 
 class HybridACLRagEngine:
@@ -171,10 +173,11 @@ class HybridACLRagEngine:
         """原子批量写入知识库切片；任一条入库或向量化失败时整体回滚，不留半写入。"""
         prepared: list[tuple[str, str, str, str, str, str]] = []
         for chunk in chunks:
+            kb_id = _validate_kb_id(chunk.kb_id)
             tokens = tokenize(f"{chunk.title} {chunk.content}")
             embedding = self._embed_text(f"{chunk.title}\n{chunk.content}")
             prepared.append((
-                chunk.chunk_id, chunk.kb_id, chunk.title, chunk.content,
+                chunk.chunk_id, kb_id, chunk.title, chunk.content,
                 json.dumps(tokens, ensure_ascii=False), json.dumps(embedding),
             ))
         if not prepared:
@@ -261,12 +264,7 @@ class HybridACLRagEngine:
             return []
 
         chunks = [
-            DocumentChunk(
-                chunk_id=row["chunk_id"],
-                kb_id=row["kb_id"],
-                title=row["title"],
-                content=row["content"],
-            )
+            DocumentChunk(row["chunk_id"], row["kb_id"], row["title"], row["content"])
             for row in rows
         ]
 

@@ -28,18 +28,19 @@ class StreamEvent:
 
 
 async def _close_upstream_safely(aclose: Callable[[], Awaitable[None]]) -> None:
-    """等待上游流完成清理，若清理期间收到外部取消信号则等清理结束后重新抛出取消异常。"""
+    """等待上游流完成清理；即使清理自身抛错，只要收到外部取消信号也优先重新抛出 CancelledError。"""
     close_task: asyncio.Task[None] = asyncio.create_task(aclose())
     cancelled_exc: asyncio.CancelledError | None = None
     while not close_task.done():
         try:
-            await asyncio.shield(close_task)
+            # asyncio.wait 不会取消 close_task，也不会在此处提前抛出 close_task 内部异常
+            await asyncio.wait({close_task})
         except asyncio.CancelledError as exc:
             cancelled_exc = exc
 
     if cancelled_exc is not None:
         if not close_task.cancelled():
-            # 消费子任务异常避免 asyncio 报未检索异常警告
+            # 读取清理异常防止 asyncio 告警，并优先向上传播真实取消信号
             _ = close_task.exception()
         raise cancelled_exc
     close_task.result()

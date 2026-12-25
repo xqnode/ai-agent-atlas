@@ -20,8 +20,11 @@ EPHEMERAL_MARKER: dict[str, str] = {"type": "ephemeral"}
 
 
 def _iter_all_blocks(payload: dict[str, Any]) -> list[dict[str, Any]]:
-    """收集请求体中所有可能携带 cache_control 的块（涵盖全部 tools，用于准确统计与裁剪）。"""
+    """收集所有可能携带 cache_control 的位置（含顶层自动缓存、system、messages 与全部 tools）。"""
     blocks: list[dict[str, Any]] = []
+    # Anthropic 顶层自动缓存标记也会占用 1 个断点预算，纳入统计避免总计超过 4 触发 400
+    if "cache_control" in payload:
+        blocks.append(payload)
 
     system = payload.get("system")
     if isinstance(system, list):

@@ -7,7 +7,8 @@
 1. 批内分发防重：用 ``drain_pending`` 原子取出并清空当前队列（等价于 JS 的 ``splice(0)``），
    杜绝重复结束事件把同一批工具调用执行两遍。
 2. 跨重试业务幂等：按 ``idempotency_key`` 在锁内登记执行中状态、在锁外执行外部回调，
-   避免回调重入死锁并允许无关幂等键并行执行；异常失败不污染缓存，可安全重试。
+   避免回调重入死锁并允许无关幂等键并行执行。注意：进程内内存锁无法判定远程超时（如 ``TimeoutError``）
+   是否已完成下游写入，执行结果未知时应先查询业务状态，并配合下游数据库唯一约束实现端到端防重。
 """
 
 from __future__ import annotations
@@ -93,6 +94,10 @@ class ToolIdempotencyGuard:
                         )
                     if owner_tid == current_tid:
                         raise RuntimeError(f"检测到同线程对幂等键 {idempotency_key!r} 的递归重入")
+                    if any(tid == current_tid for _, tid, _ in self._inflight.values()):
+                        raise RuntimeError(
+                            f"禁止在已有执行中的回调内嵌套等待另一线程持有的幂等键 {idempotency_key!r}"
+                        )
                 else:
                     done = threading.Event()
                     self._inflight[idempotency_key] = (fp, current_tid, done)

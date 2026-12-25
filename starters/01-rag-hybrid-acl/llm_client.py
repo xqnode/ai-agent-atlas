@@ -66,12 +66,11 @@ class OpenAICompatibleClient:
         req = urllib.request.Request(
             url=f"{self.base_url}{path}",
             data=body,
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {self.api_key}",
-            },
+            headers={"Content-Type": "application/json"},
             method="POST",
         )
+        # 使用 add_unredirected_header 防止服务端返回跨域 302 时把密钥转发给其他域名
+        req.add_unredirected_header("Authorization", f"Bearer {self.api_key}")
         try:
             with urllib.request.urlopen(req, timeout=self.timeout_seconds) as resp:
                 parsed = json.loads(resp.read().decode("utf-8"))
@@ -128,12 +127,15 @@ class OpenAICompatibleClient:
         if not isinstance(content, str) or not content.strip():
             raise ValueError("对话响应缺少非空字符串 message.content")
         raw_reason = first.get("finish_reason")
-        finish_reason = raw_reason if isinstance(raw_reason, str) else None
-        return ChatReply(content=content.strip(), finish_reason=finish_reason)
+        if raw_reason is not None and not isinstance(raw_reason, str):
+            raise TypeError("对话响应中的 finish_reason 必须为字符串或 null")
+        return ChatReply(content=content.strip(), finish_reason=raw_reason)
 
     def chat(self, system_prompt: str, user_prompt: str) -> str:
-        """返回生成正文；若服务端报告按长度截断（length），显式提示避免误当完整答案。"""
+        """返回生成正文；若服务端报告按长度截断或异常结束，显式标注避免误当完整答案。"""
         reply = self.chat_with_meta(system_prompt=system_prompt, user_prompt=user_prompt)
         if reply.finish_reason == "length":
             return f"{reply.content}\n[注意：上游输出达到长度上限被截断，finish_reason=length]"
+        if reply.finish_reason not in (None, "stop"):
+            return f"{reply.content}\n[注意：上游非正常结束，finish_reason={reply.finish_reason}]"
         return reply.content
