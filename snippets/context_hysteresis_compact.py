@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import sys
 from typing import Any, Callable
 
 Message = dict[str, Any]
@@ -170,6 +171,9 @@ def _demo_counter(msgs: list[Message]) -> int:
 
 
 if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
     sys_msgs: list[Message] = [{"role": "system", "content": "你是财务对账助手。"}]
 
     # 自检 1：并行工具调用乱序回执可打包为单个原子组
