@@ -9,12 +9,12 @@
 <p>面向 AI 应用开发学习、求职（校招 / 实习 / 后端转岗）与业务落地的开源中文工程手册。<br>不讲空泛概念科普，只放<strong>打开就能存、复制就能用、克隆 3 分钟跑通</strong>的体系资料与可运行代码。</p>
 
 <p>
-  <a href="https://github.com/xqnode/ai-agent-handbook/stargazers"><img src="https://img.shields.io/github/stars/xqnode/ai-agent-handbook?style=flat-square&logo=github&color=144334" alt="GitHub Stars"></a>
-  <a href="https://github.com/xqnode/ai-agent-handbook/actions/workflows/ci.yml"><img src="https://github.com/xqnode/ai-agent-handbook/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/xqnode/ai-agent-atlas/stargazers"><img src="https://img.shields.io/github/stars/xqnode/ai-agent-atlas?style=flat-square&logo=github&color=144334" alt="GitHub Stars"></a>
+  <a href="https://github.com/xqnode/ai-agent-atlas/actions/workflows/ci.yml"><img src="https://github.com/xqnode/ai-agent-atlas/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-144334?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/Dependencies-Zero%20Heavy%20Deps-2A6451?style=flat-square" alt="Zero Heavy Dependencies">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-C57A29?style=flat-square" alt="MIT License"></a>
-  <a href="https://ai.codenice.cn/?utm_source=github&utm_medium=handbook&utm_campaign=ai-agent-handbook"><img src="https://img.shields.io/badge/在线阅读-ai.codenice.cn-102837?style=flat-square" alt="青戈AI小栈"></a>
+  <a href="https://ai.codenice.cn/?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas"><img src="https://img.shields.io/badge/在线阅读-ai.codenice.cn-102837?style=flat-square" alt="青戈AI小栈"></a>
 </p>
 
 <p>
@@ -78,8 +78,8 @@
 只需本机安装 **Python 3.10+**，无需 Docker、无需安装任何第三方包，克隆后直接执行：
 
 ```bash
-git clone https://github.com/xqnode/ai-agent-handbook.git
-cd ai-agent-handbook
+git clone https://github.com/xqnode/ai-agent-atlas.git
+cd ai-agent-atlas
 
 # 1. 运行知识检索（BM25 + 向量 + RRF）+ SQL 权限硬隔离 + 10 题分组离线评测
 python starters/01-rag-hybrid-acl/demo.py
@@ -165,18 +165,18 @@ python starters/01-rag-hybrid-acl/demo.py
 
 如果你在跑通本仓库最小闭环后，想进一步系统看完整前后端企业级项目源码、全量在线题库或真实开源故障实验：
 
-- **系统教程与在线题库**：[青戈AI小栈](https://ai.codenice.cn/?utm_source=github&utm_medium=handbook&utm_campaign=ai-agent-handbook) · [基础教程](https://ai.codenice.cn/tutorials?utm_source=github&utm_medium=handbook&utm_campaign=ai-agent-handbook) · [AI 应用开发面试题库](https://ai.codenice.cn/interview?utm_source=github&utm_medium=handbook&utm_campaign=ai-agent-handbook)
-- **完整企业级项目**：[电商数据分析 Agent](https://ai.codenice.cn/courses/ecom-analysis-agent?utm_source=github&utm_medium=handbook&utm_campaign=ai-agent-handbook) · [智能供应链协同 Agent](https://ai.codenice.cn/courses/supply-chain-agent?utm_source=github&utm_medium=handbook&utm_campaign=ai-agent-handbook) · [企业级知识库 AnchorKB](https://ai.codenice.cn/courses/anchorkb?utm_source=github&utm_medium=handbook&utm_campaign=ai-agent-handbook) · [企业级 AI 网关 AegisGate](https://ai.codenice.cn/courses/ai-gateway?utm_source=github&utm_medium=handbook&utm_campaign=ai-agent-handbook)
+- **系统教程与在线题库**：[青戈AI小栈](https://ai.codenice.cn/?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas) · [基础教程](https://ai.codenice.cn/tutorials?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas) · [AI 应用开发面试题库](https://ai.codenice.cn/interview?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas)
+- **完整企业级项目**：[电商数据分析 Agent](https://ai.codenice.cn/courses/ecom-analysis-agent?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas) · [智能供应链协同 Agent](https://ai.codenice.cn/courses/supply-chain-agent?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas) · [企业级知识库 AnchorKB](https://ai.codenice.cn/courses/anchorkb?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas) · [企业级 AI 网关 AegisGate](https://ai.codenice.cn/courses/ai-gateway?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas)
 - **开源工程补充**：[Awesome AI Bugs（真实开源故障复现实验）](https://github.com/xqnode/awesome-ai-bugs) · [作者主页与全部已合入外部 PR](https://github.com/xqnode)
 
 <details>
 <summary><strong>Star History</strong></summary>
 
-[![Star History Chart](https://api.star-history.com/svg?repos=xqnode/ai-agent-handbook&type=Date)](https://star-history.com/#xqnode/ai-agent-handbook&Date)
+[![Star History Chart](https://api.star-history.com/svg?repos=xqnode/ai-agent-atlas&type=Date)](https://star-history.com/#xqnode/ai-agent-atlas&Date)
 
 </details>
 
 <p align="center">
-  <a href="https://ai.codenice.cn/?utm_source=github&utm_medium=handbook&utm_campaign=ai-agent-handbook"><img src="assets/codenice.svg" alt="青戈AI小栈"></a><br>
+  <a href="https://ai.codenice.cn/?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas"><img src="assets/codenice.svg" alt="青戈AI小栈"></a><br>
   <sub>由 <a href="https://github.com/xqnode">程序员青戈</a> 维护 · <a href="https://space.bilibili.com/402779077">B 站主页</a> · 微信公众号「程序员青戈」 · <a href="LICENSE">MIT License</a></sub>
 </p>

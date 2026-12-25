@@ -27,4 +27,4 @@ python starters/02-agent-hitl-idempotent/demo.py
 - 高危写库应独立授权写账号，查询工具只分配只读数据库账号，避免提示词注入绕过编排层；
 - 长耗时审批通常配合异步后台 Worker 与企业微信/飞书审批回调唤醒，不阻塞 Web 请求线程。
 
-延伸完整企业级实现参考：[智能供应链协同 Agent 平台](https://ai.codenice.cn/courses/supply-chain-agent?utm_source=github&utm_medium=handbook&utm_campaign=ai-agent-handbook)
+延伸完整企业级实现参考：[智能供应链协同 Agent 平台](https://ai.codenice.cn/courses/supply-chain-agent?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas)

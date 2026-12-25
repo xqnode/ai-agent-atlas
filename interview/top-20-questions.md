@@ -92,4 +92,4 @@
 ### 20. 改了几句 Prompt 上线，怎么避免「修了 A 场景却把 B 场景改崩」？
 **答法**：把线上踩过的错题和核心主流程沉淀成固定离线评测集（如区分开发调优集和保留验收集），优先写确定性断言（格式、工具选型、SQL 合法性、越权 0 泄露、关键数字一致），再辅以小规模 LLM-as-a-Judge 与人工抽检。每次改 Prompt、换模型或调检索参数，必须整套跑通且核心安全项零退化才允许发布。
 
-需要刷更多按轮次/模块分类的完整题库与逐题深度追问，可继续看在线题库：[青戈AI小栈 · AI 应用开发面试题库](https://ai.codenice.cn/interview?utm_source=github&utm_medium=handbook&utm_campaign=ai-agent-handbook)
+需要刷更多按轮次/模块分类的完整题库与逐题深度追问，可继续看在线题库：[青戈AI小栈 · AI 应用开发面试题库](https://ai.codenice.cn/interview?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas)

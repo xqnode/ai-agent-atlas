@@ -40,4 +40,4 @@ python starters/01-rag-hybrid-acl/demo.py
 - 复杂文档解析需补 PDF 表格与版面坐标保留，以及文档删改时的增量内容哈希失效；
 - 检索结果进生成前可引入 Cross-Encoder 重排（附超时自动降级）与句级原文核引校验。
 
-延伸完整企业级实现参考：[企业级 AI 知识库平台 AnchorKB](https://ai.codenice.cn/courses/anchorkb?utm_source=github&utm_medium=handbook&utm_campaign=ai-agent-handbook)
+延伸完整企业级实现参考：[企业级 AI 知识库平台 AnchorKB](https://ai.codenice.cn/courses/anchorkb?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas)
