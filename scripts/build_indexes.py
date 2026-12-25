@@ -266,7 +266,17 @@ def check_llms_sync(errors: list[str]) -> None:
         errors.append("[未同步] llms.txt 与当前仓库目录不一致，请执行 python scripts/build_indexes.py --write")
 
 
+def _configure_stdio() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
 def main() -> int:
+    _configure_stdio()
     parser = argparse.ArgumentParser(description="Generate llms.txt and run compliance checks.")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--write", action="store_true", help="Regenerate llms.txt")
