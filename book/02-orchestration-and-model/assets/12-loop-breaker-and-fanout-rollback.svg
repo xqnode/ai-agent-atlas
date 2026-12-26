@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">无进展指纹检环、有界并发快停与阶段回滚机制</title>
+  <desc id="desc">采用单色岩灰蓝机制图拆解编排层两类核心生产护栏：左栏拆解框架默认步数上限风险、基于原始输出指纹区分真实进展与外置路径空转，以及父子共享预算原子上卷；右栏拆解白名单置信度条件路由、异步有界并发超时取消与清理钩子，以及阶段深拷贝暂存原子回滚和按 parent_checkpoint_id 防环回溯机制。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 32px; font-weight: 700; }
+    .sub { font-size: 17px; fill: #445971; }
+    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
+    .zone-title { font-size: 18.5px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
+    .box-head { font-size: 16px; font-weight: 700; fill: #15243A; }
+    .box-head-blue { font-size: 16px; font-weight: 700; fill: #075CBD; }
+    .box-head-warn { font-size: 16px; font-weight: 700; fill: #8C2626; }
+    .body { font-size: 14px; fill: #445971; }
+    .body-strong { font-size: 14px; font-weight: 700; fill: #15243A; }
+    .body-warn { font-size: 14px; font-weight: 700; fill: #A83232; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
+    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #8C2626; }
+    .caption { font-size: 15px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">无进展指纹检环、有界并发快停与阶段回滚机制</text>
+  <text x="40" y="86" class="sub">左拆自主循环防空转与父子预算上卷，右拆白名单路由、异步超时清理与阶段事务回滚</text>
+  <rect x="976" y="34" width="424" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="1188" y="57" class="ref-pill" text-anchor="middle">配套源码：循环熔断 + 路由并发双护栏（snippets/）</text>
+
+  <!-- ==================== 左栏：自主循环失控与指纹检环 ==================== -->
+  <rect x="40" y="114" width="664" height="650" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="66" y="148" class="zone-title">自主循环护栏 · 原始结果指纹检环与父子预算上卷</text>
+
+  <!-- Left Card 1: Framework defaults trap -->
+  <g>
+    <rect x="66" y="168" width="612" height="166" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.6"/>
+    <path d="M78 169 H666 Q677 169 677 180 V208 H67 V180 Q67 169 78 169Z" fill="#FBF2F2"/>
+    <text x="84" y="195" class="box-head-warn">1. 框架默认步数不可靠（LangGraph / OpenAI Agents）</text>
+    <text x="84" y="232" class="body">• LangGraph PR #6676 将默认 recursion_limit 从 25 抬到 10000，</text>
+    <text x="98" y="253" class="body">PR #9417 修复显式传值撞默认值时被 merge_configs 静默丢弃</text>
+    <text x="84" y="276" class="body">• OpenAI Agents PR #6541 将 Codex 运行时默认 max_turns 改为 None</text>
+    <rect x="84" y="292" width="576" height="30" rx="6" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.1"/>
+    <text x="96" y="312" class="mono-warn">硬解：业务代码必显式传入 max_steps / wall / cost / tool_calls</text>
+  </g>
+
+  <!-- Left Card 2: DeerFlow loop detection -->
+  <g>
+    <rect x="66" y="352" width="612" height="214" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M78 353 H666 Q677 353 677 364 V392 H67 V364 Q67 353 78 353Z" fill="#D8E7FA"/>
+    <text x="84" y="379" class="box-head-blue">2. 原始载荷指纹判停滞（DeerFlow #8248 / #8531）</text>
+
+    <rect x="84" y="404" width="280" height="82" rx="8" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.2"/>
+    <text x="98" y="428" class="body-warn">两类常见误判</text>
+    <text x="98" y="450" class="body">• 只数工具次数 → 误杀多轮有效编辑</text>
+    <text x="98" y="472" class="body">• 哈希外置文件路径预览 → 死循环漏网</text>
+
+    <rect x="380" y="404" width="280" height="82" rx="8" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.2"/>
+    <text x="394" y="428" class="body-strong">原始载荷指纹法</text>
+    <text x="394" y="450" class="body">• 新 (tool, args, raw_output) → 清零</text>
+    <text x="394" y="472" class="body">• 重复（含 A-B-A-B）→ 2 告警 / 3 熔断</text>
+
+    <rect x="84" y="498" width="576" height="52" rx="8" fill="#EDF4FD" stroke="#93B8E8" stroke-width="1.2"/>
+    <text x="98" y="519" class="mono">sig = sha256(tool_name + canonical(args) + canonical(raw_output))</text>
+    <text x="98" y="540" class="body">严禁把 display_preview 中的 /tmp/call_1.txt 等随机路径编进指纹</text>
+  </g>
+
+  <!-- Left Card 3: Parent-Child Budget Rollup -->
+  <g>
+    <rect x="66" y="584" width="612" height="162" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
+    <path d="M78 585 H666 Q677 585 677 596 V624 H67 V596 Q67 585 78 585Z" fill="#E9F3FF"/>
+    <text x="84" y="611" class="box-head">3. 父子共享预算原子上卷（PydanticAI #19671 / #16261 / #19723）</text>
+    <text x="84" y="648" class="body">• 子 Agent 或异步子工作流独立计费时，并行子任务会在结束前击穿父总预算</text>
+    <text x="84" y="672" class="body">• 人工审批通过的延迟工具同样必须扣减 tool_calls_limit，防绕过次数上限</text>
+    <rect x="84" y="690" width="576" height="40" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
+    <text x="98" y="715" class="mono">按「根 → 叶」顺次加锁预扣：任一层超限即 0 增量截停</text>
+  </g>
+
+  <!-- ==================== 右栏：确定性路由、并发快停与阶段回滚 ==================== -->
+  <rect x="724" y="114" width="676" height="650" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="750" y="148" class="zone-title">外硬编排护栏 · 路由闸门、并发快停与阶段原子回滚</text>
+  <text x="1374" y="147" class="zone-note-blue" text-anchor="end">失败不污染已提交态</text>
+
+  <!-- Right Step 1: Safe Router -->
+  <g>
+    <rect x="750" y="168" width="624" height="156" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
+    <path d="M762 169 H1362 Q1373 169 1373 180 V208 H751 V180 Q751 169 762 169Z" fill="#D8E7FA"/>
+    <text x="768" y="195" class="box-head">1. 白名单与置信度条件路由（CrewAI PR #9437）</text>
+    <text x="768" y="232" class="body">• 拒绝将裸字符串当作 allowed_routes（防子串误命中非路由标签）</text>
+    <text x="768" y="256" class="body">• 对 ToolFailure 非字典对象、bool / NaN / Inf / 越界置信度与未知标签</text>
+    <rect x="768" y="274" width="588" height="36" rx="6" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.1"/>
+    <text x="782" y="297" class="mono">一律确定性回退 fallback（如 clarify），绝不在路由器内崩溃</text>
+  </g>
+
+  <!-- Right Step 2: Bounded Fanout -->
+  <g>
+    <rect x="750" y="356" width="624" height="186" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M762 357 H1362 Q1373 357 1373 368 V396 H751 V368 Q751 357 762 357Z" fill="#D8E7FA"/>
+    <text x="768" y="383" class="box-head-blue">2. 异步有界并发、超时哨兵与即时取消清理</text>
+    <text x="768" y="420" class="body">• 同步 invoke() 无法强停线程（LangGraph #10205），超时必走异步取消</text>
+    <text x="768" y="444" class="body">• 严格区分 timed_out / failed / cancelled，不吞超时（AgentScope #4593）</text>
+    <text x="768" y="468" class="body">• fail_fast 速败立即取消慢兄弟并跑 on_cancel 清理（#9630 / #4698）</text>
+    <rect x="768" y="486" width="588" height="40" rx="6" fill="#EDF4FD" stroke="#93B8E8" stroke-width="1.1"/>
+    <text x="782" y="511" class="mono">asyncio.Semaphore(N) + 单路/全局超时 + finally 强制回收孤儿任务</text>
+  </g>
+
+  <!-- Right Step 3: Transactional Rollback & Optimizer -->
+  <g>
+    <rect x="750" y="574" width="624" height="172" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
+    <path d="M762 575 H1362 Q1373 575 1373 586 V614 H751 V586 Q751 575 762 575Z" fill="#D8E7FA"/>
+    <text x="768" y="601" class="box-head-blue">3. 阶段深拷贝暂存回滚与 parent 指针回溯（LangGraph #8557）</text>
+    <text x="768" y="638" class="body">• 每阶段在 deepcopy 暂存态执行，异常或校验不通过时 0 提交自动回滚</text>
+    <text x="768" y="662" class="body">• 按 parent_checkpoint_id 指针防环回溯祖先链，不按 ID 字典序扫描防丢父态</text>
+    <text x="768" y="686" class="body">• 评估反思环持续跟踪最高分草稿，遇停滞或尾轮退化自动回退交付历史最佳</text>
+    <rect x="768" y="702" width="588" height="32" rx="6" fill="#FFFFFF" stroke="#93B8E8" stroke-width="1.1"/>
+    <text x="782" y="723" class="mono">committed_head 仅在整阶段验真通过后原子切换</text>
+  </g>
+
+  <!-- Vertical Connectors in Right Column -->
+  <g data-td-arrow="1062 324 1062 354" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 1062 354)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-30V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 1062 354)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="1062 542 1062 572" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 1062 572)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-30V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 1062 572)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Footer -->
+  <text x="40" y="798" class="caption">上游实据覆盖 LangGraph、OpenAI Agents SDK、DeerFlow、PydanticAI、CrewAI 与 AgentScope 已合入 PR，单测见 tests/test_all.py。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 4-3 · AI Agent 应用开发体系大全</text>
+</svg>

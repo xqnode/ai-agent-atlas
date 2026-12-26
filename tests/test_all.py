@@ -1,4 +1,4 @@
-"""全仓零依赖自动化回归测试（覆盖 2 个 Starter、在线客户端与 8 个防坑 Snippet 的真实反例）。
+"""全仓零依赖自动化回归测试（覆盖 2 个 Starter、在线客户端与 10 个防坑 Snippet 的真实反例）。
 
 运行方式：
     python -m unittest discover -s tests -v
@@ -36,6 +36,15 @@ _rag_demo_spec.loader.exec_module(_rag_demo)
 EVAL_CASES = _rag_demo.EVAL_CASES
 SAMPLE_CHUNKS = _rag_demo.SAMPLE_CHUNKS
 
+from agent_loop_circuit_breaker import (
+    BoundedAgentRunner,
+    ModelStepDecision,
+    ProgressLoopDetector,
+    RunBudget,
+    SharedUsageTracker,
+    ToolAction,
+    ToolExecutionResult,
+)
 from context_hysteresis_compact import (
     SUMMARY_PREFIX,
     compact_with_hysteresis,
@@ -52,6 +61,14 @@ from memory_poisoning_acl_guard import (
     ScopedMemoryStore,
     build_isolated_query_filters,
     validate_identifier,
+)
+from orchestration_router_fanout_guard import (
+    FanoutBranch,
+    StateCheckpoint,
+    TransactionalStateStore,
+    run_bounded_fanout,
+    run_evaluator_optimizer,
+    select_safe_route,
 )
 from prompt_cache_budget import apply_cache_breakpoints, count_cache_breakpoints
 from rag_citation_verifier import (
@@ -1576,6 +1593,1611 @@ class TestProductionSnippets(unittest.TestCase):
             outcomes = sorted([fa.result(), fb.result()])
         self.assertEqual(outcomes[0], "blocked")
         self.assertTrue(outcomes[1].startswith("ok:"))
+
+    def test_agent_loop_circuit_breaker_budgets_rollup_and_progress_detection(self) -> None:
+        # 反例 1：脏预算参数（bool、负数、NaN、warn > hard）一律拒绝，且 runner 禁止无预算裸跑
+        with self.assertRaises(ValueError):
+            RunBudget(max_steps=True)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            RunBudget(max_wall_seconds=float("nan"))
+        with self.assertRaises(ValueError):
+            RunBudget(warn_no_progress_repeats=4, max_no_progress_repeats=2)
+        with self.assertRaises(ValueError):
+            BoundedAgentRunner()
+
+        # 反例 2：父子共享预算池并发抢步与在途费用预占，并行子任务绝不能击穿父级总步数或费用上限（pydantic-ai #19671）
+        parent_tracker = SharedUsageTracker(
+            RunBudget(max_steps=5, max_tool_calls=10, max_wall_seconds=30.0, max_cost_usd=1.0),
+            name="parent",
+        )
+        child_a = SharedUsageTracker(RunBudget(max_steps=4, max_cost_usd=1.0), parent=parent_tracker, name="child_a")
+        child_b = SharedUsageTracker(RunBudget(max_steps=4, max_cost_usd=1.0), parent=parent_tracker, name="child_b")
+        start_barrier = threading.Barrier(2, timeout=3.0)
+
+        def burn_steps(tracker: SharedUsageTracker) -> int:
+            start_barrier.wait()
+            ok = 0
+            for _ in range(4):
+                ticket, err = tracker.reserve_step_ticket(estimated_cost_usd=0.0)
+                if err is None and ticket is not None:
+                    tracker.settle_step(ticket, actual_cost_usd=0.0)
+                    ok += 1
+            return ok
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            fa = pool.submit(burn_steps, child_a)
+            fb = pool.submit(burn_steps, child_b)
+            total_reserved = fa.result() + fb.result()
+
+        self.assertEqual(total_reserved, 5)
+        self.assertEqual(parent_tracker.snapshot().steps, 5)
+
+        # 反例 2.5（P0-1 + P2-3 回归）：双屏障确保两子任务预占真实重叠，仅 1 个放行；且未知计费异常保守按预占上界扣减
+        cost_parent = SharedUsageTracker(RunBudget(max_steps=10, max_cost_usd=1.0), name="cost_parent")
+        cost_a = SharedUsageTracker(RunBudget(max_steps=5, max_cost_usd=1.0), parent=cost_parent, name="ca")
+        cost_b = SharedUsageTracker(RunBudget(max_steps=5, max_cost_usd=1.0), parent=cost_parent, name="cb")
+        start_b = threading.Barrier(2, timeout=3.0)
+        both_attempted = threading.Barrier(2, timeout=3.0)
+
+        def race_cost(tr: SharedUsageTracker) -> tuple[bool, str | None]:
+            start_b.wait()
+            t, reason = tr.reserve_step_ticket(estimated_cost_usd=0.6)
+            both_attempted.wait()  # 强制双线程都完成预占后才允许结算，确定性验证在途预占冲突
+            if t is None:
+                return False, reason
+            tr.settle_step(t, actual_cost_usd=0.6)
+            return True, None
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            f1 = pool.submit(race_cost, cost_a)
+            f2 = pool.submit(race_cost, cost_b)
+            r1, r2 = f1.result(), f2.result()
+        self.assertEqual(sum(1 for ok, _ in (r1, r2) if ok), 1)
+        self.assertLessEqual(cost_parent.snapshot().cost_usd, 1.0)
+        self.assertEqual(cost_parent.snapshot().reserved_cost_usd, 0.0)
+
+        # P1-1 回归：外部无法伪造 StepReservation 释放他人预占，record_cost 也不允许释放预占
+        from agent_loop_circuit_breaker import StepReservation
+
+        iso_parent = SharedUsageTracker(RunBudget(max_steps=10, max_cost_usd=1.0), name="iso_parent")
+        iso_a = SharedUsageTracker(RunBudget(max_steps=5, max_cost_usd=1.0), parent=iso_parent, name="iso_a")
+        iso_b = SharedUsageTracker(RunBudget(max_steps=5, max_cost_usd=1.0), parent=iso_parent, name="iso_b")
+        real_ticket, err_iso = iso_a.reserve_step_ticket(estimated_cost_usd=0.8)
+        self.assertIsNotNone(real_ticket)
+        self.assertIsNone(err_iso)
+        forged = StepReservation(iso_a, object(), 0.8)
+        with self.assertRaises(ValueError):
+            iso_a.settle_step(forged, actual_cost_usd=0.0)
+        with self.assertRaises(ValueError):
+            iso_b.settle_step(real_ticket, actual_cost_usd=0.0)  # type: ignore[arg-type]
+        self.assertEqual(iso_b.reserve_step(estimated_cost_usd=0.8), "max_cost_exceeded:iso_parent")
+
+        # P0-2 回归：父预算池引用只读且祖先链在构造期固定，禁止运行期改挂父池错释其他父池在途预占
+        p_a = SharedUsageTracker(RunBudget(max_steps=10, max_cost_usd=1.0), name="p_a")
+        p_b = SharedUsageTracker(RunBudget(max_steps=10, max_cost_usd=1.0), name="p_b")
+        c_of_a = SharedUsageTracker(RunBudget(max_steps=5, max_cost_usd=1.0), parent=p_a, name="c_of_a")
+        t_a, err_a = c_of_a.reserve_step_ticket(estimated_cost_usd=0.8)
+        t_b, err_b = p_b.reserve_step_ticket(estimated_cost_usd=0.8)
+        self.assertIsNotNone(t_a)
+        self.assertIsNotNone(t_b)
+        self.assertIsNone(err_a)
+        self.assertIsNone(err_b)
+        with self.assertRaises(AttributeError):
+            c_of_a.parent = p_b  # type: ignore[misc]
+        c_of_a.settle_step(t_a, actual_cost_usd=0.0)  # type: ignore[arg-type]
+        self.assertEqual(p_a.snapshot().reserved_cost_usd, 0.0)
+        self.assertEqual(p_b.snapshot().reserved_cost_usd, 0.8)
+        self.assertEqual(p_b.reserve_step(estimated_cost_usd=0.8), "max_cost_exceeded:p_b")
+
+        # P0-1 回归：子任务模型请求超时（计费未知）保守按预占 0.6 扣减，兄弟子任务再预占 0.6 必须被父上限拦截
+        unk_parent = SharedUsageTracker(RunBudget(max_steps=10, max_cost_usd=1.0), name="unk_parent")
+        unk_a = SharedUsageTracker(RunBudget(max_steps=5, max_cost_usd=1.0), parent=unk_parent, name="unk_a")
+        unk_b = SharedUsageTracker(RunBudget(max_steps=5, max_cost_usd=1.0), parent=unk_parent, name="unk_b")
+        unk_res_a = BoundedAgentRunner(tracker=unk_a, estimated_step_cost_usd=0.6).run(
+            "客户端超时未知计费",
+            step_fn=lambda _h, _s: (_ for _ in ()).throw(TimeoutError("after_server_billed")),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(unk_res_a.state, "limit_stopped")
+        self.assertEqual(unk_parent.snapshot().cost_usd, 0.6)
+        self.assertEqual(unk_parent.snapshot().reserved_cost_usd, 0.0)
+        unk_res_b = BoundedAgentRunner(tracker=unk_b, estimated_step_cost_usd=0.6).run(
+            "兄弟尝试再花 0.6",
+            step_fn=lambda _h, _s: ModelStepDecision(kind="final", output="ok", cost_usd=0.6),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(unk_res_b.state, "limit_stopped")
+        self.assertIn("max_cost_exceeded", unk_res_b.stop_reason)
+
+        # P0-1 回归 B：模型正常返回但缺计费（cost_usd=None）时同样保守按预占 0.6 扣减，兄弟再预占 0.6 被拦
+        miss_parent = SharedUsageTracker(RunBudget(max_steps=10, max_cost_usd=1.0), name="miss_parent")
+        miss_a = SharedUsageTracker(RunBudget(max_steps=5, max_cost_usd=1.0), parent=miss_parent, name="miss_a")
+        miss_b = SharedUsageTracker(RunBudget(max_steps=5, max_cost_usd=1.0), parent=miss_parent, name="miss_b")
+        miss_res_a = BoundedAgentRunner(tracker=miss_a, estimated_step_cost_usd=0.6).run(
+            "缺计费正常返回",
+            step_fn=lambda _h, _s: ModelStepDecision(kind="final", output="ok"),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(miss_res_a.state, "done")
+        self.assertEqual(miss_parent.snapshot().cost_usd, 0.6)
+        miss_res_b = BoundedAgentRunner(tracker=miss_b, estimated_step_cost_usd=0.6).run(
+            "兄弟尝试再预占 0.6",
+            step_fn=lambda _h, _s: ModelStepDecision(kind="final", output="ok"),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(miss_res_b.state, "limit_stopped")
+        self.assertIn("max_cost_exceeded", miss_res_b.stop_reason)
+
+        # P1-5 回归：无预占上界（estimated=0）且模型未返回 cost_usd（None）时默认 fail-closed 停机（billing_unknown），显式传 0.0 放行
+        unbilled_res = BoundedAgentRunner(RunBudget(max_cost_usd=0.01)).run(
+            "无预占缺计费",
+            step_fn=lambda _h, _s: ModelStepDecision(kind="final", output="ok"),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(unbilled_res.state, "limit_stopped")
+        self.assertEqual(unbilled_res.stop_reason, "billing_unknown")
+        free_res = BoundedAgentRunner(RunBudget(max_cost_usd=0.01)).run(
+            "显式免费",
+            step_fn=lambda _h, _s: ModelStepDecision(kind="final", output="ok", cost_usd=0.0),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(free_res.state, "done")
+
+        # P1-6 回归：禁止父子预算池注入不一致的时钟基准，且子池默认继承父时钟
+        clk_val = [100.0]
+        clk_parent = SharedUsageTracker(RunBudget(max_wall_seconds=1.0), clock=lambda: clk_val[0], name="clk_p")
+        with self.assertRaises(ValueError):
+            SharedUsageTracker(RunBudget(), parent=clk_parent, clock=lambda: 0.0, name="clk_bad")
+        clk_child = SharedUsageTracker(RunBudget(), parent=clk_parent, name="clk_c")
+        clk_val[0] = 102.0
+        self.assertEqual(clk_child.reserve_step(), "wall_timeout:clk_p")
+
+        # P1-5 回归：ModelStepDecision.output 非 str 立即拒；fallback_builder 抛错时安全退回内置文案且不丢终态检查点
+        with self.assertRaises(TypeError):
+            ModelStepDecision(kind="final", output=None)  # type: ignore[arg-type]
+        fb_ckpts: list[Any] = []
+        fb_res = BoundedAgentRunner(
+            RunBudget(max_steps=2),
+            fallback_builder=lambda _r, _h: (_ for _ in ()).throw(ZeroDivisionError("fb_boom")),
+            on_checkpoint=fb_ckpts.append,
+        ).run(
+            "降级回调抛错",
+            step_fn=lambda _h, _s: (_ for _ in ()).throw(RuntimeError("step_boom")),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(fb_res.state, "limit_stopped")
+        self.assertEqual(fb_ckpts[-1].state, "limit_stopped")
+
+        # 花光精确 1.0 后，即便 estimated_cost_usd=0 也禁止放行新步或新工具
+        cost_parent.record_cost(0.4)
+        self.assertEqual(cost_parent.reserve_step(estimated_cost_usd=0.0), "max_cost_exceeded:cost_parent")
+        self.assertEqual(cost_parent.reserve_tool_call(), "max_cost_exceeded:cost_parent")
+
+        # 反例 3：耗时硬熔断 + 费用硬熔断 + 审批/普通工具调用数硬熔断
+        now_box = [100.0]
+        wall_tracker = SharedUsageTracker(
+            RunBudget(max_steps=10, max_tool_calls=2, max_wall_seconds=5.0, max_cost_usd=0.05),
+            clock=lambda: now_box[0],
+            name="timed",
+        )
+        self.assertIsNone(wall_tracker.reserve_tool_call())
+        self.assertIsNone(wall_tracker.reserve_tool_call())
+        self.assertEqual(wall_tracker.reserve_tool_call(), "max_tool_calls_exceeded:timed")
+        self.assertEqual(wall_tracker.record_cost(0.06), "max_cost_exceeded:timed")
+        now_box[0] = 106.0
+        self.assertEqual(wall_tracker.check_limits(), "wall_timeout:timed")
+        self.assertEqual(wall_tracker.remaining_wall_seconds(), 0.0)
+        # P1-5 回归：预算公开接口不再接受外部 now 覆盖，已超时后绝不可传入旧时间绕过上限
+        with self.assertRaises(TypeError):
+            wall_tracker.reserve_step(now=100.0)  # type: ignore[call-arg]
+        self.assertEqual(wall_tracker.reserve_step(), "wall_timeout:timed")
+
+        # 反例 4：外置文件路径预览变化但原始结果相同必须检环熔断（deer-flow #8531）；A-B-A-B 乒乓也须拦截
+        detector = ProgressLoopDetector(warn_repeats=2, hard_repeats=3)
+        self.assertEqual(
+            detector.observe("fetch", {"u": "x"}, raw_output="same", display_preview="/tmp/1.txt").verdict,
+            "progress",
+        )
+        self.assertEqual(
+            detector.observe("fetch", {"u": "x"}, raw_output="same", display_preview="/tmp/2.txt").verdict,
+            "progress",
+        )
+        self.assertEqual(
+            detector.observe("fetch", {"u": "x"}, raw_output="same", display_preview="/tmp/3.txt").verdict,
+            "warn",
+        )
+        self.assertEqual(
+            detector.observe("fetch", {"u": "x"}, raw_output="same", display_preview="/tmp/4.txt").verdict,
+            "hard_stop",
+        )
+
+        # 同一工具每次返回新进展（deer-flow #8248）或批量工具携带推进的 progress_token 游标（P2-2 回归）不误杀
+        prog_det = ProgressLoopDetector(warn_repeats=2, hard_repeats=3)
+        for rev in range(1, 8):
+            obs = prog_det.observe("edit_file", {"path": "a.py", "rev": rev}, raw_output={"v": rev})
+            self.assertEqual(obs.verdict, "progress")
+            self.assertEqual(obs.no_progress_streak, 0)
+        cursor_det = ProgressLoopDetector(warn_repeats=2, hard_repeats=3)
+        for cursor in range(1, 6):
+            obs = cursor_det.observe("batch_delete", {"limit": 100}, raw_output={"deleted": 100}, progress_token=f"cursor-{cursor}")
+            self.assertEqual(obs.verdict, "progress")
+
+        # A-B-A-B 乒乓无进展循环在连续重复出现时触发 warn -> hard_stop
+        pingpong = ProgressLoopDetector(warn_repeats=2, hard_repeats=3)
+        self.assertEqual(pingpong.observe("read", {"f": "a"}, raw_output="v1").verdict, "progress")
+        self.assertEqual(pingpong.observe("test", {"t": "1"}, error="E_FAIL").verdict, "progress")
+        self.assertEqual(pingpong.observe("read", {"f": "a"}, raw_output="v1").verdict, "progress")
+        self.assertEqual(pingpong.observe("test", {"t": "1"}, error="E_FAIL").verdict, "warn")
+        self.assertEqual(pingpong.observe("read", {"f": "a"}, raw_output="v1").verdict, "hard_stop")
+
+        # 反例 5：触达 max_steps 时降级输出仍过输出护栏，且终态检查点必回调落盘（openai-agents #4412 & langgraph #9409）
+        with self.assertRaises(ValueError):
+            BoundedAgentRunner(RunBudget(max_steps=2), require_output_guardrail=True)
+        emitted: list[Any] = []
+        cancel_ev = threading.Event()
+        runner = BoundedAgentRunner(
+            RunBudget(max_steps=1, max_tool_calls=5, max_wall_seconds=30.0, max_cost_usd=1.0),
+            output_guardrail=lambda s: ("LEAK_TOKEN" not in s, "secret_leak"),
+            require_output_guardrail=True,
+            fallback_builder=lambda _reason, _h: "fallback LEAK_TOKEN=abc",
+            on_checkpoint=emitted.append,
+        )
+        res = runner.run(
+            "分析日志",
+            step_fn=lambda _h, _s: ModelStepDecision(kind="tool_calls", tool_calls=(ToolAction("grep", {"q": "err"}),), cost_usd=0.0),
+            tool_executor=lambda _a: ToolExecutionResult(raw_output="found 1"),
+        )
+        self.assertEqual(res.state, "blocked")
+        self.assertTrue(res.guardrail_rejected)
+        self.assertNotIn("LEAK_TOKEN", res.output)
+        self.assertEqual(emitted[-1].state, "blocked")
+        self.assertEqual(emitted[-1].parent_checkpoint_id, emitted[-2].checkpoint_id)
+
+        # 反例 5.5（P1-1 回归）：模型末步返回 final 时若已超时、超费或中途取消，均必须拦截为 limit_stopped 而非 done
+        fake_now = [0.0]
+        timeout_runner = BoundedAgentRunner(
+            RunBudget(max_steps=3, max_wall_seconds=1.0, max_cost_usd=1.0),
+            clock=lambda: fake_now[0],
+        )
+
+        def slow_final(_h: list[dict[str, Any]], _s: int) -> ModelStepDecision:
+            fake_now[0] = 2.0
+            return ModelStepDecision(kind="final", output="late answer", cost_usd=0.05)
+
+        t_res = timeout_runner.run("超时末步", step_fn=slow_final, tool_executor=lambda _a: ToolExecutionResult())
+        self.assertEqual(t_res.state, "limit_stopped")
+        self.assertIn("wall_timeout", t_res.stop_reason)
+
+        overcost_res = BoundedAgentRunner(RunBudget(max_steps=3, max_cost_usd=1.0)).run(
+            "超费末步",
+            step_fn=lambda _h, _s: ModelStepDecision(kind="final", output="expensive", cost_usd=2.0),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(overcost_res.state, "limit_stopped")
+        self.assertIn("max_cost_exceeded", overcost_res.stop_reason)
+
+        mid_cancel = threading.Event()
+
+        def cancelled_final(_h: list[dict[str, Any]], _s: int) -> ModelStepDecision:
+            mid_cancel.set()
+            return ModelStepDecision(kind="final", output="cancelled mid-flight", cost_usd=0.0)
+
+        c_res = BoundedAgentRunner(RunBudget(max_steps=3)).run(
+            "中途取消末步",
+            step_fn=cancelled_final,
+            tool_executor=lambda _a: ToolExecutionResult(),
+            cancel_event=mid_cancel,
+        )
+        self.assertEqual(c_res.state, "limit_stopped")
+        self.assertEqual(c_res.stop_reason, "cancelled")
+
+        # 反例 5.6（P1-2 / P1-4 / P1-5 / P1-6 / P2-2 回归）：护栏返回 "false" 拦截、done 与 ask_user 护栏期间超时降级、孤立代理码位与空白工具名保护
+        str_false_res = BoundedAgentRunner(
+            RunBudget(max_steps=2),
+            output_guardrail=lambda _s: ("false", "deny"),  # type: ignore[arg-type,return-value]
+            require_output_guardrail=True,
+        ).run(
+            "字符串假值测试",
+            step_fn=lambda _h, _s: ModelStepDecision(kind="final", output="secret", cost_usd=0.0),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(str_false_res.state, "blocked")
+        self.assertTrue(str_false_res.guardrail_rejected)
+
+        # P1-4 回归（护栏返回不可格式化脏原因 10**5000）：仍安全收敛为 blocked 并必出终态检查点
+        dirty_reason_ckpts: list[Any] = []
+        dirty_reason_res = BoundedAgentRunner(
+            RunBudget(max_steps=2),
+            output_guardrail=lambda _s: (False, 10**5000),  # type: ignore[arg-type,return-value]
+            require_output_guardrail=True,
+            on_checkpoint=dirty_reason_ckpts.append,
+        ).run(
+            "脏拒绝原因测试",
+            step_fn=lambda _h, _s: ModelStepDecision(kind="final", output="secret", cost_usd=0.0),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(dirty_reason_res.state, "blocked")
+        self.assertTrue(dirty_reason_res.guardrail_rejected)
+        self.assertEqual(dirty_reason_res.stop_reason, "output_guardrail_blocked:invalid_reason_type")
+        self.assertEqual(dirty_reason_ckpts[-1].state, "blocked")
+
+        guard_now = [0.0]
+
+        def slow_guard(_s: str) -> tuple[bool, str | None]:
+            guard_now[0] = 2.0
+            return True, None
+
+        slow_guard_res = BoundedAgentRunner(
+            RunBudget(max_steps=2, max_wall_seconds=1.0),
+            output_guardrail=slow_guard,
+            clock=lambda: guard_now[0],
+        ).run(
+            "护栏超时测试",
+            step_fn=lambda _h, _s: ModelStepDecision(kind="final", output="ok", cost_usd=0.0),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(slow_guard_res.state, "limit_stopped")
+        self.assertIn("wall_timeout", slow_guard_res.stop_reason)
+
+        # P2-2 回归：ask_user 追问经过输出护栏期间越过墙钟上限，同样必须拦截为 limit_stopped 而非交付过期追问
+        ask_now = [0.0]
+
+        def slow_ask_guard(_s: str) -> tuple[bool, str | None]:
+            ask_now[0] = 2.0
+            return True, None
+
+        slow_ask_res = BoundedAgentRunner(
+            RunBudget(max_steps=2, max_wall_seconds=1.0),
+            output_guardrail=slow_ask_guard,
+            clock=lambda: ask_now[0],
+        ).run(
+            "追问护栏超时测试",
+            step_fn=lambda _h, _s: ModelStepDecision(kind="ask_user", output="请确认参数", cost_usd=0.0),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(slow_ask_res.state, "limit_stopped")
+        self.assertIn("wall_timeout", slow_ask_res.stop_reason)
+
+        # 孤立 Unicode 代理码位（chr(0xD800)）不触发 UnicodeEncodeError；空白工具名在构造期即拦截
+        with self.assertRaises(ValueError):
+            ToolAction("   ", {})
+        surr_ckpts: list[Any] = []
+        surr_res = BoundedAgentRunner(RunBudget(max_steps=2), on_checkpoint=surr_ckpts.append).run(
+            "孤立代理码位工具返回",
+            step_fn=lambda _h, s: (
+                ModelStepDecision(kind="tool_calls", tool_calls=(ToolAction("fetch", {}),), cost_usd=0.0)
+                if s == 1
+                else ModelStepDecision(kind="final", output="done", cost_usd=0.0)
+            ),
+            tool_executor=lambda _a: ToolExecutionResult(raw_output=chr(0xD800)),
+        )
+        self.assertEqual(surr_res.state, "done")
+        self.assertEqual(surr_ckpts[-1].state, "done")
+
+        err_ckpts: list[Any] = []
+        err_runner = BoundedAgentRunner(
+            RunBudget(max_steps=3, max_cost_usd=1.0),
+            estimated_step_cost_usd=0.3,
+            on_checkpoint=err_ckpts.append,
+        )
+        step_err_res = err_runner.run(
+            "模型超时异常",
+            step_fn=lambda _h, _s: (_ for _ in ()).throw(TimeoutError("llm_timeout")),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(step_err_res.state, "limit_stopped")
+        self.assertEqual(step_err_res.stop_reason, "step_error:TimeoutError")
+        self.assertEqual(step_err_res.usage.reserved_cost_usd, 0.0)
+        self.assertEqual(step_err_res.usage.cost_usd, 0.3)
+        self.assertEqual(err_ckpts[-1].state, "limit_stopped")
+
+        tool_err_ckpts: list[Any] = []
+        tool_err_res = BoundedAgentRunner(RunBudget(max_steps=3), on_checkpoint=tool_err_ckpts.append).run(
+            "工具异常",
+            step_fn=lambda _h, _s: ModelStepDecision(kind="tool_calls", tool_calls=(ToolAction("sql", {}),), cost_usd=0.0),
+            tool_executor=lambda _a: (_ for _ in ()).throw(RuntimeError("db_down")),
+        )
+        self.assertEqual(tool_err_res.state, "limit_stopped")
+        self.assertEqual(tool_err_res.stop_reason, "tool_error:sql:RuntimeError")
+        self.assertEqual(tool_err_ckpts[-1].state, "limit_stopped")
+
+        # P2-3 回归：仅在终态（done/blocked/limit_stopped）模拟持久化失败，断言模型已执行且终态落盘报错显式暴露
+        step_executed = False
+
+        def terminal_only_broken_persist(ckpt: Any) -> None:
+            if ckpt.state in ("done", "blocked", "limit_stopped"):
+                raise OSError("disk_full_on_terminal")
+
+        def run_then_done(_h: list[dict[str, Any]], _s: int) -> ModelStepDecision:
+            nonlocal step_executed
+            step_executed = True
+            return ModelStepDecision(kind="final", output="ok", cost_usd=0.0)
+
+        with self.assertRaises(OSError):
+            BoundedAgentRunner(RunBudget(max_steps=2), on_checkpoint=terminal_only_broken_persist).run(
+                "终态落盘失败暴露",
+                step_fn=run_then_done,
+                tool_executor=lambda _a: ToolExecutionResult(),
+            )
+        self.assertTrue(step_executed)
+
+        # 反例 6：协作取消信号立即收敛到 limit_stopped 且不执行模型调用
+        cancel_ev.set()
+        called = False
+
+        def never_step(_h: list[dict[str, Any]], _s: int) -> ModelStepDecision:
+            nonlocal called
+            called = True
+            return ModelStepDecision(kind="final", output="should not run")
+
+        cancel_res = BoundedAgentRunner(RunBudget(max_steps=5)).run(
+            "等待取消",
+            step_fn=never_step,
+            tool_executor=lambda _a: ToolExecutionResult(),
+            cancel_event=cancel_ev,
+        )
+        self.assertFalse(called)
+        self.assertEqual(cancel_res.state, "limit_stopped")
+        self.assertEqual(cancel_res.stop_reason, "cancelled")
+
+        # P0-1 回归（等预算锁窗口取消）：持有父锁阻塞期间设置 cancel_event，放锁后绝不可执行模型或工具副作用，且预占清零
+        lock_parent = SharedUsageTracker(RunBudget(max_steps=10, max_cost_usd=1.0), name="lock_p")
+        lock_cancel = threading.Event()
+        step_after_lock_called = False
+        tool_after_lock_called = False
+
+        def blocked_step(_h: list[dict[str, Any]], _s: int) -> ModelStepDecision:
+            nonlocal step_after_lock_called
+            step_after_lock_called = True
+            return ModelStepDecision(kind="final", output="bad", cost_usd=0.0)
+
+        lock_parent._lock.acquire()
+        try:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                fut_step = pool.submit(
+                    BoundedAgentRunner(tracker=lock_parent, estimated_step_cost_usd=0.4).run,
+                    "等模型锁期间取消",
+                    step_fn=blocked_step,
+                    tool_executor=lambda _a: ToolExecutionResult(),
+                    cancel_event=lock_cancel,
+                )
+                import time as _t_lock
+
+                _t_lock.sleep(0.03)
+                lock_cancel.set()
+                lock_parent._lock.release()
+                res_lock_step = fut_step.result(timeout=2.0)
+        finally:
+            if lock_parent._lock.locked():
+                lock_parent._lock.release()
+        self.assertFalse(step_after_lock_called)
+        self.assertEqual(res_lock_step.state, "limit_stopped")
+        self.assertEqual(res_lock_step.stop_reason, "cancelled")
+        self.assertEqual(lock_parent.snapshot().reserved_cost_usd, 0.0)
+
+        # P1-5 回归（真实工具预算等锁窗口取消）：确认模型结算已完成、确已进入 reserve_tool_call() 等锁后再置取消，绝不调用 tool_executor
+        tool_lock_tracker = SharedUsageTracker(RunBudget(max_steps=10, max_tool_calls=5, max_cost_usd=1.0), name="tool_lp")
+        tool_cancel = threading.Event()
+        entered_reserve_tool = threading.Event()
+        lock_held_for_tool = threading.Event()
+        reserve_tool_calls_count = 0
+        orig_reserve_tool = tool_lock_tracker.reserve_tool_call
+
+        def instrumented_reserve_tool(*, count: int = 1) -> str | None:
+            nonlocal reserve_tool_calls_count
+            reserve_tool_calls_count += 1
+            entered_reserve_tool.set()
+            lock_held_for_tool.wait(timeout=2.0)
+            return orig_reserve_tool(count=count)
+
+        tool_lock_tracker.reserve_tool_call = instrumented_reserve_tool  # type: ignore[method-assign]
+
+        def forbidden_tool(_a: ToolAction) -> ToolExecutionResult:
+            nonlocal tool_after_lock_called
+            tool_after_lock_called = True
+            return ToolExecutionResult(raw_output="wrote")
+
+        def hold_during_tool_reserve() -> None:
+            entered_reserve_tool.wait(timeout=2.0)
+            tool_lock_tracker._lock.acquire()
+            try:
+                lock_held_for_tool.set()
+                import time as _t_tool
+
+                _t_tool.sleep(0.04)
+                tool_cancel.set()
+            finally:
+                tool_lock_tracker._lock.release()
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            f_hold = pool.submit(hold_during_tool_reserve)
+            f_run = pool.submit(
+                BoundedAgentRunner(tracker=tool_lock_tracker).run,
+                "等工具锁期间取消",
+                step_fn=lambda _h, _s: ModelStepDecision(kind="tool_calls", tool_calls=(ToolAction("write_db", {}),), cost_usd=0.0),
+                tool_executor=forbidden_tool,
+                cancel_event=tool_cancel,
+            )
+            f_hold.result(timeout=2.0)
+            res_lock_tool = f_run.result(timeout=2.0)
+        self.assertEqual(reserve_tool_calls_count, 1)
+        self.assertEqual(tool_lock_tracker.snapshot().tool_calls, 1)
+        self.assertFalse(tool_after_lock_called)
+        self.assertEqual(res_lock_tool.state, "limit_stopped")
+        self.assertEqual(res_lock_tool.stop_reason, "cancelled")
+
+        # P1-3 回归（output_guardrail 与 fallback_builder 抛出 CancelledError 时仍必出 limit_stopped 终态检查点并传播取消）
+        ce_guard_ckpts: list[Any] = []
+        with self.assertRaises(asyncio.CancelledError):
+            BoundedAgentRunner(
+                RunBudget(max_steps=3),
+                output_guardrail=lambda _s: (_ for _ in ()).throw(asyncio.CancelledError()),
+                on_checkpoint=ce_guard_ckpts.append,
+            ).run(
+                "护栏被取消",
+                step_fn=lambda _h, _s: ModelStepDecision(kind="final", output="ok", cost_usd=0.0),
+                tool_executor=lambda _a: ToolExecutionResult(),
+            )
+        self.assertEqual(ce_guard_ckpts[-1].state, "limit_stopped")
+        self.assertIn("guardrail_cancelled", ce_guard_ckpts[-1].stop_reason or "")
+
+        ce_fb_ckpts: list[Any] = []
+        with self.assertRaises(asyncio.CancelledError):
+            BoundedAgentRunner(
+                RunBudget(max_steps=3, max_cost_usd=0.01),
+                fallback_builder=lambda _r, _h: (_ for _ in ()).throw(asyncio.CancelledError()),
+                on_checkpoint=ce_fb_ckpts.append,
+            ).run(
+                "降级构造器被取消",
+                step_fn=lambda _h, _s: ModelStepDecision(kind="final", output="ok"),
+                tool_executor=lambda _a: ToolExecutionResult(),
+            )
+        self.assertEqual(ce_fb_ckpts[-1].state, "limit_stopped")
+        self.assertIn("fallback_cancelled", ce_fb_ckpts[-1].stop_reason or "")
+
+        # P1-3 回归（异常对象的 confirmed_unbilled 属性抛错）：按计费未知保守扣减、预占清零并必出终态检查点
+        class _ExplodingBillingErr(Exception):
+            @property
+            def confirmed_unbilled(self) -> bool:
+                raise RuntimeError("metadata_broken")
+
+        prop_tracker = SharedUsageTracker(RunBudget(max_steps=3, max_cost_usd=1.0), name="prop_err")
+        prop_ckpts: list[Any] = []
+        prop_res = BoundedAgentRunner(
+            tracker=prop_tracker,
+            estimated_step_cost_usd=0.2,
+            on_checkpoint=prop_ckpts.append,
+        ).run(
+            "异常属性抛错",
+            step_fn=lambda _h, _s: (_ for _ in ()).throw(_ExplodingBillingErr()),
+            tool_executor=lambda _a: ToolExecutionResult(),
+        )
+        self.assertEqual(prop_res.state, "limit_stopped")
+        self.assertEqual(prop_res.stop_reason, "step_error:_ExplodingBillingErr")
+        self.assertEqual(prop_tracker.snapshot().reserved_cost_usd, 0.0)
+        self.assertEqual(prop_tracker.snapshot().cost_usd, 0.2)
+        self.assertEqual(prop_ckpts[-1].state, "limit_stopped")
+
+        # P1-1 回归（终态 check_limits 等预算锁期间收到取消）：final 与 ask_user 均必须截停为 cancelled_during_finalize
+        for kind_mode in ("final", "ask_user"):
+            fin_tracker = SharedUsageTracker(RunBudget(max_steps=3, max_cost_usd=1.0), name=f"fin_{kind_mode}")
+            fin_cancel = threading.Event()
+            entered_chk = threading.Event()
+            lock_held_chk = threading.Event()
+            orig_chk = fin_tracker.check_limits
+
+            def inst_chk() -> str | None:
+                entered_chk.set()
+                lock_held_chk.wait(timeout=2.0)
+                return orig_chk()
+
+            fin_tracker.check_limits = inst_chk  # type: ignore[method-assign]
+
+            def hold_for_finalize() -> None:
+                entered_chk.wait(timeout=2.0)
+                fin_tracker._lock.acquire()
+                try:
+                    lock_held_chk.set()
+                    import time as _t_fin
+
+                    _t_fin.sleep(0.03)
+                    fin_cancel.set()
+                finally:
+                    fin_tracker._lock.release()
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                fh = pool.submit(hold_for_finalize)
+                fr = pool.submit(
+                    BoundedAgentRunner(tracker=fin_tracker, output_guardrail=lambda _s: (True, None)).run,
+                    f"终态等锁取消-{kind_mode}",
+                    step_fn=lambda _h, _s, km=kind_mode: ModelStepDecision(kind=km, output="deliver", cost_usd=0.0),  # type: ignore[arg-type]
+                    tool_executor=lambda _a: ToolExecutionResult(),
+                    cancel_event=fin_cancel,
+                )
+                fh.result(timeout=2.0)
+                fin_res = fr.result(timeout=2.0)
+            self.assertEqual(fin_res.state, "limit_stopped")
+            self.assertEqual(fin_res.stop_reason, "cancelled_during_finalize")
+
+        # P1-2 回归（模型异常对象的 confirmed_unbilled 属性抛出 CancelledError）：保守结算预占、落终态并传播取消
+        class _CancelledBillingErr(Exception):
+            @property
+            def confirmed_unbilled(self) -> bool:
+                raise asyncio.CancelledError()
+
+        cb_tracker = SharedUsageTracker(RunBudget(max_steps=3, max_cost_usd=1.0), name="cb_err")
+        cb_ckpts: list[Any] = []
+        with self.assertRaises(asyncio.CancelledError):
+            BoundedAgentRunner(
+                tracker=cb_tracker,
+                estimated_step_cost_usd=0.1,
+                on_checkpoint=cb_ckpts.append,
+            ).run(
+                "异常属性抛CancelledError",
+                step_fn=lambda _h, _s: (_ for _ in ()).throw(_CancelledBillingErr()),
+                tool_executor=lambda _a: ToolExecutionResult(),
+            )
+        self.assertEqual(cb_tracker.snapshot().reserved_cost_usd, 0.0)
+        self.assertEqual(cb_tracker.snapshot().cost_usd, 0.1)
+        self.assertEqual(cb_ckpts[-1].state, "limit_stopped")
+
+        # P1-3 回归（tool_executor 就地向 action.args 写入 trace_id）：执行前已固化参数快照，不得绕过无进展检环
+        trace_seq = [0]
+
+        def mutating_tool(action: ToolAction) -> ToolExecutionResult:
+            trace_seq[0] += 1
+            action.args["trace_id"] = trace_seq[0]
+            return ToolExecutionResult(raw_output="same_payload")
+
+        mut_res = BoundedAgentRunner(
+            RunBudget(max_steps=6, max_tool_calls=6, warn_no_progress_repeats=2, max_no_progress_repeats=3)
+        ).run(
+            "参数就地篡改检环测试",
+            step_fn=lambda _h, _s: ModelStepDecision(
+                kind="tool_calls", tool_calls=(ToolAction("read", {"id": 1}),), cost_usd=0.0
+            ),
+            tool_executor=mutating_tool,
+        )
+        self.assertEqual(mut_res.state, "limit_stopped")
+        self.assertEqual(mut_res.stop_reason, "no_progress_loop:read")
+        self.assertEqual(mut_res.usage.steps, 4)
+
+        # P2-2 回归（禁止静默忽略异步 on_checkpoint 回调）：async def 构造期即拒，返回协程对象的回调运行期显式报错
+        async def _async_ckpt(_c: Any) -> None:
+            return None
+
+        with self.assertRaises(TypeError):
+            BoundedAgentRunner(RunBudget(max_steps=2), on_checkpoint=_async_ckpt)  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            BoundedAgentRunner(RunBudget(max_steps=2), on_checkpoint=lambda c: _async_ckpt(c)).run(  # type: ignore[arg-type,return-value]
+                "返回协程的同步包装回调",
+                step_fn=lambda _h, _s: ModelStepDecision(kind="final", output="ok", cost_usd=0.0),
+                tool_executor=lambda _a: ToolExecutionResult(),
+            )
+
+        # P1-2 回归（asyncio.CancelledError）：不泄漏预占费用、必出终态检查点并继续向上传播 CancelledError
+        ce_tracker = SharedUsageTracker(RunBudget(max_steps=5, max_cost_usd=1.0), name="ce")
+        ce_ckpts: list[Any] = []
+        with self.assertRaises(asyncio.CancelledError):
+            BoundedAgentRunner(tracker=ce_tracker, estimated_step_cost_usd=0.3, on_checkpoint=ce_ckpts.append).run(
+                "步骤抛出CancelledError",
+                step_fn=lambda _h, _s: (_ for _ in ()).throw(asyncio.CancelledError()),
+                tool_executor=lambda _a: ToolExecutionResult(),
+            )
+        self.assertEqual(ce_tracker.snapshot().reserved_cost_usd, 0.0)
+        self.assertEqual(ce_tracker.snapshot().cost_usd, 0.3)
+        self.assertEqual(ce_ckpts[-1].state, "limit_stopped")
+
+        ce_tool_ckpts: list[Any] = []
+        with self.assertRaises(asyncio.CancelledError):
+            BoundedAgentRunner(RunBudget(max_steps=5), on_checkpoint=ce_tool_ckpts.append).run(
+                "工具抛出CancelledError",
+                step_fn=lambda _h, _s: ModelStepDecision(kind="tool_calls", tool_calls=(ToolAction("exec", {}),), cost_usd=0.0),
+                tool_executor=lambda _a: (_ for _ in ()).throw(asyncio.CancelledError()),
+            )
+        self.assertEqual(ce_tool_ckpts[-1].state, "limit_stopped")
+
+        # P1-3 回归（指纹循环引用与 DAG 指数展开防护）：秒级收敛，绝不挂起进程
+        from agent_loop_circuit_breaker import canonical_fingerprint
+
+        cyc: list[Any] = []
+        cyc.extend([cyc, cyc])
+        self.assertEqual(len(canonical_fingerprint(cyc)), 64)
+        dag: Any = [1, 2]
+        for _ in range(25):
+            dag = [dag, dag]
+        with self.assertRaises(ValueError):
+            canonical_fingerprint(dag)
+        dag_res = BoundedAgentRunner(RunBudget(max_steps=3)).run(
+            "工具返回DAG炸弹",
+            step_fn=lambda _h, _s: ModelStepDecision(kind="tool_calls", tool_calls=(ToolAction("bomb", {}),), cost_usd=0.0),
+            tool_executor=lambda _a: ToolExecutionResult(raw_output=dag),
+        )
+        self.assertEqual(dag_res.state, "limit_stopped")
+        self.assertIn("tool_error:bomb:ValueError", dag_res.stop_reason)
+
+    def test_orchestration_router_fanout_rollback_and_optimizer_guards(self) -> None:
+        # 反例 1：条件路由拒裸字符串白名单、拒非法 fallback，并将脏置信度（含 10**400 超大整数）/异常/未知标签安全回退（crewAI #9437）
+        with self.assertRaises(TypeError):
+            select_safe_route({"route": "a", "confidence": 0.9}, allowed_routes="abc", fallback="a")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            select_safe_route({"route": "a", "confidence": 0.9}, allowed_routes=("a", "b"), fallback="c")
+
+        class _ToolFailure:
+            error = "upstream 500"
+
+        routes = ("sql_query", "kb_search", "clarify")
+        self.assertEqual(
+            select_safe_route(_ToolFailure(), allowed_routes=routes, fallback="clarify").reason,
+            "invalid_route_label",
+        )
+        self.assertEqual(
+            select_safe_route({"route": "sql_query", "confidence": True}, allowed_routes=routes, fallback="clarify").reason,
+            "invalid_confidence_type",
+        )
+        self.assertEqual(
+            select_safe_route({"route": "sql_query", "confidence": float("inf")}, allowed_routes=routes, fallback="clarify").reason,
+            "confidence_out_of_range",
+        )
+        self.assertEqual(
+            select_safe_route({"route": "sql_query", "confidence": 10**400}, allowed_routes=routes, fallback="clarify").reason,
+            "confidence_out_of_range",
+        )
+        self.assertEqual(
+            select_safe_route({"route": "sql_query", "confidence": 0.4}, allowed_routes=routes, fallback="clarify", min_confidence=0.7).reason,
+            "below_min_confidence",
+        )
+        # P2-1 回归：对象 route 已合法时不得提前求值易抛错的 choice 属性；属性抛错时退回 fallback
+        class _LazyDecision:
+            route = "sql_query"
+            confidence = 0.95
+
+            @property
+            def choice(self) -> str:
+                raise ValueError("broken_choice_prop")
+
+        class _ExplodingDecision:
+            @property
+            def route(self) -> str:
+                raise RuntimeError("boom_route")
+
+        class _AttrErrorRouteDecision:
+            choice = "sql_query"
+            confidence = 1.0
+
+            @property
+            def route(self) -> str:
+                raise AttributeError("route_attr_broken")
+
+        class _AttrErrorWithGetAttrDecision:
+            choice = "sql_query"
+            confidence = 1.0
+
+            @property
+            def route(self) -> str:
+                raise AttributeError("route_attr_broken_under_getattr")
+
+            def __getattr__(self, _name: str) -> Any:
+                return None
+
+        lazy_res = select_safe_route(_LazyDecision(), allowed_routes=routes, fallback="clarify")
+        self.assertFalse(lazy_res.used_fallback)
+        self.assertEqual(lazy_res.route, "sql_query")
+        self.assertEqual(
+            select_safe_route(_ExplodingDecision(), allowed_routes=routes, fallback="clarify").reason,
+            "decision_read_error",
+        )
+        # P1-4 + P1-2 回归：已声明 @property route 内部抛 AttributeError（即使对象带 __getattr__ 兜底）必须退回 fallback
+        for bad_dec in (_AttrErrorRouteDecision(), _AttrErrorWithGetAttrDecision()):
+            attr_res = select_safe_route(bad_dec, allowed_routes=routes, fallback="clarify")
+            self.assertTrue(attr_res.used_fallback)
+            self.assertEqual(attr_res.route, "clarify")
+            self.assertEqual(attr_res.reason, "decision_read_error")
+        ok_route = select_safe_route({"choice": "kb_search", "confidence": 0.88}, allowed_routes=routes, fallback="clarify")
+        self.assertFalse(ok_route.used_fallback)
+        self.assertEqual(ok_route.route, "kb_search")
+
+        # P2-1 & P2-2 回归：字典与对象在 route=None 时保持一致均回退 fallback；不可哈希 str 子类安全回退不抛 TypeError
+        from types import SimpleNamespace
+
+        self.assertEqual(
+            select_safe_route({"route": None, "choice": "kb_search", "confidence": 1.0}, allowed_routes=routes, fallback="clarify").route,
+            "clarify",
+        )
+        self.assertEqual(
+            select_safe_route(SimpleNamespace(route=None, choice="kb_search", confidence=1.0), allowed_routes=routes, fallback="clarify").route,
+            "clarify",
+        )
+
+        class _UnhashableStr(str):
+            __hash__ = None  # type: ignore[assignment]
+
+        self.assertEqual(
+            select_safe_route({"route": _UnhashableStr("kb_search"), "confidence": 1.0}, allowed_routes=routes, fallback="clarify").reason,
+            "invalid_route_label",
+        )
+
+        # 反例 2：并行分治验证并发上限、单槽 fail_fast 封锁排队任务、吞取消仍判 timed_out、有界防挂清理与防二次取消打断清理
+        async def _verify_fanout() -> None:
+            active = 0
+            peak = 0
+            timeout_cleaned = False
+
+            async def metered(tag: str) -> str:
+                nonlocal active, peak
+                active += 1
+                peak = max(peak, active)
+                try:
+                    await asyncio.sleep(0.03)
+                    return f"ok:{tag}"
+                finally:
+                    active -= 1
+
+            async def slow_optional() -> str:
+                await asyncio.sleep(2.0)
+                return "late"
+
+            def mark_timeout_clean() -> None:
+                nonlocal timeout_cleaned
+                timeout_cleaned = True
+
+            rep_partial = await run_bounded_fanout(
+                [
+                    FanoutBranch("b1", lambda: metered("1"), required=True),
+                    FanoutBranch("b2", lambda: metered("2"), required=True),
+                    FanoutBranch("b3", lambda: metered("3"), required=True),
+                    FanoutBranch("b4_slow", slow_optional, required=False, on_cancel=mark_timeout_clean),
+                ],
+                max_concurrency=2,
+                branch_timeout=0.06,
+                total_timeout=1.0,
+                policy="partial_ok",
+            )
+            self.assertLessEqual(peak, 2)
+            self.assertTrue(rep_partial.succeeded)
+            self.assertEqual(rep_partial.outcomes["b4_slow"].status, "timed_out")
+            self.assertEqual(rep_partial.degraded_optional, ("b4_slow",))
+            self.assertTrue(timeout_cleaned)
+
+            # P0-2 + P1-3 回归：max_concurrency=1 时首路必选任务同步工厂报错，排队第二任务绝不可启动执行
+            queued_side_effect: list[int] = []
+
+            def sync_instant_fail() -> Any:
+                raise ValueError("fatal_first_sync")
+
+            async def queued_second() -> str:
+                queued_side_effect.append(1)
+                return "ran"
+
+            rep_queue = await run_bounded_fanout(
+                [
+                    FanoutBranch("first", sync_instant_fail, required=True),
+                    FanoutBranch("second", queued_second, required=False),
+                ],
+                max_concurrency=1,
+                branch_timeout=1.0,
+                total_timeout=1.0,
+                policy="fail_fast",
+            )
+            self.assertFalse(rep_queue.succeeded)
+            self.assertEqual(queued_side_effect, [])
+            self.assertEqual(rep_queue.outcomes["first"].status, "failed")
+            self.assertEqual(rep_queue.outcomes["second"].status, "cancelled")
+
+            # P2-1 + P1-3 回归：支持返回 asyncio.Future；下游主动抛出 asyncio.TimeoutError 归类 timed_out 并触发清理
+            down_cleaned = False
+
+            async def downstream_to() -> str:
+                raise asyncio.TimeoutError("http_client_timeout")
+
+            def mark_down_clean() -> None:
+                nonlocal down_cleaned
+                down_cleaned = True
+
+            def future_worker() -> asyncio.Future[str]:
+                fut: asyncio.Future[str] = asyncio.get_running_loop().create_future()
+                fut.set_result("from_future")
+                return fut
+
+            rep_fut = await run_bounded_fanout(
+                [
+                    FanoutBranch("fut_ok", future_worker, required=True),
+                    FanoutBranch("down_to", downstream_to, required=False, on_cancel=mark_down_clean),
+                ],
+                max_concurrency=2,
+                branch_timeout=1.0,
+                total_timeout=1.0,
+                policy="partial_ok",
+            )
+            self.assertTrue(rep_fut.succeeded)
+            self.assertEqual(rep_fut.outcomes["fut_ok"].value, "from_future")
+            self.assertEqual(rep_fut.outcomes["down_to"].status, "timed_out")
+            self.assertIn("downstream_timeout", rep_fut.outcomes["down_to"].error or "")
+            self.assertTrue(down_cleaned)
+
+            # P1-3（事件循环阻塞超单路截止时间）回归：同步阻塞越过 20ms 单路截止线，仍必须判 timed_out 而非 ok
+            import time as _time
+
+            async def sync_blocking_worker() -> str:
+                _time.sleep(0.06)
+                return "late_after_block"
+
+            rep_block = await run_bounded_fanout(
+                [FanoutBranch("blk", sync_blocking_worker, required=True)],
+                max_concurrency=1,
+                branch_timeout=0.02,
+                total_timeout=0.50,
+                policy="partial_ok",
+            )
+            self.assertFalse(rep_block.succeeded)
+            self.assertEqual(rep_block.outcomes["blk"].status, "timed_out")
+
+            # P0-1 回归 A：单槽首路同步阻塞超过全局截止时间后，第二条排队分支绝不可被启动执行副作用
+            late_writes: list[str] = []
+
+            async def blocking_first() -> str:
+                _time.sleep(0.06)
+                return "blk"
+
+            async def blocked_second() -> str:
+                late_writes.append("ran")
+                return "bad"
+
+            rep_p01_a = await run_bounded_fanout(
+                [
+                    FanoutBranch("a", blocking_first, required=True),
+                    FanoutBranch("b", blocked_second, required=True),
+                ],
+                max_concurrency=1,
+                branch_timeout=1.0,
+                total_timeout=0.02,
+                policy="partial_ok",
+            )
+            self.assertFalse(rep_p01_a.succeeded)
+            self.assertEqual(late_writes, [])
+
+            # P0-1 回归 B：双槽 fail_fast 首路必选立即抛错时，同批尚未开始执行的第二路绝不可启动副作用
+            dual_writes: list[str] = []
+
+            async def instant_boom() -> str:
+                raise ValueError("boom_instant")
+
+            async def sibling_sync_write() -> str:
+                dual_writes.append("ran")
+                return "bad"
+
+            rep_p01_b = await run_bounded_fanout(
+                [
+                    FanoutBranch("a", instant_boom, required=True),
+                    FanoutBranch("b", sibling_sync_write, required=False),
+                ],
+                max_concurrency=2,
+                branch_timeout=1.0,
+                total_timeout=1.0,
+                policy="fail_fast",
+            )
+            self.assertFalse(rep_p01_b.succeeded)
+            self.assertEqual(dual_writes, [])
+
+            # P1-1 回归（跨 Python 3.10+ 必选分支 current_task().cancel()+return，不跳测，同批兄弟绝不可启动副作用）
+            sc_writes: list[str] = []
+
+            async def self_cancel_return() -> str:
+                t = asyncio.current_task()
+                assert t is not None
+                t.cancel()
+                return "cancelled_ret"
+
+            async def sc_sibling() -> str:
+                sc_writes.append("ran")
+                return "bad"
+
+            rep_sc_ret = await run_bounded_fanout(
+                [
+                    FanoutBranch("a", self_cancel_return, required=True),
+                    FanoutBranch("b", sc_sibling, required=False),
+                ],
+                max_concurrency=2,
+                branch_timeout=1.0,
+                total_timeout=1.0,
+                policy="fail_fast",
+            )
+            self.assertFalse(rep_sc_ret.succeeded)
+            self.assertEqual(rep_sc_ret.outcomes["a"].status, "cancelled")
+            self.assertEqual(sc_writes, [])
+
+            # P1-2 回归（高分辨率截止线防 Windows 15.625ms 粗粒度时钟提前超时）：15ms 超时绝不可在 5ms 内误判
+            t_start_hi = _time.perf_counter()
+            rep_no_early = await run_bounded_fanout(
+                [FanoutBranch("sleep_long", lambda: asyncio.sleep(1.0), required=False)],
+                max_concurrency=1,
+                branch_timeout=0.015,
+                total_timeout=0.50,
+                policy="partial_ok",
+            )
+            elapsed_hi = _time.perf_counter() - t_start_hi
+            self.assertEqual(rep_no_early.outcomes["sleep_long"].status, "timed_out")
+            self.assertGreaterEqual(elapsed_hi, 0.012)
+
+            # P1-3 + P1-4 回归（Worker 取消后 finally 抛错 + 同分支 on_cancel 同步抛错）：双异常并存不互相覆盖
+            async def worker_finally_boom() -> str:
+                try:
+                    await asyncio.sleep(1.0)
+                finally:
+                    raise RuntimeError("release_conn_failed")
+                return "never"
+
+            async def clean_also_boom() -> None:
+                raise ValueError("cleanup_hook_failed")
+
+            rep_fin_err = await run_bounded_fanout(
+                [FanoutBranch("w_fin", worker_finally_boom, required=False, on_cancel=clean_also_boom)],
+                max_concurrency=1,
+                branch_timeout=0.02,
+                total_timeout=0.50,
+                policy="partial_ok",
+            )
+            self.assertEqual(rep_fin_err.outcomes["w_fin"].status, "timed_out")
+            self.assertIn("w_fin", rep_fin_err.cleanup_errors)
+            self.assertIn("worker_exit_error:RuntimeError", rep_fin_err.cleanup_errors["w_fin"])
+            self.assertIn("cleanup_error:ValueError", rep_fin_err.cleanup_errors["w_fin"])
+
+            # P0-1 回归（外层任务刚受理取消、尚未启动的 Worker 绝不可抢先执行副作用）
+            cancel_trace: list[str] = []
+
+            async def queued_write_after_outer_cancel() -> str:
+                cancel_trace.append("write")
+                return "bad"
+
+            outer_early = asyncio.create_task(
+                run_bounded_fanout([FanoutBranch("b", queued_write_after_outer_cancel)])
+            )
+            await asyncio.sleep(0)
+            outer_early.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await outer_early
+            await asyncio.sleep(0)
+            self.assertEqual(cancel_trace, [])
+
+            # P1-4 回归（不可格式化大整数异常 ValueError(10**5000)）：不导致报告逃逸，且清理钩子抛同类异常必写入 cleanup_errors
+            async def giant_int_err() -> str:
+                raise ValueError(10**5000)
+
+            async def giant_int_clean() -> None:
+                raise ValueError(10**5000)
+
+            rep_giant = await run_bounded_fanout(
+                [
+                    FanoutBranch("opt_err", giant_int_err, required=False),
+                    FanoutBranch("opt_to", lambda: asyncio.sleep(1.0), required=False, on_cancel=giant_int_clean),
+                ],
+                max_concurrency=2,
+                branch_timeout=0.02,
+                total_timeout=1.0,
+                policy="partial_ok",
+            )
+            self.assertTrue(rep_giant.succeeded)
+            self.assertEqual(rep_giant.outcomes["opt_err"].status, "failed")
+            self.assertIn("ValueError", rep_giant.outcomes["opt_err"].error or "")
+            self.assertIn("opt_to", rep_giant.cleanup_errors)
+            self.assertIn("ValueError", rep_giant.cleanup_errors["opt_to"])
+
+            # P1-1 + P2-6 回归：带对照组验证 fail_fast 真由快停联动取消在途兄弟（branch_timeout 远大于兄弟 60ms 耗时），且必选超时保留 timed_out
+            async def _run_ff_case(pol: Literal["fail_fast", "partial_ok"]) -> tuple[Any, list[str]]:
+                writes_log: list[str] = []
+                sib_started = asyncio.Event()
+
+                async def req_down_timeout() -> str:
+                    await sib_started.wait()
+                    await asyncio.sleep(0.015)
+                    raise asyncio.TimeoutError("upstream_rpc_timeout")
+
+                async def sib_writer() -> str:
+                    sib_started.set()
+                    await asyncio.sleep(0.06)
+                    writes_log.append("wrote")
+                    return "ok_sib"
+
+                rep = await run_bounded_fanout(
+                    [
+                        FanoutBranch("req_to", req_down_timeout, required=True),
+                        FanoutBranch("sib_w", sib_writer, required=False),
+                    ],
+                    max_concurrency=2,
+                    branch_timeout=1.0,
+                    total_timeout=2.0,
+                    cleanup_timeout=0.25,
+                    policy=pol,
+                )
+                return rep, writes_log
+
+            rep_ff, ff_writes = await _run_ff_case("fail_fast")
+            self.assertFalse(rep_ff.succeeded)
+            self.assertEqual(rep_ff.outcomes["req_to"].status, "timed_out")
+            self.assertEqual(rep_ff.outcomes["sib_w"].status, "cancelled")
+            self.assertEqual(ff_writes, [])
+
+            # 对照组：切换为 partial_ok 时兄弟分支正常完成写入，证明上方取消确由 fail_fast 联动触发而非自身超时
+            rep_po, po_writes = await _run_ff_case("partial_ok")
+            self.assertFalse(rep_po.succeeded)
+            self.assertEqual(rep_po.outcomes["req_to"].status, "timed_out")
+            self.assertEqual(rep_po.outcomes["sib_w"].status, "ok")
+            self.assertEqual(po_writes, ["wrote"])
+
+            # P1-1 回归（fail_fast 幂等单次取消不打断异步 finally 清理）：在宽限期内清理轨迹必须完整跑完 ["start", "end"]
+            cleanup_events: list[str] = []
+
+            async def slow_exit_required() -> str:
+                try:
+                    await asyncio.sleep(1.0)
+                finally:
+                    cleanup_events.append("start")
+                    await asyncio.sleep(0.02)
+                    cleanup_events.append("end")
+                return "never"
+
+            rep_slow_to = await run_bounded_fanout(
+                [FanoutBranch("req_slow", slow_exit_required, required=True)],
+                max_concurrency=1,
+                branch_timeout=0.02,
+                total_timeout=1.0,
+                cleanup_timeout=0.20,
+                policy="fail_fast",
+            )
+            self.assertFalse(rep_slow_to.succeeded)
+            self.assertEqual(rep_slow_to.outcomes["req_slow"].status, "timed_out")
+            self.assertEqual(cleanup_events, ["start", "end"])
+            self.assertEqual(rep_slow_to.cleanup_errors, {})
+
+            # P2-2 回归：每条清理钩子从启动时刻起独立受 cleanup_timeout 约束（90ms 清理在 20ms 上限下必报错）
+            async def slow_opt_clean() -> None:
+                await asyncio.sleep(0.09)
+
+            rep_p22 = await run_bounded_fanout(
+                [
+                    FanoutBranch("c1", lambda: asyncio.sleep(1.0), required=False, on_cancel=slow_opt_clean),
+                    FanoutBranch("c2", lambda: asyncio.sleep(0.06), required=True),
+                ],
+                max_concurrency=1,
+                branch_timeout=0.02,
+                total_timeout=0.50,
+                cleanup_timeout=0.02,
+                policy="partial_ok",
+            )
+            self.assertIn("c1", rep_p22.cleanup_errors)
+            self.assertIn("cleanup_timeout", rep_p22.cleanup_errors["c1"])
+
+            # P0-1 回归（外部 list 篡改防护）：执行期间清空或追加 branches 列表绝不导致假成功或 KeyError
+            mut_branches: list[FanoutBranch] = []
+
+            async def clear_and_fail() -> str:
+                mut_branches.clear()
+                raise RuntimeError("required_boom")
+
+            mut_branches.append(FanoutBranch("req_mut", clear_and_fail, required=True))
+            rep_mut_clear = await run_bounded_fanout(mut_branches, policy="fail_fast")
+            self.assertFalse(rep_mut_clear.succeeded)
+            self.assertEqual(rep_mut_clear.missing_required, ("req_mut",))
+
+            append_branches: list[FanoutBranch] = []
+
+            async def append_and_ok() -> str:
+                append_branches.append(FanoutBranch("ghost", lambda: asyncio.sleep(0), required=True))
+                return "ok"
+
+            append_branches.append(FanoutBranch("orig", append_and_ok, required=True))
+            rep_mut_append = await run_bounded_fanout(append_branches, policy="partial_ok")
+            self.assertTrue(rep_mut_append.succeeded)
+            self.assertNotIn("ghost", rep_mut_append.outcomes)
+
+            # P1-2 回归（清理钩子自行取消与同步阻塞超限均须写入 cleanup_errors）
+            async def self_cancel_clean() -> None:
+                raise asyncio.CancelledError()
+
+            async def sync_block_clean() -> None:
+                _time.sleep(0.05)
+
+            async def raise_down_to() -> str:
+                raise asyncio.TimeoutError("to")
+
+            rep_clean_edge = await run_bounded_fanout(
+                [
+                    FanoutBranch("sc", raise_down_to, required=False, on_cancel=self_cancel_clean),
+                    FanoutBranch("sb", raise_down_to, required=False, on_cancel=sync_block_clean),
+                ],
+                max_concurrency=2,
+                branch_timeout=1.0,
+                total_timeout=1.0,
+                cleanup_timeout=0.01,
+                policy="partial_ok",
+            )
+            self.assertEqual(rep_clean_edge.cleanup_errors.get("sc"), "cleanup_cancelled")
+            self.assertIn("cleanup_timeout", rep_clean_edge.cleanup_errors.get("sb", ""))
+
+            # P1-3 回归（可选分支同步阻塞越过全局截止线后抛错，绝不可吞掉 total_timed_out 误报成功）
+            async def block_then_raise() -> str:
+                _time.sleep(0.06)
+                raise ValueError("late_business_error")
+
+            rep_late_err = await run_bounded_fanout(
+                [FanoutBranch("opt_late", block_then_raise, required=False)],
+                max_concurrency=1,
+                branch_timeout=1.0,
+                total_timeout=0.01,
+                policy="partial_ok",
+            )
+            self.assertFalse(rep_late_err.succeeded)
+            self.assertTrue(rep_late_err.total_timed_out)
+            self.assertEqual(rep_late_err.outcomes["opt_late"].status, "timed_out")
+            self.assertIn("after_ValueError", rep_late_err.outcomes["opt_late"].error or "")
+
+            # P0-3 + P2-2 回归：失控 Worker 吞取消占槽时，峰值并发 <= 1、succeeded=False，且调度器不等完整 total_timeout
+            stuck_gate = asyncio.Event()
+            live_workers = 0
+            peak_live = 0
+
+            async def runaway_worker() -> str:
+                nonlocal live_workers, peak_live
+                live_workers += 1
+                peak_live = max(peak_live, live_workers)
+                try:
+                    try:
+                        await asyncio.sleep(10.0)
+                    except asyncio.CancelledError:
+                        await stuck_gate.wait()
+                    return "never"
+                finally:
+                    live_workers -= 1
+
+            async def queued_after_runaway() -> str:
+                nonlocal live_workers, peak_live
+                live_workers += 1
+                peak_live = max(peak_live, live_workers)
+                try:
+                    return "should_not_overlap"
+                finally:
+                    live_workers -= 1
+
+            try:
+                t0 = asyncio.get_running_loop().time()
+                rep_leak = await run_bounded_fanout(
+                    [
+                        FanoutBranch("runaway_opt", runaway_worker, required=False),
+                        FanoutBranch("queued_req", queued_after_runaway, required=True),
+                    ],
+                    max_concurrency=1,
+                    branch_timeout=0.02,
+                    total_timeout=0.50,
+                    cleanup_timeout=0.02,
+                    policy="partial_ok",
+                )
+                elapsed_leak = asyncio.get_running_loop().time() - t0
+                self.assertEqual(peak_live, 1)
+                self.assertFalse(rep_leak.succeeded)
+                self.assertIn("runaway_opt", rep_leak.cleanup_errors)
+                self.assertLess(elapsed_leak, 0.30)
+            finally:
+                stuck_gate.set()
+                await asyncio.sleep(0)
+
+            # P1-2 回归（外层二次取消不打断独立收尾任务对清理钩子的超时取消）
+            clean_cancelled_after_double = asyncio.Event()
+            clean_started_ev = asyncio.Event()
+            w_started_ev = asyncio.Event()
+
+            async def w_slow_cancel() -> str:
+                w_started_ev.set()
+                try:
+                    await asyncio.sleep(10.0)
+                except asyncio.CancelledError:
+                    await asyncio.sleep(0.03)
+                    raise
+                return "x"
+
+            async def c_waits_for_timeout() -> None:
+                clean_started_ev.set()
+                try:
+                    await asyncio.sleep(10.0)
+                except asyncio.CancelledError:
+                    clean_cancelled_after_double.set()
+                    raise
+
+            outer2 = asyncio.create_task(
+                run_bounded_fanout(
+                    [FanoutBranch("dbl", w_slow_cancel, required=True, on_cancel=c_waits_for_timeout)],
+                    max_concurrency=1,
+                    branch_timeout=10.0,
+                    total_timeout=10.0,
+                    cleanup_timeout=0.05,
+                )
+            )
+            await w_started_ev.wait()
+            outer2.cancel()
+            await clean_started_ev.wait()
+            outer2.cancel()  # 第二次取消外层任务
+            with self.assertRaises(asyncio.CancelledError):
+                await outer2
+            await asyncio.wait_for(clean_cancelled_after_double.wait(), timeout=0.30)
+
+            # P0-2 回归（清理吞取消）：清理钩子捕获取消后继续挂起，run_bounded_fanout 仍须在有限时间内返回并记入 cleanup_errors
+            clean_gate = asyncio.Event()
+
+            async def stuck_cleanup() -> None:
+                try:
+                    await asyncio.sleep(10.0)
+                except asyncio.CancelledError:
+                    await clean_gate.wait()
+
+            try:
+                rep_stuck_clean = await asyncio.wait_for(
+                    run_bounded_fanout(
+                        [FanoutBranch("b_stuck_c", lambda: asyncio.sleep(10.0), required=True, on_cancel=stuck_cleanup)],
+                        max_concurrency=1,
+                        branch_timeout=0.02,
+                        total_timeout=0.20,
+                        cleanup_timeout=0.02,
+                    ),
+                    timeout=0.35,
+                )
+                self.assertIn("b_stuck_c", rep_stuck_clean.cleanup_errors)
+                self.assertIn("cleanup_unresponsive", rep_stuck_clean.cleanup_errors["b_stuck_c"])
+            finally:
+                clean_gate.set()
+                await asyncio.sleep(0)
+
+            # P1-3 回归：分支吞掉 CancelledError 并返回迟到值，仍必须固定判定 timed_out 而非 ok
+            swallow_cleaned = False
+
+            async def swallow_cancel_worker() -> str:
+                try:
+                    await asyncio.sleep(1.0)
+                except asyncio.CancelledError:
+                    return "late_swallowed"
+                return "normal"
+
+            def mark_swallow_clean() -> None:
+                nonlocal swallow_cleaned
+                swallow_cleaned = True
+
+            rep_swallow = await run_bounded_fanout(
+                [FanoutBranch("swallow", swallow_cancel_worker, required=True, on_cancel=mark_swallow_clean)],
+                max_concurrency=1,
+                branch_timeout=0.02,
+                total_timeout=1.0,
+                policy="partial_ok",
+            )
+            self.assertFalse(rep_swallow.succeeded)
+            self.assertEqual(rep_swallow.outcomes["swallow"].status, "timed_out")
+            self.assertTrue(swallow_cleaned)
+
+            # P1-2 回归 A：单路先超时进入独立清理后，后续全局超时不得打断已开始的清理
+            clean_trace: list[str] = []
+
+            async def clean_finish() -> None:
+                clean_trace.append("start")
+                await asyncio.sleep(0.08)
+                clean_trace.append("finish")
+
+            rep_clean_preserve = await run_bounded_fanout(
+                [
+                    FanoutBranch("b_fast_to", lambda: asyncio.sleep(1.0), required=False, on_cancel=clean_finish),
+                    FanoutBranch("b_slow_total", lambda: asyncio.sleep(1.0), required=True),
+                ],
+                max_concurrency=1,
+                branch_timeout=0.03,
+                total_timeout=0.05,
+                cleanup_timeout=0.40,
+                policy="partial_ok",
+            )
+            self.assertTrue(rep_clean_preserve.total_timed_out)
+            self.assertEqual(clean_trace, ["start", "finish"])
+
+            # P1-2 回归 B：清理钩子永久挂起时受 cleanup_timeout 有限约束并显式写入 cleanup_errors
+            async def hang_cleanup() -> None:
+                await asyncio.sleep(10.0)
+
+            rep_clean_to = await run_bounded_fanout(
+                [FanoutBranch("b_hang_clean", lambda: asyncio.sleep(1.0), required=True, on_cancel=hang_cleanup)],
+                max_concurrency=1,
+                branch_timeout=0.02,
+                total_timeout=0.5,
+                cleanup_timeout=0.04,
+            )
+            self.assertIn("b_hang_clean", rep_clean_to.cleanup_errors)
+            self.assertIn("cleanup_timeout", rep_clean_to.cleanup_errors["b_hang_clean"])
+
+            # 外部取消整个 fanout 时也必须传播取消并触发在途分支清理
+            ext_cleaned = False
+            started = asyncio.Event()
+
+            async def wait_forever() -> str:
+                started.set()
+                await asyncio.sleep(10.0)
+                return "x"
+
+            def mark_ext_clean() -> None:
+                nonlocal ext_cleaned
+                ext_cleaned = True
+
+            outer = asyncio.create_task(
+                run_bounded_fanout(
+                    [FanoutBranch("long", wait_forever, required=True, on_cancel=mark_ext_clean)],
+                    max_concurrency=1,
+                    branch_timeout=10.0,
+                    total_timeout=10.0,
+                )
+            )
+            await started.wait()
+            outer.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await outer
+            self.assertTrue(ext_cleaned)
+
+        asyncio.run(_verify_fanout())
+
+        # 反例 3（含 P1-4 / P1-5 回归）：阶段回滚、防引用污染、并发同 ID / 并发改写乐观锁冲突、非单调 parent 指针回溯
+        store = TransactionalStateStore({"records": [1]}, initial_id="ckpt-900")
+        held_ref: list[dict[str, Any]] = []
+        ok_stage = store.run_stage(
+            "step1",
+            lambda s: (s["records"].append(2), held_ref.append(s))[0],
+            checkpoint_id="ckpt-100",
+        )
+        self.assertTrue(ok_stage.committed)
+        # 外部篡改保留的 staging 引用与 walk_ancestors 返回值，均不得污染已提交检查点
+        held_ref[0]["records"].append(888)
+        anc = store.walk_ancestors()
+        anc[0].state["records"].append(777)
+        self.assertEqual(store.current_state()["records"], [1, 2])
+
+        bad_exc = store.run_stage("step_boom", lambda s: (s["records"].append(999), 1 / 0)[1])
+        self.assertFalse(bad_exc.committed)
+        self.assertTrue(bad_exc.rolled_back)
+        bad_type = store.run_stage("step_bad_type", lambda _s: [("not", "mapping")])  # type: ignore[arg-type,return-value]
+        self.assertFalse(bad_type.committed)
+        bad_str_false = store.run_stage(
+            "step_str_false",
+            lambda s: s["records"].append(333) or s,
+            validator=lambda _s: ("false", "reject"),  # type: ignore[arg-type,return-value]
+        )
+        self.assertFalse(bad_str_false.committed)
+        self.assertTrue(bad_str_false.rolled_back)
+        self.assertEqual(store.current_state()["records"], [1, 2])
+        self.assertEqual([c.checkpoint_id for c in store.walk_ancestors()], ["ckpt-100", "ckpt-900"])
+        with self.assertRaises(ValueError):
+            store.run_stage("dup", lambda s: s, checkpoint_id="ckpt-900")
+
+        # P1-6 + P1-1 回归：事务状态拒绝函数及带可变属性的标量/容器子类（如 Tag(str)），杜绝回滚仍被污染
+        def _fn_holder() -> None:
+            pass
+
+        class _MutableTag(str):
+            pass
+
+        tag = _MutableTag("商品")
+        tag.data = []  # type: ignore[attr-defined]
+        with self.assertRaises(TypeError):
+            TransactionalStateStore({"handler": _fn_holder})
+        with self.assertRaises(TypeError):
+            TransactionalStateStore({"tag": tag})
+        bad_obj_stage = store.run_stage("inject_fn", lambda s: s.__setitem__("fn", _fn_holder) or s)
+        self.assertFalse(bad_obj_stage.committed)
+        self.assertTrue(bad_obj_stage.rolled_back)
+        self.assertNotIn("fn", store.current_state())
+        bad_sub_stage = store.run_stage("inject_tag", lambda s: s.__setitem__("tag", tag) or s)
+        self.assertFalse(bad_sub_stage.committed)
+        self.assertTrue(bad_sub_stage.rolled_back)
+        self.assertNotIn("tag", store.current_state())
+
+        # P1-3 回归（共享子结构 DAG 指数展开炸弹防护）：超过节点上限秒级报错回滚，不拖垮进程
+        dag_state: Any = [1, 2]
+        for _ in range(25):
+            dag_state = [dag_state, dag_state]
+        with self.assertRaises(ValueError):
+            TransactionalStateStore({"dag": dag_state})
+        bad_dag_stage = store.run_stage("inject_dag", lambda s: s.__setitem__("dag", dag_state) or s)
+        self.assertFalse(bad_dag_stage.committed)
+        self.assertTrue(bad_dag_stage.rolled_back)
+        self.assertNotIn("dag", store.current_state())
+
+        # P1-4 回归（事务阶段抛出大整数不可格式化异常不导致 run_stage 二次崩溃）
+        bad_giant_stage = store.run_stage("giant_exc", lambda _s: (_ for _ in ()).throw(ValueError(10**5000)))
+        self.assertFalse(bad_giant_stage.committed)
+        self.assertTrue(bad_giant_stage.rolled_back)
+        self.assertIn("ValueError", bad_giant_stage.error or "")
+
+        # P1-4 回归（事务校验器返回不可格式化脏原因 10**5000）：安全返回回滚回执而非二次抛错
+        bad_val_reason = store.run_stage(
+            "dirty_val_reason",
+            lambda s: s,
+            validator=lambda _s: (False, 10**5000),  # type: ignore[arg-type,return-value]
+        )
+        self.assertFalse(bad_val_reason.committed)
+        self.assertTrue(bad_val_reason.rolled_back)
+        self.assertEqual(bad_val_reason.error, "validation_failed:invalid_reason_type")
+
+        # 双线程 Barrier 并发提交同 checkpoint_id：恰好 1 个成功、1 个冲突回滚，绝不形成自环
+        race_store = TransactionalStateStore({"v": 0}, initial_id="root")
+        b_same = threading.Barrier(2, timeout=3.0)
+
+        def concurrent_same(tag: int) -> Any:
+            def _mut(s: dict[str, Any]) -> None:
+                b_same.wait()
+                s["v"] = tag
+
+            return race_store.run_stage(f"s{tag}", _mut, checkpoint_id="same")
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            fa = pool.submit(concurrent_same, 1)
+            fb = pool.submit(concurrent_same, 2)
+            res_a, res_b = fa.result(), fb.result()
+        self.assertEqual(sum(1 for r in (res_a, res_b) if r.committed), 1)
+        self.assertEqual(sum(1 for r in (res_a, res_b) if r.rolled_back), 1)
+        same_chain = race_store.walk_ancestors("same")
+        self.assertEqual([c.checkpoint_id for c in same_chain], ["same", "root"])
+        self.assertEqual(same_chain[0].parent_checkpoint_id, "root")
+
+        # 双线程并发以不同 ID 基于同一旧 head 提交：恰好 1 个成功、1 个触发 head_conflict 回滚防丢失更新
+        b_diff = threading.Barrier(2, timeout=3.0)
+
+        def concurrent_diff(cid: str) -> Any:
+            def _mut(s: dict[str, Any]) -> None:
+                b_diff.wait()
+                s["winner"] = cid
+
+            return race_store.run_stage(cid, _mut, checkpoint_id=cid)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            fd1 = pool.submit(concurrent_diff, "c-alpha")
+            fd2 = pool.submit(concurrent_diff, "c-beta")
+            d1, d2 = fd1.result(), fd2.result()
+        self.assertEqual(sum(1 for r in (d1, d2) if r.committed), 1)
+        loser = d1 if not d1.committed else d2
+        self.assertIn("head_conflict", loser.error or "")
+
+        # 模拟受损持久化环引用，walk_ancestors 应安全终止而非死循环
+        store._checkpoints["ckpt-900"] = StateCheckpoint("ckpt-900", "ckpt-100", "init", {"records": [1]})
+        self.assertEqual([c.checkpoint_id for c in store.walk_ancestors("ckpt-100")], ["ckpt-100", "ckpt-900"])
+
+        # 反例 4：评估优化拒 NaN/bool 分数，并在后续改写退化或停滞时保最佳早停
+        with self.assertRaises(TypeError):
+            run_evaluator_optimizer("任务", generator=lambda _p, _f, _r: "draft", evaluator=lambda _d: (True, "ok"))  # type: ignore[arg-type]
+        opt = run_evaluator_optimizer(
+            "起草发布说明",
+            generator=lambda _p, _f, r: f"draft-r{r}",
+            evaluator=lambda d: {"draft-r1": (0.78, "补回滚"), "draft-r2": (0.70, "写偏了")}[d],
+            max_rounds=4,
+            pass_score=0.90,
+            min_improvement=0.03,
+        )
+        self.assertEqual(opt.best_draft, "draft-r1")
+        self.assertEqual(opt.best_round, 1)
+        self.assertEqual(opt.rounds_run, 2)
+        self.assertEqual(opt.stop_reason, "stagnated")
+
+        # P2-3 回归（浮点容差）：0.3 - 0.1 == 0.19999999999999998 刚好达到 0.2 阈值不得误早停，低于阈值才早停
+        opt_exact = run_evaluator_optimizer(
+            "浮点阈值边界",
+            generator=lambda _p, _f, r: f"r{r}",
+            evaluator=lambda d: {"r1": (0.1, "m1"), "r2": (0.3, "m2"), "r3": (0.9, "ok")}[d],
+            max_rounds=3,
+            pass_score=0.85,
+            min_improvement=0.2,
+        )
+        self.assertEqual(opt_exact.stop_reason, "passed")
+        self.assertEqual(opt_exact.rounds_run, 3)
+        self.assertEqual(opt_exact.best_score, 0.9)
+
+        opt_below = run_evaluator_optimizer(
+            "确实低于增益阈值",
+            generator=lambda _p, _f, r: f"r{r}",
+            evaluator=lambda d: {"r1": (0.1, "m1"), "r2": (0.29, "m2"), "r3": (0.9, "ok")}[d],
+            max_rounds=3,
+            pass_score=0.85,
+            min_improvement=0.2,
+        )
+        self.assertEqual(opt_below.stop_reason, "stagnated")
+        self.assertEqual(opt_below.rounds_run, 2)
 
 
 if __name__ == "__main__":

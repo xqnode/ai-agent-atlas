@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">Agent 运行全生命周期状态机与三态停机硬闸门</title>
+  <desc id="desc">采用蓝白系统逻辑架构图拆解 Agent 运行闭环：上半区展示定口径组上下文、模型决策下步、鉴权与受控工具、代码验真与原始指纹检环、父子共享硬预算裁决五步闭环及检查点链表回写；下半区展示 Done、Blocked、Limit Stopped 三态终态出口以及全出口统一必过输出护栏与终态检查点持久化约束。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 32px; font-weight: 700; }
+    .sub { font-size: 17px; fill: #445971; }
+    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
+    .zone-title { font-size: 19px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 14.5px; font-weight: 600; fill: #075CBD; }
+    .zone-note-warn { font-size: 14.5px; font-weight: 600; fill: #A83232; }
+    .card-head { font-size: 16.5px; font-weight: 700; fill: #15243A; }
+    .card-head-blue { font-size: 16.5px; font-weight: 700; fill: #075CBD; }
+    .card-head-warn { font-size: 16.5px; font-weight: 700; fill: #8C2626; }
+    .card-sub { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E4E8C; }
+    .card-body { font-size: 14px; fill: #445971; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
+    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #8C2626; }
+    .strip-head { font-size: 14.5px; font-weight: 700; fill: #1E4E8C; }
+    .strip-warn { font-size: 14px; font-weight: 700; fill: #8C2626; }
+    .strip-body { font-size: 13.5px; fill: #334E68; }
+    .caption { font-size: 15px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">Agent 运行全生命周期状态机与三态停机硬闸门</text>
+  <text x="40" y="86" class="sub">从定口径到受控执行与代码验真，每轮先过四维共享预算与无进展检环，终态出口统一必过输出护栏</text>
+  <rect x="976" y="34" width="424" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="1188" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/agent_loop_circuit_breaker.py</text>
+
+  <!-- ==================== 上半区：受控运行 5 步闭环 ==================== -->
+  <rect x="40" y="114" width="1360" height="332" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="68" y="150" class="zone-title">运行时状态机（Init → Running）：5 步受控闭环与检查点落盘</text>
+  <text x="1372" y="149" class="zone-note-blue" text-anchor="end">步数 / 耗时 / 费用 / 工具数上限全由业务代码写死</text>
+
+  <!-- S1 -->
+  <g>
+    <rect x="68" y="172" width="232" height="186" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+    <path d="M80 173 H288 Q299 173 299 184 V212 H69 V184 Q69 173 80 173Z" fill="#E9F3FF"/>
+    <text x="84" y="199" class="card-head">1. 定口径与组上下文</text>
+    <text x="84" y="236" class="card-sub">Init / Context</text>
+    <text x="84" y="264" class="card-body">核对歧义口径与租户权限，</text>
+    <text x="84" y="288" class="card-body">组装状态快照、记忆与工具</text>
+    <rect x="84" y="308" width="200" height="34" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
+    <text x="96" y="330" class="mono">缺关键口径 → 直接问人</text>
+  </g>
+
+  <!-- S2 -->
+  <g>
+    <rect x="336" y="172" width="232" height="186" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M348 173 H556 Q567 173 567 184 V212 H337 V184 Q337 173 348 173Z" fill="#D8E7FA"/>
+    <text x="352" y="199" class="card-head">2. 预扣预算并决策</text>
+    <text x="352" y="236" class="card-sub">Reserve + LLM Step</text>
+    <text x="352" y="264" class="card-body">调用模型前先原子预扣步数，</text>
+    <text x="352" y="288" class="card-body">仅输出三类合法动作决策</text>
+    <rect x="352" y="308" width="200" height="34" rx="6" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.1"/>
+    <text x="364" y="330" class="mono">final / ask / tool_calls</text>
+  </g>
+
+  <!-- S3 -->
+  <g>
+    <rect x="604" y="172" width="232" height="186" rx="12" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.6"/>
+    <path d="M616 173 H824 Q835 173 835 184 V212 H605 V184 Q605 173 616 173Z" fill="#E9F3FF"/>
+    <text x="620" y="199" class="card-head">3. 鉴权与受控工具</text>
+    <text x="620" y="236" class="card-sub">Tools / MCP / Skills</text>
+    <text x="620" y="264" class="card-body">核验权限与剩余工具配额，</text>
+    <text x="620" y="288" class="card-body">高危写操作暂停落盘待审批</text>
+    <rect x="620" y="308" width="200" height="34" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
+    <text x="632" y="330" class="mono">审批放行同样计入上限</text>
+  </g>
+
+  <!-- S4 -->
+  <g>
+    <rect x="872" y="172" width="232" height="186" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.8"/>
+    <path d="M884 173 H1092 Q1103 173 1103 184 V212 H873 V184 Q873 173 884 173Z" fill="#D8E7FA"/>
+    <text x="888" y="199" class="card-head">4. 代码验真与检环</text>
+    <text x="888" y="236" class="card-sub">Verify + Loop Guard</text>
+    <text x="888" y="264" class="card-body">用 Schema/单测验结果，</text>
+    <text x="888" y="288" class="card-body">对原始返回算指纹判无进展</text>
+    <rect x="888" y="308" width="200" height="34" rx="6" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.1"/>
+    <text x="900" y="330" class="mono">2 次告警纠偏 · 3 次熔断</text>
+  </g>
+
+  <!-- S5 -->
+  <g>
+    <rect x="1140" y="172" width="232" height="186" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
+    <path d="M1152 173 H1360 Q1371 173 1371 184 V212 H1141 V184 Q1141 173 1152 173Z" fill="#D8E7FA"/>
+    <text x="1156" y="199" class="card-head-blue">5. 四维硬预算裁决</text>
+    <text x="1156" y="236" class="card-sub">SharedUsageTracker</text>
+    <text x="1156" y="264" class="card-body">计入真实费用并上卷父预算，</text>
+    <text x="1156" y="288" class="card-body">检查耗时、取消信号与终态</text>
+    <rect x="1156" y="308" width="200" height="34" rx="6" fill="#FFFFFF" stroke="#93B8E8" stroke-width="1.1"/>
+    <text x="1168" y="330" class="mono">任一触顶 → 立刻停机</text>
+  </g>
+
+  <!-- Step Arrows -->
+  <g data-td-arrow="300 265 334 265" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 334 265)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 334 265)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="568 265 602 265" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 602 265)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 602 265)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="836 265 870 265" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 870 265)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 870 265)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="1104 265 1138 265" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 1138 265)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 1138 265)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Loopback Strip -->
+  <rect x="68" y="376" width="1304" height="52" rx="10" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.4"/>
+  <text x="86" y="407" class="strip-head">循环续跑条件：</text>
+  <text x="206" y="407" class="strip-body">未达标、未收到取消信号且四维预算均有余量 → 写回带 parent_checkpoint_id 的检查点，把工具结果与检环纠偏提示交回步骤 2 进入下轮</text>
+
+  <!-- ==================== 下半区：三态终态出口与出口护栏 ==================== -->
+  <rect x="40" y="466" width="1360" height="298" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="68" y="502" class="zone-title">三态停机终态出口（满足任一停机条件立刻收敛，不凭模型自我感觉收尾）</text>
+  <text x="1372" y="501" class="zone-note-warn" text-anchor="end">熔断降级出口绝不可绕过输出护栏</text>
+
+  <!-- Terminal 1: Done -->
+  <g>
+    <rect x="68" y="522" width="414" height="156" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M80 523 H470 Q481 523 481 534 V562 H69 V534 Q69 523 80 523Z" fill="#D8E7FA"/>
+    <text x="86" y="549" class="card-head-blue">Done · 代码验真通过后交付</text>
+    <text x="86" y="588" class="card-body">模型给出 final 结果后，经 Schema、单测或业务</text>
+    <text x="86" y="614" class="card-body">规则验真并过输出护栏，交付结果与完整证据链</text>
+    <rect x="86" y="630" width="378" height="32" rx="6" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.1"/>
+    <text x="100" y="651" class="mono">终态落盘：completed + 最终检查点</text>
+  </g>
+
+  <!-- Terminal 2: Blocked -->
+  <g>
+    <rect x="512" y="522" width="416" height="156" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
+    <path d="M524 523 H916 Q927 523 927 534 V562 H513 V534 Q513 523 524 523Z" fill="#EDF2F7"/>
+    <text x="530" y="549" class="card-head">Blocked · 缺依据问人 / 护栏拦截</text>
+    <text x="530" y="588" class="card-body">遇到口径歧义、权限不足、高危待审或输出护栏</text>
+    <text x="530" y="614" class="card-body">拦截敏感信息时，立刻暂停等待人工拍板或脱敏</text>
+    <rect x="530" y="630" width="380" height="32" rx="6" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1"/>
+    <text x="544" y="651" class="mono">终态落盘：needs_user_input / guardrail_blocked</text>
+  </g>
+
+  <!-- Terminal 3: Limit Stopped -->
+  <g>
+    <rect x="958" y="522" width="414" height="156" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.8"/>
+    <path d="M970 523 H1360 Q1371 523 1371 534 V562 H959 V534 Q959 523 970 523Z" fill="#FBF2F2"/>
+    <text x="976" y="549" class="card-head-warn">Limit Stopped · 四维硬上限与检环强停</text>
+    <text x="976" y="588" class="card-body">触发步数、工具数、耗时、费用上限、外部取消</text>
+    <text x="976" y="614" class="card-body">或连续无进展熔断时立即截停，禁止再调工具</text>
+    <rect x="976" y="630" width="378" height="32" rx="6" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.1"/>
+    <text x="990" y="651" class="mono-warn">终态落盘：max_steps / wall_timeout / no_progress</text>
+  </g>
+
+  <!-- Shared Finalization Gate Strip -->
+  <rect x="68" y="694" width="1304" height="52" rx="10" fill="#FFFFFF" stroke="#E5BEBE" stroke-width="1.4"/>
+  <text x="86" y="725" class="strip-warn">统一出口铁律：</text>
+  <text x="206" y="725" class="strip-body">三态结果（含 Limit Stopped 降级总结）一律先过 output_guardrail 再落终态检查点，防泄露或丢现场（openai-agents #4412 · langgraph #9409）</text>
+
+  <!-- Footer -->
+  <text x="40" y="798" class="caption">对照口诀：先定口径再动工具、验真不信模型自述、上限全部写进业务代码、降级出口同样必过护栏与落盘。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 4-1 · AI Agent 应用开发体系大全</text>
+</svg>

@@ -43,3 +43,5 @@ jobs:
           python snippets/rag_citation_verifier.py
           python snippets/memory_consolidation_cas.py
           python snippets/memory_poisoning_acl_guard.py
+          python snippets/agent_loop_circuit_breaker.py
+          python snippets/orchestration_router_fanout_guard.py

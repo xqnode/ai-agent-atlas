@@ -294,4 +294,4 @@ def admit_memory(content: str, *, zone: str, server_trust_tier: str, metadata: M
 
 > 本章整理自 [AI Agent 应用开发体系大全](https://github.com/xqnode/ai-agent-atlas)（作者：**程序员青戈** · 延伸知识与记忆隔离实战见 [AnchorKB 实战专题](https://ai.codenice.cn/courses/anchorkb?utm_source=github&utm_medium=chapter03&utm_campaign=ai-agent-atlas)）。
 
-继续阅读：[第一卷 · 输入与知识层导览](README.md) · [上一章：企业级 RAG 架构与防错治理](02-enterprise-rag-and-grounding.md) · [手机端 8 张架构图鉴画廊](../../diagrams/memory-4-layers/README.md)
+继续阅读：[第一卷 · 输入与知识层导览](README.md) · [上一章：企业级 RAG 架构与防错治理](02-enterprise-rag-and-grounding.md) · [下一章：Agent 运行全流程与 8 种核心编排模式](../02-orchestration-and-model/04-agent-lifecycle-and-orchestration-patterns.md) · [手机端 8 张架构图鉴画廊](../../diagrams/memory-4-layers/README.md)

@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">8 种核心编排模式分层图谱与「外硬内柔」选型阶梯</title>
+  <desc id="desc">采用蓝白系统逻辑架构图拆解 8 种 Agent 核心编排模式：第 1 层为确定性编排（串行工作流、条件路由、并行分治），第 2 层为自主控制流（ReAct、计划与执行、评估反思环），第 3 与第 4 层并列展示主控分发协作与人工确认护栏；底部给出从 L1 单次调用到 L3 外硬内柔有界状态图再到 L4 自由循环的四档升级阶梯。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 32px; font-weight: 700; }
+    .sub { font-size: 17px; fill: #445971; }
+    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
+    .zone-title { font-size: 17.5px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
+    .zone-note-slate { font-size: 14px; font-weight: 600; fill: #445971; }
+    .card-head { font-size: 16px; font-weight: 700; fill: #15243A; }
+    .card-head-blue { font-size: 16px; font-weight: 700; fill: #075CBD; }
+    .card-head-warn { font-size: 16px; font-weight: 700; fill: #8C2626; }
+    .card-body { font-size: 13.5px; fill: #445971; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
+    .ladder-head { font-size: 14.5px; font-weight: 700; fill: #15243A; }
+    .ladder-head-blue { font-size: 14.5px; font-weight: 700; fill: #075CBD; }
+    .ladder-body { font-size: 13px; fill: #445971; }
+    .caption { font-size: 15px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">8 种核心编排模式分层图谱与「外硬内柔」选型阶梯</text>
+  <text x="40" y="86" class="sub">确定性骨架控主流程与合规边界，自主控制流与技能包放进受控单节点，按复杂度由低到高逐档升级</text>
+  <rect x="1008" y="34" width="392" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="1204" y="57" class="ref-pill" text-anchor="middle">生产首选：外硬内柔（有界状态图 + 受控 Skill）</text>
+
+  <!-- ==================== 第 1 层：确定性编排 ==================== -->
+  <rect x="40" y="110" width="1360" height="196" rx="14" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="64" y="140" class="zone-title">第 1 层 · 确定性编排（外硬骨架：步骤与分支提前写死，延迟与成本最可控）</text>
+  <text x="1376" y="139" class="zone-note-blue" text-anchor="end">优先用这一层固定主链路</text>
+
+  <!-- P1 -->
+  <g>
+    <rect x="64" y="156" width="420" height="132" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
+    <path d="M74 157 H474 Q483 157 483 166 V190 H65 V166 Q65 157 74 157Z" fill="#D8E7FA"/>
+    <text x="80" y="180" class="card-head">01 串行工作流（Prompt Chaining）</text>
+    <text x="80" y="216" class="card-body">按固定顺序分步执行：抽取 → 校验 → 生成 → 复验</text>
+    <text x="80" y="240" class="card-body">护栏：每步出口插代码 Schema 校验，失败仅局部重跑</text>
+    <text x="80" y="270" class="mono">适用：固定流水线、单步提示词聚焦易调优</text>
+  </g>
+
+  <!-- P2 -->
+  <g>
+    <rect x="510" y="156" width="420" height="132" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
+    <path d="M520 157 H920 Q929 157 929 166 V190 H511 V166 Q511 157 520 157Z" fill="#D8E7FA"/>
+    <text x="526" y="180" class="card-head">02 条件路由（Routing）</text>
+    <text x="526" y="216" class="card-body">按意图、风险或难度分流到专属模型、提示词与工具集</text>
+    <text x="526" y="240" class="card-body">护栏：路由白名单 + 置信度门槛，异常退回 clarify 兜底</text>
+    <text x="526" y="270" class="mono">适用：客服分流、读写隔离、轻重模型分层</text>
+  </g>
+
+  <!-- P3 -->
+  <g>
+    <rect x="956" y="156" width="420" height="132" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
+    <path d="M966 157 H1366 Q1375 157 1375 166 V190 H957 V166 Q957 157 966 157Z" fill="#D8E7FA"/>
+    <text x="972" y="180" class="card-head">03 并行分治（Parallelization）</text>
+    <text x="972" y="216" class="card-body">无依赖子任务并发跑（多维审核 / 投票），汇总合并结果</text>
+    <text x="972" y="240" class="card-body">护栏：并发数上限 + 单路/全局超时 + 致命快停取消兄弟</text>
+    <text x="972" y="270" class="mono">适用：批量审稿、多源检索、多路共识投票</text>
+  </g>
+
+  <!-- ==================== 第 2 层：自主控制流 ==================== -->
+  <rect x="40" y="322" width="1360" height="196" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="64" y="352" class="zone-title">第 2 层 · 自主控制流（内柔探索：下一步由模型按现场动态决定，必加硬熔断）</text>
+  <text x="1376" y="351" class="zone-note-slate" text-anchor="end">仅在路径无法提前穷举时启用</text>
+
+  <!-- P4 -->
+  <g>
+    <rect x="64" y="368" width="420" height="132" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
+    <path d="M74 369 H474 Q483 369 483 378 V402 H65 V378 Q65 369 74 369Z" fill="#EDF2F7"/>
+    <text x="80" y="392" class="card-head">04 ReAct 推理行动（Reason + Act）</text>
+    <text x="80" y="428" class="card-body">交替「思考 → 调工具 → 观察结果」，按反馈推进下一步</text>
+    <text x="80" y="452" class="card-body">护栏：显式步数/费用上限 + 原始结果指纹无进展熔断</text>
+    <text x="80" y="482" class="mono">适用：故障排查、动态查数、探索式排障</text>
+  </g>
+
+  <!-- P5 -->
+  <g>
+    <rect x="510" y="368" width="420" height="132" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
+    <path d="M520 369 H920 Q929 369 929 378 V402 H511 V378 Q511 369 520 369Z" fill="#EDF2F7"/>
+    <text x="526" y="392" class="card-head">05 计划与执行（Plan-and-Execute）</text>
+    <text x="526" y="428" class="card-body">先出完整清单再分步执行，遇偏差仅重规划未完成部分</text>
+    <text x="526" y="452" class="card-body">护栏：重规划次数硬上限 + 保留已完成产物防重复写库</text>
+    <text x="526" y="482" class="mono">适用：多步骤研报、跨系统数据核对</text>
+  </g>
+
+  <!-- P6 -->
+  <g>
+    <rect x="956" y="368" width="420" height="132" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
+    <path d="M966 369 H1366 Q1375 369 1375 378 V402 H957 V378 Q957 369 966 369Z" fill="#EDF2F7"/>
+    <text x="972" y="392" class="card-head">06 评估反思环（Evaluator-Optimizer）</text>
+    <text x="972" y="428" class="card-body">生成器起草 + 独立规则/评测器打分，带具体报错改写</text>
+    <text x="972" y="452" class="card-body">护栏：限轮次、增益停滞早停、全程保留最高分草稿</text>
+    <text x="972" y="482" class="mono">适用：SQL/代码生成、高标准合规文稿</text>
+  </g>
+
+  <!-- ==================== 第 3 & 第 4 层：协作与兜底 ==================== -->
+  <!-- Left: Layer 3 -->
+  <g>
+    <rect x="40" y="534" width="664" height="118" rx="14" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.8"/>
+    <path d="M54 535 H690 Q703 535 703 548 V572 H41 V548 Q41 535 54 535Z" fill="#E9F3FF"/>
+    <text x="62" y="560" class="card-head">第 3 层 · 07 主控分发协作（Orchestrator-Workers）</text>
+    <text x="62" y="596" class="card-body">主控动态拆单，多 Worker 各自隔离上下文并行探索，主控统一复核汇总与写库收口</text>
+    <text x="62" y="622" class="mono">护栏：子任务消耗实时上卷父预算（pydantic-ai #19671） · 拆分红线详见第 05 章</text>
+  </g>
+
+  <!-- Right: Layer 4 -->
+  <g>
+    <rect x="736" y="534" width="664" height="118" rx="14" fill="#FFFFFF" stroke="#A83232" stroke-width="1.8"/>
+    <path d="M750 535 H1386 Q1399 535 1399 548 V572 H737 V548 Q737 535 750 535Z" fill="#FBF2F2"/>
+    <text x="758" y="560" class="card-head-warn">第 4 层 · 08 人工确认与硬护栏（HITL &amp; Guardrails）</text>
+    <text x="758" y="596" class="card-body">所有模式上线前的最后安全闸：代码层先拦越权与超预算，高危写操作暂停落盘待人工拍板</text>
+    <text x="758" y="622" class="mono">护栏：幂等键 + 快照版本复核防过期覆盖 · 完整实现详见模板 02 与第三卷</text>
+  </g>
+
+  <!-- ==================== 底部：4 档选型升级阶梯 ==================== -->
+  <rect x="40" y="668" width="1360" height="98" rx="14" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.6"/>
+
+  <!-- L1 -->
+  <rect x="64" y="684" width="290" height="66" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.4"/>
+  <text x="80" y="710" class="ladder-head">L1 · 单次调用</text>
+  <text x="80" y="734" class="ladder-body">一步能答完就不加任何编排层</text>
+
+  <!-- L2 -->
+  <rect x="394" y="684" width="290" height="66" rx="10" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.4"/>
+  <text x="410" y="710" class="ladder-head">L2 · 链式与路由</text>
+  <text x="410" y="734" class="ladder-body">步骤固定或意图边界清楚优先用</text>
+
+  <!-- L3 (Recommended) -->
+  <rect x="724" y="684" width="320" height="66" rx="10" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
+  <text x="740" y="710" class="ladder-head-blue">L3 · 有界状态图（生产首选）</text>
+  <text x="740" y="734" class="ladder-body">外硬工作流 + 局部受控 Skill/节点循环</text>
+
+  <!-- L4 -->
+  <rect x="1084" y="684" width="292" height="66" rx="10" fill="#FFFFFF" stroke="#A83232" stroke-width="1.5"/>
+  <text x="1100" y="710" class="ladder-head">L4 · 受控自由循环</text>
+  <text x="1100" y="734" class="ladder-body">仅用于开放探索，四维硬上限全开</text>
+
+  <!-- Ladder Arrows -->
+  <g data-td-arrow="354 717 392 717" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 392 717)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-38V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 392 717)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+  <g data-td-arrow="684 717 722 717" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 722 717)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-38V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 722 717)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+  <g data-td-arrow="1044 717 1082 717" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 1082 717)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-38V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 1082 717)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+
+  <!-- Footer -->
+  <text x="40" y="798" class="caption">对照原则：能用固定代码与路由写清的环节不交给模型自由发挥；每升一档复杂度，必须拿离线评测增益与账单实据证明。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 4-2 · AI Agent 应用开发体系大全</text>
+</svg>
