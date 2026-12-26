@@ -5,16 +5,16 @@
   var root = document.documentElement;
   var basePath = (root.getAttribute("data-base-path") || "").replace(/\/+$/, "");
 
-  /* 1. Theme Toggle */
+  /* 1. Theme Toggle (SVG icons controlled via CSS [data-theme]) */
   var themeBtn = document.getElementById("atlas-theme-toggle");
-  function syncThemeIcon() {
+  function syncThemeA11y() {
     if (!themeBtn) return;
     var dark = root.getAttribute("data-theme") === "dark";
-    themeBtn.textContent = dark ? "\u2600" : "\u263E";
     themeBtn.setAttribute("aria-label", dark ? "切换到浅色主题" : "切换到深色主题");
     themeBtn.setAttribute("title", dark ? "切换到浅色主题" : "切换到深色主题");
+    themeBtn.setAttribute("aria-pressed", dark ? "true" : "false");
   }
-  syncThemeIcon();
+  syncThemeA11y();
   if (themeBtn) {
     themeBtn.addEventListener("click", function () {
       var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
@@ -25,7 +25,7 @@
       try {
         localStorage.setItem("atlas-theme", next);
       } catch (e) {}
-      syncThemeIcon();
+      syncThemeA11y();
     });
   }
 
@@ -71,18 +71,21 @@
     syncSidebarA11y();
   });
 
-  /* 3. Code Copy Buttons */
+  /* 3. Code Copy Buttons (preserves inline SVG icons) */
   document.querySelectorAll(".code-copy").forEach(function (btn) {
+    var timer = null;
     btn.addEventListener("click", function () {
       var block = btn.closest(".code-block");
       var codeEl = block && block.querySelector("pre code");
       if (!codeEl) return;
       var text = codeEl.innerText || codeEl.textContent || "";
+      var labelEl = btn.querySelector(".code-copy-text");
       function onCopied() {
-        btn.textContent = "已复制";
+        if (timer) clearTimeout(timer);
+        if (labelEl) labelEl.textContent = "已复制";
         btn.classList.add("copied");
-        setTimeout(function () {
-          btn.textContent = "复制";
+        timer = setTimeout(function () {
+          if (labelEl) labelEl.textContent = "复制";
           btn.classList.remove("copied");
         }, 1600);
       }
@@ -340,8 +343,11 @@
   /* 5. Image Lightbox for Galleries & Architecture Diagrams */
   var lightbox = document.getElementById("atlas-lightbox");
   var lbImg = document.getElementById("atlas-lightbox-img");
+  var lbViewport = document.getElementById("atlas-lightbox-viewport");
+  var lbStage = document.getElementById("atlas-lightbox-stage");
   var lbCaption = document.getElementById("atlas-lightbox-caption");
   var lbCounter = document.getElementById("atlas-lightbox-counter");
+  var lbZoom = document.getElementById("atlas-lightbox-zoom");
   var lbPrev = document.getElementById("atlas-lightbox-prev");
   var lbNext = document.getElementById("atlas-lightbox-next");
   var lbClose = document.getElementById("atlas-lightbox-close");
@@ -349,7 +355,29 @@
     document.querySelectorAll('.atlas-article img[data-zoomable="true"]')
   );
   var lbIndex = -1;
+  var lbZoomed = false;
   var prevLightboxFocus = null;
+
+  function padIndex(n, total) {
+    var width = total >= 10 ? 2 : 1;
+    var s = String(n);
+    while (s.length < width) s = "0" + s;
+    return s;
+  }
+
+  function setLightboxZoom(nextZoom) {
+    lbZoomed = Boolean(nextZoom);
+    if (lightbox) lightbox.classList.toggle("is-zoomed", lbZoomed);
+    if (lbViewport) {
+      lbViewport.scrollTop = 0;
+      lbViewport.scrollLeft = 0;
+    }
+    if (lbZoom) {
+      var span = lbZoom.querySelector("span");
+      if (span) span.textContent = lbZoomed ? "适应" : "放大";
+      lbZoom.setAttribute("aria-pressed", lbZoomed ? "true" : "false");
+    }
+  }
 
   function showLightbox(idx) {
     if (!lightbox || !lbImg || idx < 0 || idx >= zoomImages.length) return;
@@ -357,24 +385,37 @@
       prevLightboxFocus = document.activeElement;
     }
     lbIndex = idx;
+    setLightboxZoom(false);
     var target = zoomImages[lbIndex];
     lbImg.src = target.getAttribute("src") || "";
     lbImg.alt = target.getAttribute("alt") || "";
     if (lbCaption) lbCaption.textContent = target.getAttribute("alt") || "架构图鉴预览";
-    if (lbCounter) lbCounter.textContent = (lbIndex + 1) + " / " + zoomImages.length;
-    if (lbPrev) lbPrev.disabled = lbIndex <= 0;
-    if (lbNext) lbNext.disabled = lbIndex >= zoomImages.length - 1;
+    if (lbCounter) {
+      lbCounter.textContent =
+        padIndex(lbIndex + 1, zoomImages.length) + " / " + padIndex(zoomImages.length, zoomImages.length);
+    }
+    if (lbPrev) {
+      lbPrev.disabled = lbIndex <= 0;
+      lbPrev.style.display = zoomImages.length <= 1 ? "none" : "";
+    }
+    if (lbNext) {
+      lbNext.disabled = lbIndex >= zoomImages.length - 1;
+      lbNext.style.display = zoomImages.length <= 1 ? "none" : "";
+    }
     lightbox.classList.add("open");
     lightbox.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
     if (lbClose) lbClose.focus();
   }
 
   function closeLightbox() {
     if (!lightbox) return;
-    lightbox.classList.remove("open");
+    lightbox.classList.remove("open", "is-zoomed");
     lightbox.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
     if (lbImg) lbImg.removeAttribute("src");
     lbIndex = -1;
+    lbZoomed = false;
     if (prevLightboxFocus && typeof prevLightboxFocus.focus === "function") {
       try { prevLightboxFocus.focus(); } catch (e) {}
     }
@@ -395,12 +436,25 @@
       }
     });
   });
+  if (lbImg) {
+    lbImg.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      setLightboxZoom(!lbZoomed);
+    });
+  }
+  if (lbZoom) {
+    lbZoom.addEventListener("click", function () {
+      setLightboxZoom(!lbZoomed);
+    });
+  }
   if (lbPrev) lbPrev.addEventListener("click", function () { showLightbox(lbIndex - 1); });
   if (lbNext) lbNext.addEventListener("click", function () { showLightbox(lbIndex + 1); });
   if (lbClose) lbClose.addEventListener("click", closeLightbox);
   if (lightbox) {
     lightbox.addEventListener("click", function (ev) {
-      if (ev.target === lightbox) closeLightbox();
+      if (ev.target === lightbox || ev.target === lbStage || ev.target === lbViewport) {
+        closeLightbox();
+      }
     });
   }
 
@@ -487,44 +541,74 @@
     });
   }
 
-  /* 7. Right-Side TOC Scrollspy */
+  /* 7. Right-Side TOC Scrollspy & Reading Progress Hairline */
+  var progressBar = document.getElementById("atlas-progress");
+  var tocNav = document.querySelector(".atlas-toc");
   var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".atlas-toc-list a"));
-  if (tocLinks.length > 0) {
-    var headings = tocLinks
-      .map(function (a) {
-        var id = (a.getAttribute("href") || "").replace(/^#/, "");
-        return id ? { link: a, el: document.getElementById(decodeURIComponent(id)) } : null;
-      })
-      .filter(function (pair) {
-        return pair && pair.el;
-      });
+  var headings = tocLinks
+    .map(function (a) {
+      var id = (a.getAttribute("href") || "").replace(/^#/, "");
+      return id ? { link: a, el: document.getElementById(decodeURIComponent(id)) } : null;
+    })
+    .filter(function (pair) {
+      return pair && pair.el;
+    });
 
-    var ticking = false;
-    function syncToc() {
-      ticking = false;
-      var scrollTop = window.scrollY + 96;
+  var lastActiveToc = null;
+  var scrollTicking = false;
+
+  function syncScrollUI() {
+    scrollTicking = false;
+    if (progressBar) {
+      var docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      var ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+      progressBar.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
+    }
+    if (headings.length > 0) {
+      var threshold = 104;
       var current = headings[0];
       for (var i = 0; i < headings.length; i++) {
-        if (headings[i].el.offsetTop <= scrollTop) {
+        var top = headings[i].el.getBoundingClientRect().top;
+        if (top <= threshold) {
           current = headings[i];
         } else {
           break;
         }
       }
-      headings.forEach(function (h) {
-        h.link.classList.toggle("active", h === current);
-      });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+        current = headings[headings.length - 1];
+      }
+      if (current !== lastActiveToc) {
+        headings.forEach(function (h) {
+          h.link.classList.toggle("active", h === current);
+        });
+        lastActiveToc = current;
+        if (tocNav && current && current.link) {
+          var navRect = tocNav.getBoundingClientRect();
+          var linkRect = current.link.getBoundingClientRect();
+          if (linkRect.top < navRect.top + 36 || linkRect.bottom > navRect.bottom - 36) {
+            tocNav.scrollTo({
+              top: current.link.offsetTop - tocNav.clientHeight * 0.35,
+              behavior: "auto",
+            });
+          }
+        }
+      }
     }
+  }
+
+  if (progressBar || headings.length > 0) {
     window.addEventListener(
       "scroll",
       function () {
-        if (!ticking) {
-          ticking = true;
-          window.requestAnimationFrame(syncToc);
+        if (!scrollTicking) {
+          scrollTicking = true;
+          window.requestAnimationFrame(syncScrollUI);
         }
       },
       { passive: true }
     );
-    syncToc();
+    window.addEventListener("resize", syncScrollUI, { passive: true });
+    syncScrollUI();
   }
 })();

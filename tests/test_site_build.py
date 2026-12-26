@@ -168,6 +168,63 @@ class TestSitePureHelpers(unittest.TestCase):
         self.assertGreaterEqual(len(nav), 6)
         self.assertTrue(any(item.external and "ai.codenice.cn" in item.href for item in nav))
 
+    def test_editorial_gallery_home_hero_and_plain_text_cleanup(self) -> None:
+        raw_md = "# 标题\n\n| 列一 | 列二 |\n| :--- | :---: |\n| 值一 | 值二 |\n"
+        plain = build_site.extract_plain_text(raw_md)
+        self.assertNotIn("# ", plain)
+        self.assertNotIn(":---", plain)
+        self.assertIn("标题", plain)
+        self.assertIn("值二", plain)
+
+        gallery_raw = (
+            "<h1>专题图鉴</h1>\n"
+            '<p><a href="../../README.md">返回首页</a> · <a href="../../book/README.md">全书地图</a></p>\n'
+            "<table><thead><tr><th>图 01</th><th>图 02</th></tr></thead>"
+            '<tbody><tr><td><img src="01.png" alt="01"></td><td><img src="02.png" alt="02"></td></tr></tbody></table>\n'
+            "<table><thead><tr><th>图 03</th><th>图 04</th></tr></thead>"
+            '<tbody><tr><td><img src="03.png" alt="03"></td><td><img src="04.png" alt="04"></td></tr></tbody></table>\n'
+        )
+        gallery_html, _ = build_site.rewrite_article_html(
+            gallery_raw,
+            current_md_rel="diagrams/demo/README.md",
+            base_path="",
+            base_url="https://atlas.codenice.cn/",
+        )
+        self.assertEqual(gallery_html.count('class="atlas-gallery atlas-gallery-cols-2"'), 1)
+        self.assertEqual(gallery_html.count('class="atlas-plate"'), 4)
+        self.assertIn('class="atlas-doc-meta-links"', gallery_html)
+        self.assertNotIn("</a> · <a", gallery_html)
+
+        home_raw = (
+            '<div align="center">\n'
+            '<img src="assets/banner.png" alt="banner">\n'
+            "<h1>测试手册</h1>\n"
+            "<p><strong>副标题</strong></p>\n"
+            "<p>简短导语说明。</p>\n"
+            "<p>"
+            '<a href="https://atlas.codenice.cn/"><img src="https://img.shields.io/badge/a-b-144334" alt="在线阅读站"></a>'
+            '<a href="llms.txt"><img src="https://img.shields.io/badge/c-d-144334" alt="llms.txt"></a>'
+            '<img src="https://img.shields.io/badge/e-f-144334" alt="Python 3.10+">'
+            "</p>\n"
+            '<p><a href="https://atlas.codenice.cn/">在线阅读站</a> · '
+            '<a href="book/README.md">全书 6 卷地图</a> · '
+            '<a href="diagrams/README.md">图鉴</a> · '
+            '<a href="llms.txt">llms.txt</a></p>\n'
+            "</div>\n"
+        )
+        home_html, _ = build_site.rewrite_article_html(
+            home_raw,
+            current_md_rel="README.md",
+            base_path="/ai-agent-atlas",
+            base_url="https://xqnode.github.io/ai-agent-atlas/",
+        )
+        self.assertIn('class="atlas-home-hero"', home_html)
+        self.assertIn('class="atlas-spec-strip"', home_html)
+        self.assertNotIn("img.shields.io", home_html)
+        self.assertIn('href="/ai-agent-atlas/book/"', home_html)
+        self.assertIn('href="/ai-agent-atlas/llms.txt"', home_html)
+        self.assertNotIn(">在线阅读站<", home_html)
+
 
 class TestEndToEndSiteBuild(unittest.TestCase):
     @unittest.skipUnless(

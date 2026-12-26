@@ -120,6 +120,121 @@ ALERT_LABELS: dict[str, tuple[str, str]] = {
     "CAUTION": ("高危警示", "caution"),
 }
 
+ICON_MENU = (
+    '<svg class="atlas-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="15" y2="17"/>'
+    "</svg>"
+)
+ICON_SEARCH = (
+    '<svg class="atlas-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/>'
+    "</svg>"
+)
+ICON_MOON = (
+    '<svg class="atlas-svg icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/>'
+    "</svg>"
+)
+ICON_SUN = (
+    '<svg class="atlas-svg icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2.2M12 19.3v2.2M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2.5 12h2.2M19.3 12h2.2M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/>'
+    "</svg>"
+)
+ICON_EXTERNAL = (
+    '<svg class="atlas-svg-ext" width="11" height="11" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<path d="M7 17L17 7M9 7h8v8"/>'
+    "</svg>"
+)
+ICON_COPY = (
+    '<svg class="atlas-svg icon-copy" width="13" height="13" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'
+    "</svg>"
+)
+ICON_CHECK = (
+    '<svg class="atlas-svg icon-check" width="13" height="13" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<polyline points="20 6 9 17 4 12"/>'
+    "</svg>"
+)
+ICON_ARROW_LEFT = (
+    '<svg class="atlas-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<line x1="19" y1="12" x2="5" y2="12"/><polyline points="11 18 5 12 11 6"/>'
+    "</svg>"
+)
+ICON_ARROW_RIGHT = (
+    '<svg class="atlas-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<line x1="5" y1="12" x2="19" y2="12"/><polyline points="13 6 19 12 13 18"/>'
+    "</svg>"
+)
+ICON_CHEVRON_LEFT = (
+    '<svg class="atlas-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<polyline points="15 18 9 12 15 6"/>'
+    "</svg>"
+)
+ICON_CHEVRON_RIGHT = (
+    '<svg class="atlas-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<polyline points="9 18 15 12 9 6"/>'
+    "</svg>"
+)
+ICON_ZOOM_IN = (
+    '<svg class="atlas-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.65" y2="16.65"/>'
+    '<line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>'
+    "</svg>"
+)
+ICON_CLOSE = (
+    '<svg class="atlas-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" '
+    'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'
+    "</svg>"
+)
+
+ALERT_ICONS: dict[str, str] = {
+    "tip": (
+        '<svg class="atlas-callout-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" '
+        'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.74V16a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-1.26A7 7 0 0 0 12 2Z"/>'
+        "</svg>"
+    ),
+    "note": (
+        '<svg class="atlas-callout-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" '
+        'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>'
+        "</svg>"
+    ),
+    "important": (
+        '<svg class="atlas-callout-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" '
+        'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>'
+        "</svg>"
+    ),
+    "warning": (
+        '<svg class="atlas-callout-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" '
+        'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>'
+        '<line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>'
+        "</svg>"
+    ),
+    "caution": (
+        '<svg class="atlas-callout-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" '
+        'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/>'
+        '<line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>'
+        "</svg>"
+    ),
+}
+
 MATH_SYMBOL_MAP: dict[str, str] = {
     r"\times": "&times;",
     r"\div": "&divide;",
@@ -370,7 +485,22 @@ def extract_clean_description(md_text: str, title: str, rel_posix: str) -> str:
 def extract_plain_text(md_text: str) -> str:
     """Extract full searchable plain text for client-side Chinese full-text search."""
     no_code = FENCE_RE.sub(" ", md_text)
-    return clean_inline_markdown(no_code)
+    cleaned_lines: list[str] = []
+    for raw_line in no_code.splitlines():
+        s = raw_line.strip()
+        if not s:
+            continue
+        # Drop Markdown table delimiter rows like | :--- | :---: |
+        if re.match(r"^\|?[\s:-]+(?:\|[\s:-]+)+\|?$", s):
+            continue
+        # Strip leading heading hashes and blockquote markers
+        s = re.sub(r"^#{1,6}\s+", "", s)
+        s = re.sub(r"^>+\s*(?:\[![A-Z]+\]\s*)?", "", s)
+        # Replace Markdown table pipes with natural spacing
+        if "|" in s:
+            s = s.replace("|", " ")
+        cleaned_lines.append(s)
+    return clean_inline_markdown(" ".join(cleaned_lines))
 
 
 def slugify_heading(text: str, used: set[str]) -> str:
@@ -465,9 +595,10 @@ def transform_github_alerts(raw_html: str) -> str:
             inner = body[len("</p>") :].lstrip()
         else:
             inner = f"<p>{body}"
+        icon_svg = ALERT_ICONS.get(css_kind, ALERT_ICONS["note"])
         out.append(
             f'<aside class="atlas-callout atlas-callout-{css_kind}" role="note">'
-            f'<div class="atlas-callout-title">{html.escape(label)}</div>'
+            f'<div class="atlas-callout-title">{icon_svg}<span>{html.escape(label)}</span></div>'
             f"{inner}"
             f"</aside>"
         )
@@ -699,18 +830,257 @@ class ArticleHTMLRewriter(HTMLParser):
         super().close()
 
 
+def _build_plate_html(
+    img_html: str,
+    caption_html: str,
+    *,
+    linked: bool = False,
+) -> str:
+    cls = "atlas-plate atlas-plate-linked" if linked else "atlas-plate"
+    zoom_cue = (
+        ""
+        if linked
+        else f'<span class="atlas-plate-zoom" aria-hidden="true">{ICON_ZOOM_IN}</span>'
+    )
+    cap_block = (
+        f'<figcaption class="atlas-plate-caption">{caption_html}</figcaption>'
+        if caption_html.strip()
+        else ""
+    )
+    return (
+        f'<figure class="{cls}">'
+        f'<div class="atlas-plate-stage">{img_html}{zoom_cue}</div>'
+        f"{cap_block}"
+        f"</figure>"
+    )
+
+
 def mark_gallery_tables(article_html: str) -> str:
-    """Tag image-grid tables with .gallery-table for centered responsive display."""
+    """Transform pure image-grid tables into responsive exhibition plate galleries."""
 
     def _classify(match: re.Match[str]) -> str:
         inner = match.group(1)
-        td_count = len(re.findall(r"<td\b", inner, re.I))
+        tds = re.findall(r"<td\b[^>]*>([\s\S]*?)</td>", inner, re.I)
         img_count = len(re.findall(r"<img\b", inner, re.I))
-        if td_count >= 2 and img_count >= td_count:
-            return f'<div class="table-wrap gallery-table">{inner}</div>'
-        return match.group(0)
+        if len(tds) < 2 or img_count < len(tds):
+            return match.group(0)
 
-    return re.sub(r'<div class="table-wrap">(<table>[\s\S]*?</table>)</div>', _classify, article_html)
+        ths = re.findall(r"<th\b[^>]*>([\s\S]*?)</th>", inner, re.I)
+        # Case 1: Markdown gallery table with matching <th> titles and <td> image cells
+        if ths and len(ths) == len(tds):
+            cols = min(max(len(ths), 2), 4)
+            plates = [
+                _build_plate_html(
+                    td_html.strip(),
+                    th_html.strip(),
+                    linked=bool(re.search(r"<a\b", td_html, re.I)),
+                )
+                for th_html, td_html in zip(ths, tds)
+            ]
+            return f'<div class="atlas-gallery atlas-gallery-cols-{cols}">{"".join(plates)}</div>'
+
+        # Case 2: HTML preview table without <thead> (e.g. Home 4-card preview)
+        if not ths:
+            cols = min(max(len(tds), 2), 4)
+            plates = []
+            for td_html in tds:
+                sub_m = re.search(r"<sub\b[^>]*>([\s\S]*?)</sub>", td_html, re.I)
+                caption_html = sub_m.group(1).strip() if sub_m else ""
+                media_html = re.sub(r"(?:<br\s*/?>\s*)*<sub\b[^>]*>[\s\S]*?</sub>", "", td_html, flags=re.I).strip()
+                plates.append(
+                    _build_plate_html(
+                        media_html,
+                        caption_html,
+                        linked=bool(re.search(r"<a\b", media_html, re.I)),
+                    )
+                )
+            return f'<div class="atlas-gallery atlas-gallery-cols-{cols} atlas-gallery-preview">{"".join(plates)}</div>'
+
+        return f'<div class="table-wrap gallery-table">{inner}</div>'
+
+    transformed = re.sub(
+        r'<div class="table-wrap">(<table>[\s\S]*?</table>)</div>',
+        _classify,
+        article_html,
+    )
+    # Merge consecutive galleries with identical column count (e.g. 2-col pairs in diagrams/*)
+    prev = None
+    while prev != transformed:
+        prev = transformed
+        transformed = re.sub(
+            r'(<div class="atlas-gallery atlas-gallery-cols-(\d+)">)([\s\S]*?)</div>\s*<div class="atlas-gallery atlas-gallery-cols-\2">',
+            r"\1\3",
+            transformed,
+        )
+    return transformed
+
+
+def enhance_home_hero_html(article_html: str, *, base_path: str) -> str:
+    """Refine GitHub-native README center block into an editorial monograph header without altering README.md."""
+    hero_m = re.match(r'\s*<div\s+align="center">([\s\S]*?)</div>', article_html, re.I)
+    if not hero_m:
+        return article_html
+
+    hero_inner = hero_m.group(1)
+    h1_m = re.search(r"<h1\b[^>]*>[\s\S]*?</h1>", hero_inner, re.I)
+    banner_m = re.search(r"<img\b[^>]*banner\.png[^>]*>", hero_inner, re.I)
+    if not h1_m:
+        return article_html
+
+    home_href = href_for_route("/", base_path)
+    paragraphs = re.findall(r"<p\b[^>]*>([\s\S]*?)</p>", hero_inner, re.I)
+
+    tagline_html = ""
+    lead_html = ""
+    spec_items: list[str] = []
+    action_links: list[tuple[str, str, str]] = []
+
+    for para in paragraphs:
+        if "img.shields.io" in para:
+            # Convert GitHub shields.io badges into clean zero-network spec items preserving all links
+            tokens = re.findall(
+                r'<a\b([^>]*)>\s*<img\b([^>]*)>\s*</a>|<img\b([^>]*)>',
+                para,
+                re.I,
+            )
+            label_overrides = {
+                "llms.txt": "AI 可读 · llms.txt",
+                "Zero Heavy Dependencies": "零重依赖",
+                "青戈AI小栈": f"延伸实战 · {MAIN_SITE_DOMAIN}",
+            }
+            for a_attrs, a_img_attrs, bare_img_attrs in tokens:
+                img_attrs = a_img_attrs or bare_img_attrs
+                alt_m = re.search(r'alt="([^"]+)"', img_attrs, re.I)
+                label = html.unescape(alt_m.group(1)).strip() if alt_m else ""
+                if not label:
+                    continue
+                display_label = label_overrides.get(label, label)
+                if a_attrs:
+                    href_m = re.search(r'href="([^"]+)"', a_attrs, re.I)
+                    href = html.unescape(href_m.group(1)) if href_m else ""
+                    # Skip redundant self-link on the reading site itself
+                    if href == home_href or label == "在线阅读站":
+                        continue
+                    ext = ' target="_blank" rel="noopener"' if 'target="_blank"' in a_attrs else ""
+                    ext_icon = ICON_EXTERNAL if ext else ""
+                    spec_items.append(
+                        f'<a class="atlas-spec-item atlas-spec-link" href="{html.escape(href, quote=True)}"{ext}>'
+                        f"{html.escape(display_label)}{ext_icon}</a>"
+                    )
+                else:
+                    spec_items.append(
+                        f'<span class="atlas-spec-item">{html.escape(display_label)}</span>'
+                    )
+            continue
+
+        # Detect quick-link bar (contains multiple links separated by middle dots)
+        links = re.findall(r'<a\b([^>]*)>([\s\S]*?)</a>', para, re.I)
+        if len(links) >= 3 and "·" in para:
+            for a_attrs, text in links:
+                href_m = re.search(r'href="([^"]+)"', a_attrs, re.I)
+                href = html.unescape(href_m.group(1)) if href_m else ""
+                clean_lbl = clean_inline_markdown(text)
+                if href == home_href or clean_lbl == "在线阅读站":
+                    continue
+                # Keep llms.txt cleanly in the spec strip to avoid duplicating it in primary actions
+                if clean_lbl.lower() == "llms.txt":
+                    continue
+                action_links.append((href, a_attrs, clean_lbl))
+            continue
+
+        if not tagline_html and "<strong>" in para and len(clean_inline_markdown(para)) <= 80:
+            tagline_html = para.strip()
+        elif not lead_html:
+            lead_html = para.strip()
+
+    parts: list[str] = ['<header class="atlas-home-hero">']
+    parts.append('<div class="atlas-home-masthead">')
+    parts.append(h1_m.group(0))
+    if tagline_html:
+        parts.append(f'<p class="atlas-home-tagline">{tagline_html}</p>')
+    if lead_html:
+        parts.append(f'<p class="atlas-home-lead">{lead_html}</p>')
+
+    if action_links:
+        action_html_list: list[str] = []
+        for idx, (href, a_attrs, clean_lbl) in enumerate(action_links):
+            ext = ' target="_blank" rel="noopener"' if 'target="_blank"' in a_attrs else ""
+            cls = "atlas-hero-action primary" if idx == 0 else "atlas-hero-action"
+            arrow = ICON_ARROW_RIGHT if idx == 0 else ""
+            action_html_list.append(
+                f'<a class="{cls}" href="{html.escape(href, quote=True)}"{ext}>'
+                f"<span>{html.escape(clean_lbl)}</span>{arrow}</a>"
+            )
+        parts.append(
+            f'<nav class="atlas-home-actions" aria-label="核心阅读入口">{"".join(action_html_list)}</nav>'
+        )
+
+    if spec_items:
+        parts.append(
+            '<div class="atlas-spec-strip" aria-label="项目规格与开源链接">'
+            + '<span class="atlas-spec-dot" aria-hidden="true"></span>'.join(spec_items)
+            + "</div>"
+        )
+    parts.append("</div>")
+
+    if banner_m:
+        parts.append(f'<figure class="atlas-home-plate">{banner_m.group(0)}</figure>')
+
+    parts.append("</header>")
+
+    rebuilt = "".join(parts) + article_html[hero_m.end() :]
+    # Quietly tag bottom README signoff block so it harmonizes with the publication footer
+    rebuilt = re.sub(
+        r'<p\s+align="center">([\s\S]*?codenice\.svg[\s\S]*?)</p>',
+        r'<div class="atlas-readme-signoff">\1</div>',
+        rebuilt,
+        flags=re.I,
+    )
+    return rebuilt
+
+
+def enhance_article_chrome(article_html: str, *, is_home: bool, base_path: str) -> str:
+    """Apply subtle editorial wrappers to chapter meta link rows and standalone centered figures."""
+    out = article_html
+    if is_home:
+        out = enhance_home_hero_html(out, base_path=base_path)
+    else:
+        # Style chapter/gallery top utility nav line ("返回... · ...") directly after <h1>
+        def _clean_meta_links(match: re.Match[str]) -> str:
+            h1_end = match.group(1)
+            inner = match.group(2)
+            # Remove middle-dot text separators between chip links so chips wrap cleanly
+            cleaned = re.sub(r"</a>\s*[·•|]\s*<a\b", "</a><a", inner)
+            cleaned = re.sub(r"^\s*[·•|]\s*|\s*[·•|]\s*$", "", cleaned)
+            return f'{h1_end}<nav class="atlas-doc-meta-links" aria-label="本页关联入口">{cleaned}</nav>'
+
+        out = re.sub(
+            r"(</h1>\s*)<p>(\s*<a\b[^>]*>返回[\s\S]*?)</p>",
+            _clean_meta_links,
+            out,
+            count=1,
+            flags=re.I,
+        )
+        # Style bottom continuation line ("继续阅读：..." or "上一卷：...")
+        out = re.sub(
+            r"<p>((?:继续阅读|上一卷)[：:][\s\S]*?)</p>",
+            r'<p class="atlas-continue-links">\1</p>',
+            out,
+            flags=re.I,
+        )
+        # Frame standalone centered zoomable diagrams cleanly
+        out = re.sub(
+            r'<p\s+align="center">\s*(<img\b[^>]*data-zoomable="true"[^>]*>)\s*</p>',
+            lambda m: (
+                '<figure class="atlas-figure">'
+                f'<div class="atlas-figure-stage">{m.group(1)}'
+                f'<span class="atlas-plate-zoom" aria-hidden="true">{ICON_ZOOM_IN}</span>'
+                "</div></figure>"
+            ),
+            out,
+            flags=re.I,
+        )
+    return out
 
 
 def transform_task_lists(article_html: str) -> str:
@@ -742,6 +1112,11 @@ def rewrite_article_html(
     rewriter.feed(with_alerts)
     rewriter.close()
     final_html = mark_gallery_tables(transform_task_lists("".join(rewriter.out)))
+    final_html = enhance_article_chrome(
+        final_html,
+        is_home=(current_md_rel == "README.md"),
+        base_path=base_path,
+    )
     return final_html, rewriter.toc
 
 
@@ -799,14 +1174,15 @@ def render_markdown_to_html(
         info_parts = (token.info or "").split()
         info = info_parts[0].lower() if info_parts else ""
         content = token.content
+        copy_btn_inner = f'{ICON_COPY}{ICON_CHECK}<span class="code-copy-text">复制</span>'
         if info == "mermaid":
             has_mermaid = True
             escaped = html.escape(content)
             return (
                 '<div class="code-block mermaid-block" data-lang="mermaid">'
                 '<div class="code-header">'
-                '<span class="code-lang">MERMAID</span>'
-                '<button class="code-copy" type="button" aria-label="复制 Mermaid 定义">复制</button>'
+                '<span class="code-lang">mermaid</span>'
+                f'<button class="code-copy" type="button" aria-label="复制 Mermaid 定义">{copy_btn_inner}</button>'
                 "</div>"
                 f'<pre class="mermaid"><code>{escaped}</code></pre>'
                 "</div>\n"
@@ -817,7 +1193,7 @@ def render_markdown_to_html(
             f'<div class="code-block" data-lang="{lang_label}">'
             f'<div class="code-header">'
             f'<span class="code-lang">{lang_label}</span>'
-            f'<button class="code-copy" type="button" aria-label="复制代码">复制</button>'
+            f'<button class="code-copy" type="button" aria-label="复制代码">{copy_btn_inner}</button>'
             f"</div>"
             f"<pre><code>{highlighted}</code></pre>"
             f"</div>\n"
@@ -1083,12 +1459,7 @@ def build_docsify_redirect_script(base_path: str) -> str:
 
 
 def render_sidebar_html(groups: list[SidebarGroup], current_route: str) -> str:
-    chunks: list[str] = [
-        '<button type="button" class="atlas-sidebar-search-btn" data-open-search aria-label="打开全站搜索">'
-        '<span>搜索全书、图鉴与面试题…</span><kbd class="atlas-kbd">Ctrl K</kbd>'
-        "</button>",
-        '<ul class="sidebar-list">',
-    ]
+    chunks: list[str] = ['<ul class="sidebar-list">']
     for grp in groups:
         if grp.title is None:
             for item in grp.items:
@@ -1118,12 +1489,23 @@ def render_sidebar_html(groups: list[SidebarGroup], current_route: str) -> str:
 
 def render_topnav_html(items: list[NavItem], current_route: str) -> str:
     links: list[str] = []
+    inserted_sep = False
     for item in items:
+        if item.external and not inserted_sep and links:
+            links.append('<span class="atlas-topnav-sep" aria-hidden="true"></span>')
+            inserted_sep = True
         active = item.route is not None and item.route == current_route
-        cls = ' class="active"' if active else ""
+        classes = []
+        if active:
+            classes.append("active")
+        if item.external:
+            classes.append("ext-link")
+        cls = f' class="{" ".join(classes)}"' if classes else ""
         ext = ' target="_blank" rel="noopener"' if item.external else ""
+        icon = ICON_EXTERNAL if item.external else ""
         links.append(
-            f'<a href="{html.escape(item.href, quote=True)}"{cls}{ext}>{html.escape(item.label)}</a>'
+            f'<a href="{html.escape(item.href, quote=True)}"{cls}{ext}>'
+            f"{html.escape(item.label)}{icon}</a>"
         )
     return "\n".join(links)
 
@@ -1167,18 +1549,23 @@ def render_pager_html(prev_item: NavItem | None, next_item: NavItem | None) -> s
     if prev_item:
         cards.append(
             f'<a class="atlas-pager-card prev" href="{html.escape(prev_item.href, quote=True)}">'
-            f'<span class="atlas-pager-label">&larr; 上一节</span>'
+            f'<span class="atlas-pager-label">{ICON_ARROW_LEFT}<span>上一节</span></span>'
             f'<span class="atlas-pager-title">{html.escape(prev_item.label)}</span>'
             f"</a>"
         )
     if next_item:
         cards.append(
             f'<a class="atlas-pager-card next" href="{html.escape(next_item.href, quote=True)}">'
-            f'<span class="atlas-pager-label">下一节 &rarr;</span>'
+            f'<span class="atlas-pager-label"><span>下一节</span>{ICON_ARROW_RIGHT}</span>'
             f'<span class="atlas-pager-title">{html.escape(next_item.label)}</span>'
             f"</a>"
         )
-    return f'<nav class="atlas-pager" aria-label="章节翻页">{"".join(cards)}</nav>'
+    extra_cls = ""
+    if prev_item and not next_item:
+        extra_cls = " has-only-prev"
+    elif next_item and not prev_item:
+        extra_cls = " has-only-next"
+    return f'<nav class="atlas-pager{extra_cls}" aria-label="章节翻页">{"".join(cards)}</nav>'
 
 
 def render_footer_html(base_path: str) -> str:
@@ -1187,10 +1574,12 @@ def render_footer_html(base_path: str) -> str:
     contrib_href = href_for_route("/contributing/", base_path)
     return (
         '<footer class="atlas-footer">'
+        '<div class="atlas-footer-head">'
         f'<p class="atlas-footer-triad">《{SITE_NAME}》（<code>{SITE_CODE}</code>）'
-        f'由 <strong>{AUTHOR_NAME}</strong> 开源维护 · 延伸企业级实战与在线面试题库见 '
+        f'由 <strong>{AUTHOR_NAME}</strong> 开源维护，延伸企业级实战与在线面试题库见 '
         f'<a href="{MAIN_SITE_URL}" target="_blank" rel="noopener">{MAIN_SITE_NAME}（{MAIN_SITE_DOMAIN}）</a></p>'
-        '<div class="atlas-footer-links">'
+        "</div>"
+        '<nav class="atlas-footer-links" aria-label="页脚链接">'
         f'<a href="{REPO_URL}" target="_blank" rel="noopener">GitHub 源码仓</a>'
         f'<a href="{MAIN_SITE_URL}" target="_blank" rel="noopener">{MAIN_SITE_NAME}</a>'
         f'<a href="{AUTHOR_BILIBILI_URL}" target="_blank" rel="noopener">B 站主页（{AUTHOR_NAME}）</a>'
@@ -1198,7 +1587,7 @@ def render_footer_html(base_path: str) -> str:
         f'<a href="{sitemap_href}">sitemap.xml</a>'
         f'<a href="{contrib_href}">参与贡献</a>'
         f'<a href="{REPO_BLOB_BASE}LICENSE" target="_blank" rel="noopener">MIT License</a>'
-        "</div>"
+        "</nav>"
         f'<p class="atlas-footer-note">本开源手册正文与零依赖模板按 MIT 协议免费开放；'
         f'如需完整企业级前后端项目源码与按模块拆解的在线题库，请访问 {MAIN_SITE_NAME}（{MAIN_SITE_DOMAIN}）或关注微信公众号「{AUTHOR_NAME}」。</p>'
         "</footer>"
@@ -1266,7 +1655,8 @@ def render_page_html(
   <meta name="google-site-verification" content="{GOOGLE_SITE_VERIFICATION}" />
   <meta name="msvalidate.01" content="{BING_SITE_VERIFICATION}" />
   <meta name="baidu-site-verification" content="{BAIDU_SITE_VERIFICATION}" />
-  <meta name="theme-color" content="#144334" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#164A3B" />
   <link rel="canonical" href="{html.escape(canonical_url, quote=True)}" />
   <link rel="icon" type="image/svg+xml" href="{html.escape(favicon_href, quote=True)}" />
 
@@ -1293,17 +1683,15 @@ def render_page_html(
   <script>(function(){{try{{var t=localStorage.getItem("atlas-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}}catch(e){{}}}})();</script>
   <link rel="stylesheet" href="{html.escape(css_href, quote=True)}" />
 </head>
-<body>
+<body class="{"atlas-is-home" if page.is_home else "atlas-is-doc"}">
   <a class="skip-link" href="#atlas-content">跳至正文</a>
   <header class="atlas-header">
     <div class="atlas-header-left">
-      <button class="atlas-icon-btn" id="atlas-menu-toggle" type="button" aria-label="展开或收起目录侧边栏" aria-expanded="true">&#9776;</button>
+      <button class="atlas-icon-btn" id="atlas-menu-toggle" type="button" aria-label="展开或收起目录侧边栏" aria-expanded="true">{ICON_MENU}</button>
       <a class="atlas-brand" href="{html.escape(home_href, quote=True)}">
-        <img class="atlas-brand-logo" src="{html.escape(favicon_href, quote=True)}" alt="{SITE_NAME}" width="28" height="28" />
-        <span class="atlas-brand-text">
-          <span class="atlas-brand-title">{SITE_NAME}</span>
-          <span class="atlas-brand-sub">{SITE_CODE} · {AUTHOR_NAME}</span>
-        </span>
+        <img class="atlas-brand-logo" src="{html.escape(favicon_href, quote=True)}" alt="{SITE_NAME}" width="24" height="24" />
+        <span class="atlas-brand-title">{SITE_NAME}</span>
+        <span class="atlas-brand-slug">{SITE_CODE}</span>
       </a>
     </div>
     <div class="atlas-header-right">
@@ -1311,13 +1699,14 @@ def render_page_html(
         {render_topnav_html(topnav_items, page.route)}
       </nav>
       <button class="atlas-search-trigger" type="button" data-open-search aria-label="搜索全站内容">
-        <span aria-hidden="true">&#128269;</span>
+        {ICON_SEARCH}
         <span class="atlas-search-label">搜索</span>
         <kbd class="atlas-kbd">/</kbd>
       </button>
-      <button class="atlas-icon-btn" id="atlas-theme-toggle" type="button" aria-label="切换深浅色主题" title="切换深浅色主题">&#9790;</button>
+      <button class="atlas-icon-btn" id="atlas-theme-toggle" type="button" aria-label="切换到深色主题" title="切换到深色主题">{ICON_MOON}{ICON_SUN}</button>
     </div>
   </header>
+  <div class="atlas-progress" id="atlas-progress" aria-hidden="true"></div>
 
   <div class="atlas-shell">
     <aside class="atlas-sidebar" aria-label="全书目录导航">
@@ -1341,27 +1730,36 @@ def render_page_html(
   <div class="atlas-modal" id="atlas-search-modal" role="dialog" aria-modal="true" aria-label="全站搜索" aria-hidden="true">
     <div class="atlas-search-dialog">
       <div class="atlas-search-head">
-        <span aria-hidden="true">&#128269;</span>
+        {ICON_SEARCH}
         <input class="atlas-search-input" id="atlas-search-input" type="search" placeholder="搜索章节、故障症状、14 套图鉴、面试 20 题…" autocomplete="off" />
-        <button class="atlas-search-close" id="atlas-search-close" type="button">ESC</button>
+        <button class="atlas-search-close" id="atlas-search-close" type="button" aria-label="关闭搜索">ESC</button>
       </div>
       <div class="atlas-search-results" id="atlas-search-results"></div>
+      <div class="atlas-search-foot" aria-hidden="true">
+        <span><kbd class="atlas-kbd">↑</kbd><kbd class="atlas-kbd">↓</kbd> 切换</span>
+        <span><kbd class="atlas-kbd">Enter</kbd> 打开</span>
+        <span><kbd class="atlas-kbd">ESC</kbd> 关闭</span>
+      </div>
     </div>
   </div>
 
   <div class="atlas-lightbox" id="atlas-lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览" aria-hidden="true">
-    <div class="atlas-lightbox-stage">
-      <img class="atlas-lightbox-img" id="atlas-lightbox-img" alt="" />
-    </div>
-    <div class="atlas-lightbox-bar">
+    <div class="atlas-lightbox-top">
+      <span class="atlas-lightbox-counter" id="atlas-lightbox-counter"></span>
       <span class="atlas-lightbox-caption" id="atlas-lightbox-caption"></span>
       <div class="atlas-lightbox-controls">
-        <span id="atlas-lightbox-counter"></span>
-        <button class="atlas-lightbox-btn" id="atlas-lightbox-prev" type="button">上一张</button>
-        <button class="atlas-lightbox-btn" id="atlas-lightbox-next" type="button">下一张</button>
-        <button class="atlas-lightbox-btn" id="atlas-lightbox-close" type="button">关闭</button>
+        <button class="atlas-lightbox-btn" id="atlas-lightbox-zoom" type="button" aria-label="切换原始尺寸放大">{ICON_ZOOM_IN}<span>放大</span></button>
+        <button class="atlas-lightbox-btn icon-only" id="atlas-lightbox-close" type="button" aria-label="关闭预览">{ICON_CLOSE}</button>
       </div>
     </div>
+    <div class="atlas-lightbox-stage" id="atlas-lightbox-stage">
+      <button class="atlas-lightbox-nav prev" id="atlas-lightbox-prev" type="button" aria-label="上一张">{ICON_CHEVRON_LEFT}</button>
+      <div class="atlas-lightbox-viewport" id="atlas-lightbox-viewport">
+        <img class="atlas-lightbox-img" id="atlas-lightbox-img" alt="" />
+      </div>
+      <button class="atlas-lightbox-nav next" id="atlas-lightbox-next" type="button" aria-label="下一张">{ICON_CHEVRON_RIGHT}</button>
+    </div>
+    <div class="atlas-lightbox-hint" aria-hidden="true">点击图片可切换原图缩放 · 键盘 ← / → 翻页 · ESC 关闭</div>
   </div>
 
   <script src="{html.escape(js_href, quote=True)}" defer></script>
