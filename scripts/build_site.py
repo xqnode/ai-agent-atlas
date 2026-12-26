@@ -1039,9 +1039,137 @@ def enhance_home_hero_html(article_html: str, *, base_path: str) -> str:
     return rebuilt
 
 
+def _visual_text_units(html_fragment: str) -> float:
+    """Estimate CJK-equivalent display width of an HTML fragment (CJK=1.0, ASCII=0.55)."""
+    plain = clean_inline_markdown(html_fragment)
+    units = 0.0
+    for ch in plain:
+        units += 1.0 if ord(ch) > 127 else 0.55
+    return units
+
+
+def _add_html_class(open_tag: str, cls_name: str) -> str:
+    """Safely append a CSS class to an opening HTML tag like <td ...> or <th ...>."""
+    if re.search(r'\bclass="([^"]*)"', open_tag, re.I):
+        return re.sub(
+            r'\bclass="([^"]*)"',
+            lambda m: f'class="{m.group(1)} {cls_name}"' if cls_name not in m.group(1).split() else m.group(0),
+            open_tag,
+            count=1,
+            flags=re.I,
+        )
+    return open_tag[:-1] + f' class="{cls_name}">'
+
+
+def enhance_data_tables(article_html: str) -> str:
+    """Annotate Markdown data tables with semantic column-width classes to prevent crushed columns."""
+
+    def _process_table(match: re.Match[str]) -> str:
+        table_html = match.group(1)
+        thead_m = re.search(r"<thead\b[^>]*>([\s\S]*?)</thead>", table_html, re.I)
+        tbody_m = re.search(r"<tbody\b[^>]*>([\s\S]*?)</tbody>", table_html, re.I)
+        if not thead_m or not tbody_m:
+            return match.group(0)
+
+        th_matches = list(re.finditer(r"(<th\b[^>]*>)([\s\S]*?)(</th>)", thead_m.group(1), re.I))
+        num_cols = len(th_matches)
+        if num_cols < 2:
+            return match.group(0)
+
+        th_units = [_visual_text_units(m.group(2)) for m in th_matches]
+        row_matches = list(re.finditer(r"<tr\b[^>]*>([\s\S]*?)</tr>", tbody_m.group(1), re.I))
+        if not row_matches:
+            return match.group(0)
+
+        max_td_units = [0.0] * num_cols
+        for rm in row_matches:
+            tds = re.findall(r"<td\b[^>]*>([\s\S]*?)</td>", rm.group(1), re.I)
+            for idx, td_inner in enumerate(tds[:num_cols]):
+                u = _visual_text_units(td_inner)
+                if u > max_td_units[idx]:
+                    max_td_units[idx] = u
+
+        # Classify compact columns while preserving >= 55% width for long prose columns
+        has_long_col = any(u > 12.0 for u in max_td_units)
+        col_classes: list[str] = [""] * num_cols
+        budget_units = 0.0
+        max_compact_budget = 24.0 if num_cols <= 4 else 20.0
+        # Prioritize tightest columns first (e.g. action links, counts, statuses, short durations)
+        candidates = sorted(range(num_cols), key=lambda i: max(th_units[i], max_td_units[i]))
+        for idx in candidates:
+            if not has_long_col:
+                break
+            col_max = max(th_units[idx], max_td_units[idx])
+            if th_units[idx] <= 6.5 and max_td_units[idx] <= 6.5 and budget_units + col_max <= max_compact_budget:
+                col_classes[idx] = "col-tight"
+                budget_units += max(col_max, 3.0)
+            elif (
+                th_units[idx] <= 8.5
+                and max_td_units[idx] <= 11.5
+                and num_cols <= 4
+                and budget_units + col_max <= max_compact_budget
+            ):
+                col_classes[idx] = "col-label"
+                budget_units += col_max
+
+        # Rebuild thead with semantic classes
+        col_idx = 0
+
+        def _tag_th(m: re.Match[str]) -> str:
+            nonlocal col_idx
+            tag, inner, close = m.group(1), m.group(2), m.group(3)
+            if col_idx < num_cols:
+                if col_classes[col_idx]:
+                    tag = _add_html_class(tag, col_classes[col_idx])
+                elif th_units[col_idx] <= 6.5:
+                    tag = _add_html_class(tag, "th-nowrap")
+            col_idx += 1
+            return f"{tag}{inner}{close}"
+
+        new_thead = re.sub(r"(<th\b[^>]*>)([\s\S]*?)(</th>)", _tag_th, thead_m.group(0), flags=re.I)
+
+        def _tag_tr(rm: re.Match[str]) -> str:
+            td_idx = 0
+
+            def _tag_td(m: re.Match[str]) -> str:
+                nonlocal td_idx
+                tag, inner, close = m.group(1), m.group(2), m.group(3)
+                if td_idx < num_cols and col_classes[td_idx]:
+                    tag = _add_html_class(tag, col_classes[td_idx])
+                td_idx += 1
+                return f"{tag}{inner}{close}"
+
+            return re.sub(r"(<td\b[^>]*>)([\s\S]*?)(</td>)", _tag_td, rm.group(0), flags=re.I)
+
+        new_tbody = re.sub(r"<tr\b[^>]*>[\s\S]*?</tr>", _tag_tr, tbody_m.group(0), flags=re.I)
+
+        rebuilt = (
+            table_html[: thead_m.start()]
+            + new_thead
+            + table_html[thead_m.end() : tbody_m.start()]
+            + new_tbody
+            + table_html[tbody_m.end() :]
+        )
+        if num_cols >= 5:
+            rebuilt = re.sub(
+                r"<table\b[^>]*>",
+                lambda m: _add_html_class(m.group(0), "atlas-table-dense"),
+                rebuilt,
+                count=1,
+                flags=re.I,
+            )
+        return f'<div class="table-wrap">{rebuilt}</div>'
+
+    return re.sub(
+        r'<div class="table-wrap">(<table>[\s\S]*?</table>)</div>',
+        _process_table,
+        article_html,
+    )
+
+
 def enhance_article_chrome(article_html: str, *, is_home: bool, base_path: str) -> str:
-    """Apply subtle editorial wrappers to chapter meta link rows and standalone centered figures."""
-    out = article_html
+    """Apply subtle editorial wrappers to data tables, chapter meta link rows, and standalone figures."""
+    out = enhance_data_tables(article_html)
     if is_home:
         out = enhance_home_hero_html(out, base_path=base_path)
     else:
@@ -1049,10 +1177,11 @@ def enhance_article_chrome(article_html: str, *, is_home: bool, base_path: str) 
         def _clean_meta_links(match: re.Match[str]) -> str:
             h1_end = match.group(1)
             inner = match.group(2)
-            # Remove middle-dot text separators between chip links so chips wrap cleanly
+            link_count = len(re.findall(r"<a\b", inner, re.I))
             cleaned = re.sub(r"</a>\s*[·•|]\s*<a\b", "</a><a", inner)
             cleaned = re.sub(r"^\s*[·•|]\s*|\s*[·•|]\s*$", "", cleaned)
-            return f'{h1_end}<nav class="atlas-doc-meta-links" aria-label="本页关联入口">{cleaned}</nav>'
+            cls = "atlas-doc-meta-links is-single" if link_count == 1 else "atlas-doc-meta-links"
+            return f'{h1_end}<nav class="{cls}" aria-label="本页关联入口">{cleaned}</nav>'
 
         out = re.sub(
             r"(</h1>\s*)<p>(\s*<a\b[^>]*>返回[\s\S]*?)</p>",
@@ -1706,7 +1835,6 @@ def render_page_html(
       <button class="atlas-icon-btn" id="atlas-theme-toggle" type="button" aria-label="切换到深色主题" title="切换到深色主题">{ICON_MOON}{ICON_SUN}</button>
     </div>
   </header>
-  <div class="atlas-progress" id="atlas-progress" aria-hidden="true"></div>
 
   <div class="atlas-shell">
     <aside class="atlas-sidebar" aria-label="全书目录导航">

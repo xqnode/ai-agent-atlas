@@ -225,6 +225,21 @@ class TestSitePureHelpers(unittest.TestCase):
         self.assertIn('href="/ai-agent-atlas/llms.txt"', home_html)
         self.assertNotIn(">在线阅读站<", home_html)
 
+        table_raw = (
+            "<table><thead><tr><th>卷次</th><th>说明</th><th>本卷入口</th></tr></thead>"
+            "<tbody><tr><td><strong>第一卷 · 输入与知识层</strong></td>"
+            "<td>这是一段较长的核心说明文本用于区分紧凑列与正文列宽度分配</td>"
+            '<td><a href="01/README.md">进入第一卷</a></td></tr></tbody></table>'
+        )
+        table_html, _ = build_site.rewrite_article_html(
+            table_raw,
+            current_md_rel="book/README.md",
+            base_path="",
+            base_url="https://atlas.codenice.cn/",
+        )
+        self.assertIn('class="col-tight"', table_html)
+        self.assertIn('class="col-label"', table_html)
+
 
 class TestEndToEndSiteBuild(unittest.TestCase):
     @unittest.skipUnless(

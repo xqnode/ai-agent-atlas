@@ -541,8 +541,7 @@
     });
   }
 
-  /* 7. Right-Side TOC Scrollspy & Reading Progress Hairline */
-  var progressBar = document.getElementById("atlas-progress");
+  /* 7. Right-Side TOC Scrollspy */
   var tocNav = document.querySelector(".atlas-toc");
   var tocLinks = Array.prototype.slice.call(document.querySelectorAll(".atlas-toc-list a"));
   var headings = tocLinks
@@ -559,11 +558,6 @@
 
   function syncScrollUI() {
     scrollTicking = false;
-    if (progressBar) {
-      var docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      var ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
-      progressBar.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
-    }
     if (headings.length > 0) {
       var threshold = 104;
       var current = headings[0];
@@ -597,7 +591,7 @@
     }
   }
 
-  if (progressBar || headings.length > 0) {
+  if (headings.length > 0) {
     window.addEventListener(
       "scroll",
       function () {
