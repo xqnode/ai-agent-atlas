@@ -246,14 +246,19 @@ class TestEndToEndSiteBuild(unittest.TestCase):
             self.assertTrue(bing_auth.is_file())
             self.assertFalse(bing_auth.read_bytes().startswith(b"\xef\xbb\xbf"))
             self.assertIn(build_site.BING_SITE_VERIFICATION, bing_auth.read_text(encoding="utf-8"))
+            baidu_auth = root_out / f"baidu_verify_{build_site.BAIDU_SITE_VERIFICATION}.html"
+            self.assertTrue(baidu_auth.is_file())
+            self.assertFalse(baidu_auth.read_bytes().startswith(b"\xef\xbb\xbf"))
+            self.assertEqual(baidu_auth.read_text(encoding="utf-8"), "10b49edc4d7aa34400981bcdf1600103")
             self.assertTrue((root_out / "404.html").is_file())
             self.assertTrue((root_out / ".nojekyll").is_file())
             self.assertTrue((root_out / "llms.txt").is_file())
 
-            # Verify home & Ch01 carry Google + Bing verification meta tags
+            # Verify home & Ch01 carry Google + Bing + Baidu verification meta tags
             home_html = (root_out / "index.html").read_text(encoding="utf-8")
             self.assertIn(f'name="google-site-verification" content="{build_site.GOOGLE_SITE_VERIFICATION}"', home_html)
             self.assertIn(f'name="msvalidate.01" content="{build_site.BING_SITE_VERIFICATION}"', home_html)
+            self.assertIn(f'name="baidu-site-verification" content="{build_site.BAIDU_SITE_VERIFICATION}"', home_html)
 
             # Verify Ch01 static HTML contains real SSR Chinese prose, math HTML, entity triad & zero Docsify CDN
             ch01_html = (
