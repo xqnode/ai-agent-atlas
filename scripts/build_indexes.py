@@ -16,7 +16,7 @@ from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO_URL = "https://github.com/xqnode/ai-agent-atlas"
-PAGES_URL = "https://xqnode.github.io/ai-agent-atlas/"
+PAGES_URL = "https://atlas.codenice.cn/"
 
 SKIP_DIRS = {
     ".git",
@@ -25,6 +25,8 @@ SKIP_DIRS = {
     ".venv",
     "venv",
     "node_modules",
+    "_site",
+    ".tmp",
 }
 
 TEXT_SUFFIXES = {
@@ -72,6 +74,21 @@ def blob_url(rel_posix: str) -> str:
     return f"{REPO_URL}/blob/main/{rel_posix}"
 
 
+def site_page_url(rel_posix: str) -> str:
+    clean = rel_posix.lstrip("/")
+    if clean == "README.md":
+        return PAGES_URL
+    if clean == "CHANGELOG.md":
+        return f"{PAGES_URL}changelog/"
+    if clean == "CONTRIBUTING.md":
+        return f"{PAGES_URL}contributing/"
+    if clean.endswith("/README.md"):
+        return f"{PAGES_URL}{clean[:-len('/README.md')]}/"
+    if clean.endswith(".md"):
+        return f"{PAGES_URL}{clean[:-3]}/"
+    return blob_url(clean)
+
+
 def collect_md_files(base_dir: Path) -> list[Path]:
     if not base_dir.exists():
         return []
@@ -92,10 +109,12 @@ def render_llms_txt() -> str:
         "",
         "## 在线入口与仓库元信息",
         "",
-        f"- [在线阅读站（Docsify）]({PAGES_URL}): 零构建中文在线书架，支持全文搜索、侧边栏导航与图鉴灯箱放大",
+        f"- [在线阅读站（静态多页直出）]({PAGES_URL}): 程序员青戈开源维护的中文多页静态手册，支持浏览器本地全文搜索、侧边栏导航、图鉴灯箱放大与明暗主题",
+        f"- [站点地图 sitemap.xml]({PAGES_URL}sitemap.xml): 全站独立页面索引（含章节、14 套图鉴、代码模板与面试资料）",
         f"- [GitHub 仓库首页]({REPO_URL}): 完整源码、跨平台 CI 回归测试与版本发布记录",
+        f"- [青戈AI小栈（延伸企业级实战与在线题库）](https://ai.codenice.cn/?utm_source=github&utm_medium=atlas_llms&utm_campaign=ai-agent-atlas): 作者程序员青戈主站",
         f"- [首页总览 README]({blob_url('README.md')}): 3 条按目标速通路线、全书 6 卷地图与 3 分钟免 Key 上手命令",
-        f"- [更新日志 CHANGELOG]({blob_url('CHANGELOG.md')}): 语义化版本迭代记录",
+        f"- [更新日志 CHANGELOG]({site_page_url('CHANGELOG.md')}): 语义化版本迭代记录",
         "",
     ]
 
@@ -105,7 +124,7 @@ def render_llms_txt() -> str:
         for p in book_files:
             rel = p.relative_to(ROOT).as_posix()
             title = extract_title(p)
-            lines.append(f"- [{title}]({blob_url(rel)}) (`{rel}`)")
+            lines.append(f"- [{title}]({site_page_url(rel)}) (`{rel}`)")
         lines.append("")
 
     diagram_readmes = sorted((ROOT / "diagrams").glob("*/README.md")) if (ROOT / "diagrams").exists() else []
@@ -113,12 +132,12 @@ def render_llms_txt() -> str:
     if diagram_readmes or diagram_index.exists():
         lines.extend(["## 高清架构与简历图鉴", ""])
         if diagram_index.exists():
-            lines.append(f"- [{extract_title(diagram_index)}]({blob_url('diagrams/README.md')}) (`diagrams/README.md`)")
+            lines.append(f"- [{extract_title(diagram_index)}]({site_page_url('diagrams/README.md')}) (`diagrams/README.md`)")
         for p in diagram_readmes:
             rel = p.relative_to(ROOT).as_posix()
             title = extract_title(p)
             img_count = len(list(p.parent.glob("*.png"))) + len(list(p.parent.glob("*.webp")))
-            lines.append(f"- [{title}]({blob_url(rel)}) (`{rel}`, {img_count} 张高清图)")
+            lines.append(f"- [{title}]({site_page_url(rel)}) (`{rel}`, {img_count} 张高清图)")
         lines.append("")
 
     starter_readmes = sorted((ROOT / "starters").glob("*/README.md")) if (ROOT / "starters").exists() else []
@@ -127,7 +146,7 @@ def render_llms_txt() -> str:
         for p in starter_readmes:
             rel = p.relative_to(ROOT).as_posix()
             title = extract_title(p)
-            lines.append(f"- [{title}]({blob_url(rel)}) (`{rel}`)")
+            lines.append(f"- [{title}]({site_page_url(rel)}) (`{rel}`)")
         lines.append("")
 
     snippet_dir = ROOT / "snippets"
@@ -136,7 +155,7 @@ def render_llms_txt() -> str:
         snippet_readme = snippet_dir / "README.md"
         if snippet_readme.exists():
             rel = snippet_readme.relative_to(ROOT).as_posix()
-            lines.append(f"- [{extract_title(snippet_readme)}]({blob_url(rel)}) (`{rel}`)")
+            lines.append(f"- [{extract_title(snippet_readme)}]({site_page_url(rel)}) (`{rel}`)")
         for py in sorted(snippet_dir.glob("*.py")):
             rel = py.relative_to(ROOT).as_posix()
             lines.append(f"- [`{py.name}`]({blob_url(rel)}) (`{rel}`)")
@@ -161,7 +180,7 @@ def render_llms_txt() -> str:
         for p in interview_files:
             rel = p.relative_to(ROOT).as_posix()
             title = extract_title(p)
-            lines.append(f"- [{title}]({blob_url(rel)}) (`{rel}`)")
+            lines.append(f"- [{title}]({site_page_url(rel)}) (`{rel}`)")
         lines.append("")
 
     lines.extend([

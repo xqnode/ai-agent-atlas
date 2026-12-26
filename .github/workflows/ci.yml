@@ -47,3 +47,28 @@ jobs:
           python snippets/orchestration_router_fanout_guard.py
           python snippets/multi_agent_delegation_guard.py
           python snippets/multi_agent_write_arbiter.py
+
+  verify-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: site/requirements.txt
+
+      - name: Install lightweight static build dependencies
+        run: python -m pip install --no-cache-dir -r site/requirements.txt
+
+      - name: Build and audit multi-page static site
+        run: python scripts/build_site.py --out _site --base-url https://atlas.codenice.cn/
+
+      - name: Run full static site & IndexNow regression tests
+        env:
+          ATLAS_REQUIRE_SITE_BUILD_TESTS: "1"
+        run: python -m unittest tests/test_site_build.py tests/test_indexnow.py -v

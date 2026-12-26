@@ -4,4 +4,4 @@
 * [3 分钟可跑代码](/starters/01-rag-hybrid-acl/README.md)
 * [面试与简历](/book/06-career-and-interview/README.md)
 * [GitHub](https://github.com/xqnode/ai-agent-atlas)
-* [青戈AI小栈](https://ai.codenice.cn/?utm_source=github&utm_medium=docsify&utm_campaign=ai-agent-atlas)
+* [青戈AI小栈](https://ai.codenice.cn/?utm_source=github&utm_medium=atlas_site&utm_campaign=ai-agent-atlas)

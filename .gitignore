@@ -16,6 +16,7 @@ htmlcov/
 *.db
 *.sqlite3
 .tmp/
+_site/
 
 # OS & Editor
 .DS_Store

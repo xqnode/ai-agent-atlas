@@ -19,7 +19,7 @@
 </p>
 
 > [!TIP]
-> 后续版本将陆续补充《面试必考 4 组架构选型题》8 页图鉴、《项目面试 3 分钟 STAR 工程表达模板》与扩充版模块化高频追问。想刷更多按轮次/模块分类的在线题库，可移步 [青戈AI小栈 · AI 应用开发面试题库](https://ai.codenice.cn/interview?utm_source=github&utm_medium=docsify&utm_campaign=ai-agent-atlas)。
+> 后续版本将陆续补充《面试必考 4 组架构选型题》8 页图鉴、《项目面试 3 分钟 STAR 工程表达模板》与扩充版模块化高频追问。想刷更多按轮次/模块分类的在线题库，可移步 [青戈AI小栈 · AI 应用开发面试题库](https://ai.codenice.cn/interview?utm_source=github&utm_medium=atlas_site&utm_campaign=ai-agent-atlas)。
 
 ---
 

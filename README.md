@@ -9,7 +9,7 @@
 <p>面向 AI 应用开发学习、求职（校招 / 实习 / 后端转岗）与企业级业务落地的常青中文工程手册。<br>不讲空泛概念科普，只放<strong>一读就懂、拿来即抄、克隆 3 分钟跑通</strong>的体系资料与经过验证的代码模板。</p>
 
 <p>
-  <a href="https://xqnode.github.io/ai-agent-atlas/"><img src="https://img.shields.io/badge/在线书架-Docsify_阅读站-144334?style=flat-square&logo=bookstack&logoColor=white" alt="在线书架"></a>
+  <a href="https://atlas.codenice.cn/"><img src="https://img.shields.io/badge/在线阅读站-atlas.codenice.cn-144334?style=flat-square&logo=bookstack&logoColor=white" alt="在线阅读站"></a>
   <a href="https://github.com/xqnode/ai-agent-atlas/stargazers"><img src="https://img.shields.io/github/stars/xqnode/ai-agent-atlas?style=flat-square&logo=github&color=215946" alt="GitHub Stars"></a>
   <a href="https://github.com/xqnode/ai-agent-atlas/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/xqnode/ai-agent-atlas/ci.yml?style=flat-square&label=CI" alt="CI"></a>
   <a href="llms.txt"><img src="https://img.shields.io/badge/AI_可读-llms.txt-C57A29?style=flat-square" alt="llms.txt"></a>
@@ -20,7 +20,7 @@
 </p>
 
 <p>
-  <a href="https://xqnode.github.io/ai-agent-atlas/">在线阅读站</a> ·
+  <a href="https://atlas.codenice.cn/">在线阅读站</a> ·
   <a href="book/README.md">全书 6 卷地图</a> ·
   <a href="diagrams/system-design-12-modules/README.md">12 模块图鉴</a> ·
   <a href="starters/01-rag-hybrid-acl/README.md">3 分钟模板</a> ·
@@ -31,7 +31,7 @@
 </div>
 
 > [!TIP]
-> **怎么用最省时间？** 本手册按 **四层 12 模块生产架构** 组织（涵盖 Context、RAG、Memory、编排、多智能体、模型路由、流式审批、Tools & MCP、安全沙箱、Harness、观测成本与离线评测，RAG 归位到知识体系内部）。推荐使用 [**在线阅读站（支持全文搜索与图鉴点击放大）**](https://xqnode.github.io/ai-agent-atlas/)；如果使用 Claude Code / Codex / Cursor，可直接喂入 [`llms.txt`](llms.txt) 快速索引全仓。
+> **怎么用最省时间？** 本手册按 **四层 12 模块生产架构** 组织（涵盖 Context、RAG、Memory、编排、多智能体、模型路由、流式审批、Tools & MCP、安全沙箱、Harness、观测成本与离线评测，RAG 归位到知识体系内部）。推荐使用 [**在线阅读站（支持全文搜索与图鉴点击放大）**](https://atlas.codenice.cn/)；如果使用 Claude Code / Codex / Cursor，可直接喂入 [`llms.txt`](llms.txt) 快速索引全仓。
 
 ## 速通路线
 
