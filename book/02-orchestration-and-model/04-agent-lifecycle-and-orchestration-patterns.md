@@ -290,4 +290,4 @@ asyncio.run(run_order_checks())
 
 > 本章整理自 [AI Agent 应用开发体系大全](https://github.com/xqnode/ai-agent-atlas)（作者：**程序员青戈** · 延伸编排与审批状态机实战见 [智能供应链协同 Agent 实战专题](https://ai.codenice.cn/courses/supply-chain-agent?utm_source=github&utm_medium=chapter04&utm_campaign=ai-agent-atlas)）。
 
-继续阅读：[第二卷 · 编排、协作与模型层导览](README.md) · [上一章：Memory 长期记忆 4 层架构与防投毒](../01-input-and-knowledge/03-memory-4-layers-and-poisoning-defense.md) · [手机端：运行全流程 8 张图鉴](../../diagrams/agent-lifecycle/README.md) · [手机端：8 种核心模式 9 张图鉴](../../diagrams/agent-8-patterns/README.md)
+继续阅读：[第二卷 · 编排、协作与模型层导览](README.md) · [上一章：Memory 长期记忆 4 层架构与防投毒](../01-input-and-knowledge/03-memory-4-layers-and-poisoning-defense.md) · [下一章：Multi-Agent 多智能体协作与拆分红线](05-multi-agent-collaboration-and-boundaries.md) · [手机端：运行全流程 8 张图鉴](../../diagrams/agent-lifecycle/README.md) · [手机端：8 种核心模式 9 张图鉴](../../diagrams/agent-8-patterns/README.md)

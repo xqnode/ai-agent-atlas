@@ -45,3 +45,5 @@ jobs:
           python snippets/memory_poisoning_acl_guard.py
           python snippets/agent_loop_circuit_breaker.py
           python snippets/orchestration_router_fanout_guard.py
+          python snippets/multi_agent_delegation_guard.py
+          python snippets/multi_agent_write_arbiter.py

@@ -7,7 +7,7 @@
 | 章节 | 标题与核心拆解 | 状态 | 配套图鉴与代码 |
 | :--- | :--- | :---: | :--- |
 | [**第 04 章**](04-agent-lifecycle-and-orchestration-patterns.md) | **Agent 运行全流程与 8 种核心编排模式**<br>全生命周期 5 步受控状态机与三态出口、四维共享硬预算与原始输出指纹检环、确定性编排（串行/路由/并行）vs 自主控制流（ReAct/Plan-and-Execute/反思）、外硬内柔选型与阶段回滚 | **已完稿** | [运行全流程 8 图](../../diagrams/agent-lifecycle/README.md) · [8 种核心模式 9 图](../../diagrams/agent-8-patterns/README.md) · [运行闭环硬熔断](../../snippets/agent_loop_circuit_breaker.py) · [路由并发与回滚](../../snippets/orchestration_router_fanout_guard.py) |
-| **第 05 章** | **Multi-Agent 多智能体协作与拆分红线**<br>什么时候绝不该拆多 Agent；单 Agent / Sub-Agent / 多 Agent 三选一决策树；上下文隔离与写库权限归口 | 规划中 | 待上线 |
+| [**第 05 章**](05-multi-agent-collaboration-and-boundaries.md) | **Multi-Agent 多智能体协作与拆分红线**<br>什么时候绝不该拆多 Agent（四笔隐性成本）；单 Agent / Sub-Agent / 多 Agent 三选一决策树；三大协作拓扑、最小交接契约、权限单调收窄与单点写库仲裁 | **已完稿** | [Multi-Agent 核心架构图](../../diagrams/system-design-12-modules/07.png) · [4 组架构选型图鉴](../../diagrams/interview-4-tradeoffs/README.md) · [委派防环与权限护栏](../../snippets/multi_agent_delegation_guard.py) · [单点写库仲裁器](../../snippets/multi_agent_write_arbiter.py) |
 | **第 06 章** | **Model Router 模型路由、结构化输出与容灾**<br>按任务难度分层路由、JSON Schema + 强类型校验与有界自修正、流式首包前容灾切备与统一 `LLM_*` 抽象层 | 规划中 | 待上线 |
 
 ## 核心架构图鉴速览（模块 06–08）
@@ -20,7 +20,7 @@
 
 1. **优先确定性编排**：能用固定步骤 + 条件分支写清的业务流程，不要硬上全自主循环，减少不可控步数与延迟。
 2. **多 Agent 拆分要有硬理由**：只在需要上下文隔离、独立权限边界、不同规格模型分工或并行探索时再拆，写库必须收口到主控或确定性服务。
-3. **生产防坑代码**：[Agent 运行闭环与四维硬熔断](../../snippets/agent_loop_circuit_breaker.py)（对齐 `langgraph #6676/#9417`、`openai-agents-python #6541/#4412`、`deer-flow #8248/#8531`、`pydantic-ai #19671`）· [白名单路由、异步快停与阶段回滚](../../snippets/orchestration_router_fanout_guard.py)（对齐 `crewAI #9437`、`langgraph #10205/#9630/#8557`、`agentscope #4593/#4698`）
+3. **生产防坑代码**：[Agent 运行闭环与四维硬熔断](../../snippets/agent_loop_circuit_breaker.py)（对齐 `langgraph #6676/#9417`、`openai-agents-python #6541/#4412`、`deer-flow #8248/#8531`、`pydantic-ai #19671`）· [白名单路由、异步快停与阶段回滚](../../snippets/orchestration_router_fanout_guard.py)（对齐 `crewAI #9437`、`langgraph #10205/#9630/#8557`、`agentscope #4593/#4698`）· [多智能体委派防环与权限护栏](../../snippets/multi_agent_delegation_guard.py)（对齐 `opencode #71074`、`crewAI #8369`、`pydantic-ai #16826/#19432/#19733`、`gptme #6607`、`deer-flow #9610/#9729/#9776`、`openai-agents-python #6883/#6950/#5418`、`langgraph #9400`、`DS-Bot #4638`）· [单点写库仲裁与异步协调](../../snippets/multi_agent_write_arbiter.py)（对齐 `deer-flow #9466`、`langgraph #9315/#10088`、`pydantic-ai #19671`）
 4. **关联面试追问**：[第 1 / 3 / 4 / 18 题速答](../../interview/top-20-questions.md)
 
-上一卷：[第一卷 · 输入与知识层](../01-input-and-knowledge/README.md) · 精读：[第 04 章 · Agent 运行全流程与 8 种核心编排模式](04-agent-lifecycle-and-orchestration-patterns.md) · 下一卷：[第三卷 · 交互、协议与执行安全层](../03-interaction-and-safety/README.md)
+上一卷：[第一卷 · 输入与知识层](../01-input-and-knowledge/README.md) · 精读：[第 04 章 · Agent 运行全流程与 8 种核心编排模式](04-agent-lifecycle-and-orchestration-patterns.md) · [第 05 章 · Multi-Agent 多智能体协作与拆分红线](05-multi-agent-collaboration-and-boundaries.md) · 下一卷：[第三卷 · 交互、协议与执行安全层](../03-interaction-and-safety/README.md)

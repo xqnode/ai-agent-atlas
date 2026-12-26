@@ -1,4 +1,4 @@
-"""全仓零依赖自动化回归测试（覆盖 2 个 Starter、在线客户端与 10 个防坑 Snippet 的真实反例）。
+"""全仓零依赖自动化回归测试（覆盖 2 个 Starter、在线客户端与 12 个防坑 Snippet 的真实反例）。
 
 运行方式：
     python -m unittest discover -s tests -v
@@ -61,6 +61,21 @@ from memory_poisoning_acl_guard import (
     ScopedMemoryStore,
     build_isolated_query_filters,
     validate_identifier,
+)
+from multi_agent_delegation_guard import (
+    DelegationLedger,
+    DelegationPolicy,
+    HandoffLoopBreaker,
+    PrincipalContext,
+    filter_handoff_messages,
+    merge_inherited_tags,
+    validate_handoff_receipt,
+)
+from multi_agent_write_arbiter import (
+    SingleWriterArbiter,
+    SubagentTask,
+    WriteProposal,
+    run_coordinated_subagents,
 )
 from orchestration_router_fanout_guard import (
     FanoutBranch,
@@ -3198,6 +3213,785 @@ class TestProductionSnippets(unittest.TestCase):
         )
         self.assertEqual(opt_below.stop_reason, "stagnated")
         self.assertEqual(opt_below.rounds_run, 2)
+
+    def test_multi_agent_delegation_guard_topology_permissions_and_handoff_contract(self) -> None:
+        # 1. 身份与策略脏输入校验（拒裸字符串、空白标识与 bool 上限）
+        with self.assertRaises(TypeError):
+            PrincipalContext("t1", "u1", "r1", "read:orders")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            PrincipalContext(" t1 ", "u1", "r1", frozenset({"read:orders"}))
+        with self.assertRaises(ValueError):
+            DelegationPolicy(max_depth=True)  # type: ignore[arg-type]
+
+        policy = DelegationPolicy(
+            max_depth=2,
+            max_total_delegations=6,
+            max_fanout_per_parent=3,
+            max_calls_per_agent={"analyst": 2, "auditor": 1},
+            allow_write_scopes_in_subagent=False,
+        )
+        ledger = DelegationLedger(policy)
+        root = ledger.create_root(
+            agent_id="supervisor",
+            principal=PrincipalContext(
+                tenant_id="tenant_a",
+                user_id="u_01",
+                run_id="run_99",
+                granted_scopes=frozenset({"read:orders", "read:inv", "write:orders", "WRITE:ledger"}),
+                authority_source="end_user",
+                write_allowed=True,
+                interactive_approver=False,
+            ),
+            task_brief="排查订单延迟根因",
+            tags=["order-ops", "prod"],
+        )
+
+        # 2. 自委派（crewAI #8369）、非法模型参数可恢复拒收（openai-agents #5418）与裸字符串报错
+        d_self = ledger.request_delegation(root, target_agent_id="supervisor", requested_scopes={"read:orders"}, task_brief="self")
+        self.assertFalse(d_self.allowed)
+        self.assertEqual(d_self.reason, "self_delegation_blocked")
+
+        d_bad_args = ledger.request_delegation(root, target_agent_id="   ", requested_scopes={"read:orders"}, task_brief="ok")
+        self.assertFalse(d_bad_args.allowed)
+        self.assertEqual(d_bad_args.reason, "invalid_delegation_args")
+        self.assertIsNotNone(d_bad_args.error_feedback)
+
+        d_bad_scopes = ledger.request_delegation(root, target_agent_id="analyst", requested_scopes="read:orders", task_brief="ok")
+        self.assertFalse(d_bad_scopes.allowed)
+        self.assertEqual(d_bad_scopes.reason, "invalid_delegation_args")
+
+        # P2-1 回归：海量标签在修改账本前被拦截，绝不泄漏配额（也不留无审计消费）
+        tiny_ledger = DelegationLedger(DelegationPolicy(max_total_delegations=1))
+        tiny_root = tiny_ledger.create_root(agent_id="sup", principal=root.principal, task_brief="tiny")
+        d_too_many_tags = tiny_ledger.request_delegation(
+            tiny_root,
+            target_agent_id="w1",
+            requested_scopes={"read:orders"},
+            task_brief="tags",
+            tags=[f"t-{i}" for i in range(4093)],
+        )
+        self.assertFalse(d_too_many_tags.allowed)
+        self.assertEqual(d_too_many_tags.reason, "invalid_delegation_args")
+        self.assertTrue(
+            tiny_ledger.request_delegation(tiny_root, target_agent_id="w1", requested_scopes={"read:orders"}, task_brief="ok").allowed
+        )
+
+        # P2-5 回归：开启 require_live_policy=True 时，缺失宿主实时策略快照直接 fail-closed 拒绝
+        strict_live = DelegationLedger(DelegationPolicy(require_live_policy=True))
+        strict_root = strict_live.create_root(agent_id="sup", principal=root.principal, task_brief="strict")
+        d_no_live = strict_live.request_delegation(strict_root, target_agent_id="analyst", requested_scopes={"read:orders"}, task_brief="no live")
+        self.assertFalse(d_no_live.allowed)
+        self.assertEqual(d_no_live.reason, "missing_live_policy_snapshot")
+
+        # 3. 权限单调收窄、实时策略撤销（deer-flow #9610）与大小写写权限拦截（gptme #6607 / pydantic-ai #19733）
+        d_esc = ledger.request_delegation(root, target_agent_id="analyst", requested_scopes={"read:orders", "read:salary"}, task_brief="esc")
+        self.assertFalse(d_esc.allowed)
+        self.assertEqual(d_esc.reason, "privilege_escalation_blocked")
+
+        d_revoked = ledger.request_delegation(
+            root,
+            target_agent_id="analyst",
+            requested_scopes={"read:orders"},
+            task_brief="revoked",
+            live_policy_scopes={"read:inv"},
+        )
+        self.assertFalse(d_revoked.allowed)
+        self.assertEqual(d_revoked.reason, "live_policy_denied")
+
+        d_write_upper = ledger.request_delegation(root, target_agent_id="analyst", requested_scopes={"WRITE:ledger"}, task_brief="write")
+        self.assertFalse(d_write_upper.allowed)
+        self.assertEqual(d_write_upper.reason, "unattended_or_disallowed_write_scope")
+
+        # 4. 合法派生 + 权威降级（pydantic-ai #19432）+ 标签去重（langgraph #9400）+ 过滤孤立 tool_call（openai-agents #6883 / #6950）
+        history = [
+            {"role": "user", "content": "排查 4092 异常"},
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {"id": "c_pub", "name": "lookup_public", "arguments": "{}"},
+                    {"id": "c_sec", "name": "lookup_secret", "arguments": "{}"},
+                ],
+            },
+            {"role": "tool", "tool_call_id": "c_pub", "name": "lookup_public", "content": "公开状态正常"},
+            {"role": "tool", "tool_call_id": "c_sec", "name": "lookup_secret", "content": "内部底价机密"},
+            {"role": "tool", "tool_call_id": "c_orphan", "name": "lookup_public", "content": "无前置调用孤立回执"},
+            {"role": "assistant", "content": "已初步定位。"},
+        ]
+        d1 = ledger.request_delegation(
+            root,
+            target_agent_id="analyst",
+            requested_scopes={"read:orders"},
+            task_brief="只读核查订单状态",
+            tags=["order-ops", "lvl1"],
+            context_messages=history,
+            keep_tool_messages=True,
+            allowed_tool_names={"lookup_public"},
+        )
+        self.assertTrue(d1.allowed and d1.envelope is not None)
+        child = d1.envelope
+        assert child is not None
+        self.assertEqual(child.principal.authority_source, "delegated_agent")
+        self.assertEqual(child.tags, ("order-ops", "prod", "lvl1"))
+        # 仅保留合法配对的 lookup_public，敏感 lookup_secret 及其调用和重复孤立回执全部裁剪
+        self.assertEqual(len(child.context_messages), 4)
+        asst_calls = child.context_messages[1]["tool_calls"]
+        self.assertEqual([c["id"] for c in asst_calls], ["c_pub"])
+        tool_msgs = [m for m in child.context_messages if m["role"] == "tool"]
+        self.assertEqual(len(tool_msgs), 1)
+        self.assertEqual(tool_msgs[0]["name"], "lookup_public")
+
+        # messages-only 过滤：所有 tool 与空壳 assistant 被干净剔除，无孤立 tool_call
+        msg_only = filter_handoff_messages(history, keep_tool_messages=False)
+        self.assertEqual([m["role"] for m in msg_only], ["user", "assistant"])
+        self.assertEqual(merge_inherited_tags(("a", "b"), ("b", "c", "a")), ("a", "b", "c"))
+
+        # P2-2 回归：外层 name 与 function.name 冲突被拒，且禁止跨 user 消息配对孤立 tool 回执
+        spoofed_msgs = [
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "1", "name": "public", "function": {"name": "secret"}}]},
+            {"role": "tool", "tool_call_id": "1", "name": "public", "content": "x"},
+        ]
+        self.assertEqual(filter_handoff_messages(spoofed_msgs, keep_tool_messages=True, allowed_tool_names={"public"}), [])
+        interleaved_msgs = [
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "2", "name": "public", "arguments": "{}"}]},
+            {"role": "user", "content": "next"},
+            {"role": "tool", "tool_call_id": "2", "name": "public", "content": "late"},
+        ]
+        cleaned_interleaved = filter_handoff_messages(interleaved_msgs, keep_tool_messages=True, allowed_tool_names={"public"})
+        self.assertEqual(cleaned_interleaved, [{"role": "user", "content": "next"}])
+
+        # 终版复验 P1-1 回归：连续区块内重复 tool_call_id 混入敏感回执时整组拒收，绝不泄露 secret
+        dup_id_msgs = [
+            {"role": "assistant", "content": "", "tool_calls": [{"id": "c", "name": "public", "arguments": "{}"}]},
+            {"role": "tool", "tool_call_id": "c", "name": "secret", "content": "secret_leak"},
+            {"role": "tool", "tool_call_id": "c", "name": "public", "content": "public_ok"},
+        ]
+        self.assertEqual(filter_handoff_messages(dup_id_msgs, keep_tool_messages=True, allowed_tool_names={"public"}), [])
+
+        # 终版复验 P2-7 回归：context_messages 含 NaN 时统一转可恢复拒收并记父审计，0 配额泄漏
+        nan_ctx_ledger = DelegationLedger(DelegationPolicy(max_total_delegations=1))
+        nan_root = nan_ctx_ledger.create_root(agent_id="sup", principal=root.principal, task_brief="nan_ctx")
+        d_nan_ctx = nan_ctx_ledger.request_delegation(
+            nan_root,
+            target_agent_id="analyst",
+            requested_scopes={"read:orders"},
+            task_brief="bad_ctx",
+            context_messages=[{"role": "user", "content": float("nan")}],
+        )
+        self.assertFalse(d_nan_ctx.allowed)
+        self.assertEqual(d_nan_ctx.reason, "invalid_context_messages")
+        self.assertEqual(len(nan_ctx_ledger.audit_events()), 1)
+        self.assertTrue(
+            nan_ctx_ledger.request_delegation(nan_root, target_agent_id="analyst", requested_scopes={"read:orders"}, task_brief="ok").allowed
+        )
+
+        # 5. 深度=2 合法派生，但禁止反向回呼任意祖先（opencode #71074）与越深派生（depth=3）
+        d2 = ledger.request_delegation(child, target_agent_id="auditor", requested_scopes={"read:orders"}, task_brief="二级复核", tags=["order-ops", "lvl2"])
+        self.assertTrue(d2.allowed and d2.envelope is not None)
+        grand = d2.envelope
+        assert grand is not None
+        self.assertEqual(grand.tags, ("order-ops", "prod", "lvl1", "lvl2"))
+
+        d_back_root = ledger.request_delegation(grand, target_agent_id="supervisor", requested_scopes={"read:orders"}, task_brief="回呼根")
+        self.assertFalse(d_back_root.allowed)
+        self.assertEqual(d_back_root.reason, "ancestor_cycle_blocked")
+
+        d_back_parent = ledger.request_delegation(grand, target_agent_id="analyst", requested_scopes={"read:orders"}, task_brief="回呼父")
+        self.assertFalse(d_back_parent.allowed)
+        self.assertEqual(d_back_parent.reason, "ancestor_cycle_blocked")
+
+        d_too_deep = ledger.request_delegation(grand, target_agent_id="leaf_worker", requested_scopes={"read:orders"}, task_brief="越深")
+        self.assertFalse(d_too_deep.allowed)
+        self.assertEqual(d_too_deep.reason, "max_depth_exceeded")
+
+        # 6. 并发竞态校验单 Agent max_calls 配额（pydantic-ai #16826）：严格只放行剩余 1 次
+        barrier = threading.Barrier(4, timeout=3.0)
+
+        def race_delegate(idx: int) -> bool:
+            barrier.wait()
+            dec = ledger.request_delegation(root, target_agent_id="analyst", requested_scopes={"read:orders"}, task_brief=f"job-{idx}")
+            return dec.allowed
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            futs = [pool.submit(race_delegate, i) for i in range(4)]
+            granted_count = sum(1 for f in futs if f.result())
+        self.assertEqual(granted_count, 1)
+
+        # 7. 跨 ledger 伪造信封直接报错
+        other_ledger = DelegationLedger(policy)
+        other_root = other_ledger.create_root(agent_id="supervisor", principal=root.principal, task_brief="fake")
+        with self.assertRaises(ValueError):
+            ledger.request_delegation(other_root, target_agent_id="x", requested_scopes={"read:orders"}, task_brief="hi")
+
+        # 8. 回执校验拦截跨租户、NaN/Inf（deer-flow #9776）、循环引用与 DAG 炸弹，并上卷 is_subagent=True 审计（deer-flow #9729）
+        self.assertFalse(
+            ledger.validate_receipt(
+                child,
+                {"task_id": child.task_id, "agent_id": "analyst", "tenant_id": "tenant_b", "status": "ok", "summary": "跨租户伪造"},
+            ).valid
+        )
+        self.assertFalse(
+            ledger.validate_receipt(
+                child,
+                {"task_id": child.task_id, "agent_id": "analyst", "tenant_id": "tenant_a", "status": "ok", "summary": "含 Inf", "artifacts": {"v": float("inf")}},
+            ).valid
+        )
+        cyc: dict[str, Any] = {}
+        cyc["self"] = cyc
+        self.assertFalse(
+            validate_handoff_receipt(
+                {"task_id": "t1", "agent_id": "a1", "tenant_id": "ten", "status": "ok", "summary": "cyc", "artifacts": cyc},
+                expected_task_id="t1",
+                expected_agent_id="a1",
+                expected_tenant_id="ten",
+            ).valid
+        )
+        # P1-2 回归：回执内部 proposed_writes 声明跨租户 tenant_id 直接拒收
+        bad_prop_tenant = ledger.validate_receipt(
+            child,
+            {
+                "task_id": child.task_id,
+                "agent_id": "analyst",
+                "tenant_id": "tenant_a",
+                "status": "ok",
+                "summary": "试图夹带跨租户写提案",
+                "proposed_writes": [{"tenant_id": "tenant_b", "resource": "ord:1"}],
+            },
+        )
+        self.assertFalse(bad_prop_tenant.valid)
+        self.assertEqual(bad_prop_tenant.reason, "proposed_write_tenant_mismatch")
+
+        good_r = ledger.validate_receipt(
+            child,
+            {
+                "task_id": child.task_id,
+                "agent_id": "analyst",
+                "tenant_id": "tenant_a",
+                "status": "ok",
+                "summary": "定位完成",
+                "evidence": ["sql:ord_1"],
+                "artifacts": {"delayed": 3},
+                "proposed_writes": [{"resource": "ord:1", "patch": {"note": "delayed"}}],
+            },
+        )
+        self.assertTrue(good_r.valid and good_r.receipt is not None)
+        audits = ledger.audit_events()
+        self.assertTrue(any(ev.event_type == "delegation_denied" and ev.is_subagent for ev in audits))
+        self.assertTrue(any(ev.event_type == "receipt_rejected" and ev.is_subagent for ev in audits))
+
+        # 9. 交互式写权限特例：显式开启全部门槛（含实时策略快照）才放行，且子级自动丧失 interactive_approver 防向孙级扩散
+        interactive_ledger = DelegationLedger(DelegationPolicy(allow_write_scopes_in_subagent=True))
+        i_root = interactive_ledger.create_root(
+            agent_id="lead",
+            principal=PrincipalContext(
+                tenant_id="tenant_a",
+                user_id="u_admin",
+                run_id="run_w",
+                granted_scopes=frozenset({"write:draft"}),
+                write_allowed=True,
+                interactive_approver=True,
+            ),
+            task_brief="交互审批模式",
+        )
+        # 缺实时策略快照时即使开启交互审批仍拒收写权限
+        d_no_snap_w = interactive_ledger.request_delegation(
+            i_root,
+            target_agent_id="editor",
+            requested_scopes={"write:draft"},
+            task_brief="缺快照",
+            allow_write_override=True,
+        )
+        self.assertFalse(d_no_snap_w.allowed)
+        self.assertEqual(d_no_snap_w.reason, "unattended_or_disallowed_write_scope")
+
+        d_ok_w = interactive_ledger.request_delegation(
+            i_root,
+            target_agent_id="editor",
+            requested_scopes={"write:draft"},
+            task_brief="编辑草稿",
+            live_policy_scopes={"write:draft"},
+            allow_write_override=True,
+        )
+        self.assertTrue(d_ok_w.allowed and d_ok_w.envelope is not None)
+        assert d_ok_w.envelope is not None
+        self.assertFalse(d_ok_w.envelope.principal.interactive_approver)
+        d_grand_w = interactive_ledger.request_delegation(
+            d_ok_w.envelope,
+            target_agent_id="sub_editor",
+            requested_scopes={"write:draft"},
+            task_brief="继续传写权限",
+            live_policy_scopes={"write:draft"},
+            allow_write_override=True,
+        )
+        self.assertFalse(d_grand_w.allowed)
+        self.assertEqual(d_grand_w.reason, "unattended_or_disallowed_write_scope")
+
+        # 10. 空推进与乒乓移交熔断器（DS-Bot #4638 / semantic-router #10153）
+        hb = HandoffLoopBreaker(max_hops=4, max_empty_handoffs=2, max_ping_pong_repeats=2)
+        self.assertFalse(hb.record_handoff("a", "a", artifact_state={"v": 1}).allowed)
+        self.assertTrue(hb.record_handoff("a", "b", artifact_state={"v": 1}).allowed)
+        # 无新进展立即回传 a -> 触发乒乓熔断
+        v_pp = hb.record_handoff("b", "a", artifact_state={"v": 1})
+        self.assertFalse(v_pp.allowed)
+        self.assertEqual(v_pp.stop_reason, "handoff_ping_pong_detected")
+        # 产生真实进展后允许正常流转，连续 2 次无进展空移交触发 empty_handoff_loop_detected
+        self.assertTrue(hb.record_handoff("b", "c", artifact_state={"v": 2}).allowed)
+        self.assertTrue(hb.record_handoff("c", "d", artifact_state={"v": 2}).allowed)
+        v_empty = hb.record_handoff("d", "e", artifact_state={"v": 2})
+        self.assertFalse(v_empty.allowed)
+        self.assertEqual(v_empty.stop_reason, "empty_handoff_loop_detected")
+
+    def test_multi_agent_write_arbiter_single_writer_cas_and_async_coordinator(self) -> None:
+        # 1. WriteProposal 脏输入与外部篡改免疫
+        with self.assertRaises(ValueError):
+            WriteProposal("p1", "w1", "t1", "res1", True, "k1", {"a": 1})  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            WriteProposal("p1", "w1", "t1", "res1", 1, "k1", {"a": float("nan")})
+        raw_patch = {"nested": [1, 2]}
+        prop_imm = WriteProposal("p-imm", "w1", "tenant_a", "order:1", 1, "k-imm", raw_patch)
+        raw_patch["nested"].append(999)
+        self.assertEqual(prop_imm.patch_copy(), {"nested": [1, 2]})
+
+        arbiter = SingleWriterArbiter()
+        arbiter.seed_resource("tenant_a", "order:1", {"qty": 10, "status": "open", "flag": 0}, version=1)
+        arbiter.seed_resource("tenant_b", "order:1", {"qty": 99}, version=1)
+
+        # P1-1 回归：同 proposal_id 翻转 requires_approval 禁止被当成草稿重放；宿主 approval_policy 兜底不信子 Agent 自报
+        p_no_app = WriteProposal("p-flip", "w_a", "tenant_a", "order:1", 1, "idem-flip", {"note": "x"}, requires_approval=False)
+        p_yes_app = WriteProposal("p-flip", "w_a", "tenant_a", "order:1", 1, "idem-flip", {"note": "x"}, requires_approval=True)
+        arbiter.submit_draft(p_no_app, caller_role="worker")
+        with self.assertRaises(ValueError):
+            arbiter.submit_draft(p_yes_app, caller_role="worker")
+        guarded_arb = SingleWriterArbiter(approval_policy=lambda p: "qty" in p.patch)
+        guarded_arb.seed_resource("tenant_a", "order:pol", {"qty": 1}, version=1)
+        guarded_arb.submit_draft(WriteProposal("p-pol", "w_a", "tenant_a", "order:pol", 1, "idem-pol", {"qty": 5}, requires_approval=False))
+        self.assertEqual(guarded_arb.commit_proposal("tenant_a", "p-pol", caller_role="supervisor").status, "waiting_approval")
+
+        # 终版复验 P1-3 回归：approval_policy 在锁外执行，回调内读取 arbiter.read_resource 不死锁；策略抛错保守拒收
+        reentrant_arb: SingleWriterArbiter | None = None
+
+        def policy_reads_resource(p: WriteProposal) -> bool:
+            assert reentrant_arb is not None
+            old = reentrant_arb.read_resource(p.tenant_id, p.target_resource)
+            return old.data["qty"] != p.patch["qty"]
+
+        reentrant_arb = SingleWriterArbiter(approval_policy=policy_reads_resource)
+        reentrant_arb.seed_resource("tenant_a", "order:re", {"qty": 1}, version=1)
+        reentrant_arb.submit_draft(WriteProposal("p-re", "w_a", "tenant_a", "order:re", 1, "idem-re", {"qty": 9}))
+        self.assertEqual(reentrant_arb.commit_proposal("tenant_a", "p-re", caller_role="supervisor").status, "waiting_approval")
+        self.assertEqual(
+            reentrant_arb.commit_proposal("tenant_a", "p-re", caller_role="supervisor", approver_id="mgr_bob").status,
+            "committed",
+        )
+        boom_pol_arb = SingleWriterArbiter(approval_policy=lambda _p: (_ for _ in ()).throw(RuntimeError("pol_down")))
+        boom_pol_arb.seed_resource("tenant_a", "order:bp", {"qty": 1}, version=1)
+        boom_pol_arb.submit_draft(WriteProposal("p-bp", "w_a", "tenant_a", "order:bp", 1, "idem-bp", {"qty": 2}))
+        self.assertEqual(boom_pol_arb.commit_proposal("tenant_a", "p-bp", caller_role="supervisor").status, "validation_failed")
+
+        # P1-5 回归：seed_resource 禁止覆盖同版本资源；reset_resource 单调递增版本使在途 CAS 必然失败
+        with self.assertRaises(ValueError):
+            arbiter.seed_resource("tenant_a", "order:1", {"qty": 2}, version=1)
+        reset_arb = SingleWriterArbiter()
+        reset_arb.seed_resource("tenant_a", "doc:1", {"x": 1}, version=1)
+        reset_arb.submit_draft(WriteProposal("p-res", "w1", "tenant_a", "doc:1", 1, "idem-res", {"y": 1}))
+
+        def reset_mid_validation(_s: Mapping[str, Any]) -> tuple[bool, str | None]:
+            reset_arb.reset_resource("tenant_a", "doc:1", {"x": 2})
+            return True, None
+
+        res_reset = reset_arb.commit_proposal("tenant_a", "p-res", caller_role="supervisor", validator=reset_mid_validation)
+        self.assertEqual(res_reset.status, "conflict_stale_version")
+        self.assertEqual(reset_arb.read_resource("tenant_a", "doc:1").data, {"x": 2})
+
+        # P2-4 回归：合法大补丁构造后提交不因 digest 包装爆节点上限；合并超总上限转 validation_failed 不崩溃
+        lim_arb = SingleWriterArbiter()
+        lim_arb.seed_resource("tenant_a", "big:1", {"a": [0] * 3000}, version=1)
+        p_big = WriteProposal("p-big", "w1", "tenant_a", "big:1", 1, "idem-big", {"b": [0] * 2040})
+        lim_arb.submit_draft(p_big, caller_role="worker")
+        big_res = lim_arb.commit_proposal("tenant_a", "p-big", caller_role="supervisor")
+        self.assertEqual(big_res.status, "validation_failed")
+        self.assertIn("merged_state_limit_exceeded", big_res.error or "")
+        self.assertEqual(lim_arb.read_resource("tenant_a", "big:1").version, 1)
+
+        # 2. 写库角色硬隔离 + 跨租户隔离 + 高危审批防子 Agent 自审
+        p_hi = WriteProposal("p-hi", "w_order", "tenant_a", "order:1", 1, "idem-hi", {"qty": 20}, requires_approval=True)
+        arbiter.submit_draft(p_hi, caller_role="subagent")
+        with self.assertRaises(PermissionError):
+            arbiter.commit_proposal("tenant_a", "p-hi", caller_role="subagent")
+        # 跨租户看不到 tenant_a 草稿
+        self.assertEqual(arbiter.commit_proposal("tenant_b", "p-hi", caller_role="supervisor").status, "not_found")
+        # 缺少人工审批 -> waiting_approval 且 0 写库
+        wait_res = arbiter.commit_proposal("tenant_a", "p-hi", caller_role="supervisor")
+        self.assertEqual(wait_res.status, "waiting_approval")
+        self.assertEqual(arbiter.read_resource("tenant_a", "order:1").version, 1)
+        # 子 Agent 试图自审 -> PermissionError
+        with self.assertRaises(PermissionError):
+            arbiter.commit_proposal("tenant_a", "p-hi", caller_role="supervisor", approver_id="w_order")
+        with self.assertRaises(PermissionError):
+            arbiter.commit_proposal("tenant_a", "p-hi", caller_role="supervisor", approver_id="subagent:bot")
+        # 校验回调返回脏 truthy 字符串 "false" -> 拒绝提交不升版
+        bad_val = arbiter.commit_proposal(
+            "tenant_a",
+            "p-hi",
+            caller_role="supervisor",
+            approver_id="mgr_alice",
+            validator=lambda _s: ("false", "bad"),  # type: ignore[arg-type,return-value]
+        )
+        self.assertEqual(bad_val.status, "validation_failed")
+        self.assertEqual(arbiter.read_resource("tenant_a", "order:1").version, 1)
+
+        # 3. 8 线程并发重复提交同一提案（langgraph #9315 幂等防重）：恰好 1 次新提交 + 7 次重放
+        b_idem = threading.Barrier(8, timeout=3.0)
+
+        def race_same_commit() -> Any:
+            b_idem.wait()
+            return arbiter.commit_proposal("tenant_a", "p-hi", caller_role="supervisor", approver_id="mgr_alice")
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            res_list = [f.result() for f in [pool.submit(race_same_commit) for _ in range(8)]]
+        self.assertEqual(sum(1 for r in res_list if r.committed and not r.replayed), 1)
+        self.assertEqual(sum(1 for r in res_list if r.committed and r.replayed), 7)
+        self.assertEqual(arbiter.read_resource("tenant_a", "order:1").version, 2)
+        self.assertEqual(arbiter.read_resource("tenant_b", "order:1").data["qty"], 99)
+
+        # 复用相同幂等键但篡改载荷 -> idempotency_conflict
+        p_tamper = WriteProposal("p-tamper", "w_order", "tenant_a", "order:1", 2, "idem-hi", {"qty": 999})
+        arbiter.submit_draft(p_tamper, caller_role="worker")
+        tamp_res = arbiter.commit_proposal("tenant_a", "p-tamper", caller_role="supervisor")
+        self.assertEqual(tamp_res.status, "idempotency_conflict")
+
+        # 4. 双线程并发 CAS 竞态（deer-flow #9466）：两份不同提案同指 v2，通过 Barrier 在 validator 同步冲撞 -> 1 胜 1 冲突
+        p_race1 = WriteProposal("p-r1", "w1", "tenant_a", "order:1", 2, "idem-r1", {"status": "packed"})
+        p_race2 = WriteProposal("p-r2", "w2", "tenant_a", "order:1", 2, "idem-r2", {"status": "cancelled"})
+        arbiter.submit_draft(p_race1, caller_role="worker")
+        arbiter.submit_draft(p_race2, caller_role="worker")
+        b_cas = threading.Barrier(2, timeout=3.0)
+
+        def cas_validator(_s: Mapping[str, Any]) -> tuple[bool, str | None]:
+            b_cas.wait()
+            return True, None
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            f1 = pool.submit(arbiter.commit_proposal, "tenant_a", "p-r1", caller_role="supervisor", validator=cas_validator)
+            f2 = pool.submit(arbiter.commit_proposal, "tenant_a", "p-r2", caller_role="supervisor", validator=cas_validator)
+            r1, r2 = f1.result(), f2.result()
+        self.assertEqual({r1.status, r2.status}, {"committed", "conflict_stale_version"})
+        self.assertEqual(arbiter.read_resource("tenant_a", "order:1").version, 3)
+
+        # 5. 多 Worker 字段级冲突检测：含 True vs 1 区分（绝不因 Python True==1 静默覆盖）+ 并发同批幂等重放
+        p_bool = WriteProposal("p-bool", "w1", "tenant_a", "order:1", 3, "idem-b1", {"flag": True})
+        p_int = WriteProposal("p-int", "w2", "tenant_a", "order:1", 3, "idem-b2", {"flag": 1})
+        arbiter.submit_draft(p_bool, caller_role="worker")
+        arbiter.submit_draft(p_int, caller_role="worker")
+        clash_bi = arbiter.merge_worker_drafts("tenant_a", ["p-bool", "p-int"], caller_role="supervisor")
+        self.assertEqual(clash_bi.status, "conflict_field_overlap")
+        self.assertEqual(clash_bi.conflict_keys, ("flag",))
+
+        p_ok1 = WriteProposal("p-m1", "w1", "tenant_a", "order:1", 3, "idem-m1", {"warehouse": "ec"})
+        p_ok2 = WriteProposal("p-m2", "w2", "tenant_a", "order:1", 3, "idem-m2", {"carrier": "sf"})
+        arbiter.submit_draft(p_ok1, caller_role="worker")
+        arbiter.submit_draft(p_ok2, caller_role="worker")
+        b_batch = threading.Barrier(2, timeout=3.0)
+
+        def batch_val(_s: Mapping[str, Any]) -> tuple[bool, str | None]:
+            b_batch.wait()
+            return True, None
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            fb1 = pool.submit(arbiter.merge_worker_drafts, "tenant_a", ["p-m1", "p-m2"], caller_role="supervisor", validator=batch_val)
+            fb2 = pool.submit(arbiter.merge_worker_drafts, "tenant_a", ["p-m1", "p-m2"], caller_role="supervisor", validator=batch_val)
+            mb1, mb2 = fb1.result(), fb2.result()
+        self.assertTrue(mb1.committed and mb2.committed)
+        self.assertEqual(sum(1 for m in (mb1, mb2) if not m.replayed), 1)
+        self.assertEqual(sum(1 for m in (mb1, mb2) if m.replayed), 1)
+        self.assertEqual(arbiter.read_resource("tenant_a", "order:1").version, 4)
+
+        # 6. 异步多子 Agent 协调器：联动第 04 章 SharedUsageTracker 共享父预算 + 高精度超时清理 + 失控协程防挂起 + 原子草稿暂存
+        async def run_async_suite() -> None:
+            # 6a. 父预算只够 2 步（max_steps=2, max_cost=0.10），第 3 个子 Agent 被 budget_denied 拦截
+            parent_tracker = SharedUsageTracker(RunBudget(max_steps=2, max_tool_calls=10, max_wall_seconds=10.0, max_cost_usd=0.10))
+            cleaned_slow = False
+
+            async def fast_w() -> dict[str, Any]:
+                await asyncio.sleep(0.01)
+                return {
+                    "summary": "fast ok",
+                    "cost_usd": 0.03,
+                    "proposals": [
+                        WriteProposal("p-async-1", "a_fast", "tenant_a", "order:1", 4, "idem-a1", {"audit": "passed"}),
+                    ],
+                }
+
+            async def slow_w() -> dict[str, Any]:
+                await asyncio.sleep(2.0)
+                return {"summary": "late", "cost_usd": 0.03}
+
+            def on_slow_cancel() -> None:
+                nonlocal cleaned_slow
+                cleaned_slow = True
+
+            async def denied_w() -> dict[str, Any]:
+                return {"summary": "should not run", "cost_usd": 0.03}
+
+            rep = await run_coordinated_subagents(
+                [
+                    SubagentTask("t1", "a_fast", fast_w, required=True, estimated_cost_usd=0.04),
+                    SubagentTask("t2", "a_slow", slow_w, required=False, timeout_seconds=0.05, estimated_cost_usd=0.04, on_cancel=on_slow_cancel),
+                    SubagentTask("t3", "a_third", denied_w, required=False, estimated_cost_usd=0.04),
+                ],
+                arbiter=arbiter,
+                tenant_id="tenant_a",
+                budget_tracker=parent_tracker,
+                max_concurrency=1,
+                default_task_timeout=0.5,
+                total_timeout=2.0,
+                cleanup_timeout=0.1,
+            )
+            self.assertTrue(rep.succeeded)
+            self.assertEqual(rep.outcomes["t1"].status, "ok")
+            self.assertEqual(rep.outcomes["t2"].status, "timed_out")
+            self.assertTrue(cleaned_slow)
+            self.assertEqual(rep.outcomes["t3"].status, "budget_denied")
+            self.assertEqual(rep.staged_proposal_ids, ("p-async-1",))
+            # 子 Agent 运行期间正式资源仍未变更（v4），且父预算记账含实际 0.03 + 超时保守上界 0.04
+            self.assertEqual(arbiter.read_resource("tenant_a", "order:1").version, 4)
+            snap = parent_tracker.snapshot()
+            self.assertEqual(snap.steps, 2)
+            self.assertAlmostEqual(snap.cost_usd, 0.07, places=5)
+
+            # 6b. 子 Agent 返回一半合法一半越权 worker_id 的提案列表 -> submit_drafts_atomic 整体拒收，0 脏草稿残留
+            async def spoof_worker() -> dict[str, Any]:
+                return {
+                    "summary": "spoof",
+                    "proposals": [
+                        WriteProposal("p-spoof-ok", "a_spoof", "tenant_a", "order:1", 4, "idem-sp1", {"x": 1}),
+                        WriteProposal("p-spoof-bad", "other_agent", "tenant_a", "order:1", 4, "idem-sp2", {"y": 2}),
+                    ],
+                }
+
+            rep_spoof = await run_coordinated_subagents(
+                [SubagentTask("t-sp", "a_spoof", spoof_worker, required=True)],
+                arbiter=arbiter,
+                tenant_id="tenant_a",
+                default_task_timeout=0.5,
+                total_timeout=1.0,
+            )
+            self.assertFalse(rep_spoof.succeeded)
+            self.assertEqual(rep_spoof.outcomes["t-sp"].status, "invalid_output")
+            # 第一份提案绝不能残留在草稿区
+            self.assertEqual(arbiter.commit_proposal("tenant_a", "p-spoof-ok", caller_role="supervisor").status, "not_found")
+
+            # P1-2 回归：协调器绑定 tenant_id="tenant_a"，跨租户指向 tenant_b 的提案直接拦截
+            async def cross_tenant_worker() -> dict[str, Any]:
+                return {
+                    "summary": "cross",
+                    "proposals": [WriteProposal("p-xten", "a_xten", "tenant_b", "order:1", 1, "idem-xt", {"qty": 1})],
+                }
+
+            rep_xt = await run_coordinated_subagents(
+                [SubagentTask("t-xt", "a_xten", cross_tenant_worker, required=True)],
+                arbiter=arbiter,
+                tenant_id="tenant_a",
+            )
+            self.assertFalse(rep_xt.succeeded)
+            self.assertEqual(rep_xt.outcomes["t-xt"].status, "invalid_output")
+            self.assertEqual(arbiter.commit_proposal("tenant_b", "p-xten", caller_role="supervisor").status, "not_found")
+
+            # P1-3 回归：事后实际费用 0.20 击穿父预算 0.10 -> 拒存提案、停新任务且 succeeded=False；结算失败同样 succeeded=False
+            over_tracker = SharedUsageTracker(RunBudget(max_steps=4, max_tool_calls=10, max_wall_seconds=10.0, max_cost_usd=0.10))
+
+            async def overspend_worker() -> dict[str, Any]:
+                return {
+                    "summary": "expensive",
+                    "cost_usd": 0.20,
+                    "proposals": [WriteProposal("p-over", "a_over", "tenant_a", "order:1", 4, "idem-over", {"x": 1})],
+                }
+
+            rep_over = await run_coordinated_subagents(
+                [SubagentTask("t-over", "a_over", overspend_worker, required=False, estimated_cost_usd=0.04)],
+                arbiter=arbiter,
+                tenant_id="tenant_a",
+                budget_tracker=over_tracker,
+            )
+            self.assertFalse(rep_over.succeeded)
+            self.assertEqual(rep_over.outcomes["t-over"].status, "budget_denied")
+            self.assertEqual(arbiter.commit_proposal("tenant_a", "p-over", caller_role="supervisor").status, "not_found")
+
+            clock_calls = [0]
+
+            def broken_settle_clock() -> float:
+                clock_calls[0] += 1
+                # 前两次（初始化 + reserve_step_ticket）返回正常时间，后续 3 次 settle 重试全返 NaN
+                return 0.0 if clock_calls[0] <= 2 else float("nan")
+
+            bad_clk_tracker = SharedUsageTracker(RunBudget(max_steps=2, max_tool_calls=5, max_wall_seconds=10.0, max_cost_usd=0.10), clock=broken_settle_clock)
+
+            async def cheap_ok() -> dict[str, Any]:
+                return {"summary": "ok", "cost_usd": 0.01}
+
+            rep_clk = await run_coordinated_subagents(
+                [SubagentTask("t-clk", "a_clk", cheap_ok, required=False, estimated_cost_usd=0.04)],
+                budget_tracker=bad_clk_tracker,
+            )
+            self.assertFalse(rep_clk.succeeded)
+            self.assertIn("__budget__", rep_clk.cleanup_errors)
+
+            # P1-4 回归：max_concurrency=1 时正常释放槽位必须晚于结算与 fail_fast 置位
+            seq_tracker = SharedUsageTracker(RunBudget(max_steps=4, max_tool_calls=10, max_wall_seconds=10.0, max_cost_usd=0.10))
+            rep_seq = await run_coordinated_subagents(
+                [
+                    SubagentTask("s-1", "a1", cheap_ok, required=True, estimated_cost_usd=0.08),
+                    SubagentTask("s-2", "a2", cheap_ok, required=True, estimated_cost_usd=0.08),
+                ],
+                budget_tracker=seq_tracker,
+                max_concurrency=1,
+            )
+            self.assertTrue(rep_seq.succeeded)
+            self.assertEqual(rep_seq.outcomes["s-2"].status, "ok")
+
+            ran_second = [0]
+
+            async def boom_first() -> dict[str, Any]:
+                raise RuntimeError("boom")
+
+            async def should_skip_second() -> dict[str, Any]:
+                ran_second[0] += 1
+                return {"summary": "ran"}
+
+            rep_ff = await run_coordinated_subagents(
+                [
+                    SubagentTask("ff-1", "a1", boom_first, required=True),
+                    SubagentTask("ff-2", "a2", should_skip_second, required=True),
+                ],
+                max_concurrency=1,
+                fail_fast=True,
+            )
+            self.assertFalse(rep_ff.succeeded)
+            self.assertEqual(ran_second[0], 0)
+
+            # P2-3 回归：唯一可选任务同步阻塞超全局截止线 -> total_timed_out=True 且 succeeded=False；清理钩子超时 -> succeeded=False
+            async def sync_block_opt() -> dict[str, Any]:
+                import time as _t
+
+                _t.sleep(0.05)
+                return {"summary": "late"}
+
+            rep_sync_to = await run_coordinated_subagents(
+                [SubagentTask("opt-blk", "a_blk", sync_block_opt, required=False, timeout_seconds=0.5)],
+                total_timeout=0.02,
+            )
+            self.assertTrue(rep_sync_to.total_timed_out)
+            self.assertFalse(rep_sync_to.succeeded)
+
+            async def slow_cleanup_hook() -> None:
+                await asyncio.sleep(1.0)
+
+            async def slow_opt() -> dict[str, Any]:
+                await asyncio.sleep(1.0)
+                return {"summary": "never"}
+
+            rep_cln_to = await run_coordinated_subagents(
+                [SubagentTask("opt-cln", "a_cln", slow_opt, required=False, timeout_seconds=0.03, on_cancel=slow_cleanup_hook)],
+                total_timeout=0.5,
+                cleanup_timeout=0.04,
+            )
+            self.assertFalse(rep_cln_to.succeeded)
+            self.assertIn("opt-cln", rep_cln_to.cleanup_errors)
+
+            # 终版复验 P1-2 回归：异常退出路径的结算超限与失败必须设置 budget_exceeded_flag 并阻断后续排队任务
+            exc_clk = [0]
+
+            def timeout_on_settle_clock() -> float:
+                exc_clk[0] += 1
+                return 0.0 if exc_clk[0] <= 2 else 100.0
+
+            exc_tracker = SharedUsageTracker(
+                RunBudget(max_steps=4, max_tool_calls=5, max_wall_seconds=10.0, max_cost_usd=1.0),
+                clock=timeout_on_settle_clock,
+            )
+            ran_after_exc = [0]
+
+            async def track_second() -> dict[str, Any]:
+                ran_after_exc[0] += 1
+                return {"summary": "should not run"}
+
+            rep_exc_bud = await run_coordinated_subagents(
+                [
+                    SubagentTask("e1", "a1", boom_first, required=False, estimated_cost_usd=0.01),
+                    SubagentTask("e2", "a2", track_second, required=False, estimated_cost_usd=0.01),
+                ],
+                budget_tracker=exc_tracker,
+                max_concurrency=1,
+            )
+            self.assertFalse(rep_exc_bud.succeeded)
+            self.assertEqual(ran_after_exc[0], 0)
+
+            # 终版复验 P1-4 回归：同步结算耗时跨过全局截止线 -> total_timed_out=True、succeeded=False 且 0 草稿暂存
+            class _SlowSettleBudget:
+                def reserve_step_ticket(self, *, estimated_cost_usd: float = 0.0) -> tuple[object, None]:
+                    return object(), None
+
+                def settle_step(self, _ticket: object, *, actual_cost_usd: float | None = None, billing_unknown: bool = False) -> None:
+                    import time as _t
+
+                    _t.sleep(0.06)
+                    return None
+
+            async def fast_with_prop() -> dict[str, Any]:
+                return {
+                    "summary": "fast",
+                    "proposals": [WriteProposal("p-slow-settle", "a_ss", "tenant_a", "order:1", 4, "idem-ss", {"z": 1})],
+                }
+
+            rep_ss = await run_coordinated_subagents(
+                [SubagentTask("t-ss", "a_ss", fast_with_prop, required=True)],
+                arbiter=arbiter,
+                tenant_id="tenant_a",
+                budget_tracker=_SlowSettleBudget(),
+                total_timeout=0.025,
+            )
+            self.assertTrue(rep_ss.total_timed_out)
+            self.assertFalse(rep_ss.succeeded)
+            self.assertEqual(arbiter.commit_proposal("tenant_a", "p-slow-settle", caller_role="supervisor").status, "not_found")
+
+            # 终版复验 P2-5 回归：同步阻塞的 on_cancel 超出 cleanup_timeout 时必须记录 cleanup_errors 且 succeeded=False
+            def sync_blocking_cleanup() -> None:
+                import time as _t
+
+                _t.sleep(0.06)
+
+            rep_sync_cln = await run_coordinated_subagents(
+                [SubagentTask("opt-sc", "a_sc", slow_opt, required=False, timeout_seconds=0.02, on_cancel=sync_blocking_cleanup)],
+                total_timeout=0.5,
+                cleanup_timeout=0.02,
+            )
+            self.assertFalse(rep_sync_cln.succeeded)
+            self.assertIn("opt-sc", rep_sync_cln.cleanup_errors)
+
+            # 6c. 吞掉 CancelledError 的失控子 Agent 在 cleanup_timeout 后仍返回并标 succeeded=False
+            release_stuck = asyncio.Event()
+
+            async def stubborn_worker() -> dict[str, Any]:
+                try:
+                    await asyncio.sleep(5.0)
+                except asyncio.CancelledError:
+                    await release_stuck.wait()
+                return {"summary": "never"}
+
+            rep_stuck = await run_coordinated_subagents(
+                [SubagentTask("t-stuck", "a_stuck", stubborn_worker, required=False, timeout_seconds=0.04)],
+                max_concurrency=1,
+                default_task_timeout=0.04,
+                total_timeout=0.5,
+                cleanup_timeout=0.06,
+            )
+            release_stuck.set()
+            await asyncio.sleep(0.01)
+            self.assertFalse(rep_stuck.succeeded)
+            self.assertEqual(rep_stuck.outcomes["t-stuck"].status, "timed_out")
+            self.assertIn("t-stuck", rep_stuck.cleanup_errors)
+
+        asyncio.run(run_async_suite())
 
 
 if __name__ == "__main__":

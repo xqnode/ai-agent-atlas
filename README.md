@@ -38,7 +38,7 @@
 | 你的当前目标 | 推荐直接走的路线 | 预计耗时 |
 | :--- | :--- | :---: |
 | **校招 / 实习 / 跳槽突击** | ① [简历红黑改写](diagrams/resume-rewrite/README.md) + [投前自检 5 问](interview/resume-checklist.md) → ② [20 道高频面试速答](interview/top-20-questions.md) → ③ 实跑 2 套模板给项目补评测与防重实据 | 1～2 小时 |
-| **后端转 AI 应用工程落地** | ① 读 [卷首全景](book/00-start/README.md) 与 [12 模块图鉴](diagrams/system-design-12-modules/README.md) → ② 实跑 [检索隔离模板](starters/01-rag-hybrid-acl/README.md) 与 [审批幂等模板](starters/02-agent-hitl-idempotent/README.md) → ③ 复制 [10 段防坑代码](snippets/README.md) | 半天 |
+| **后端转 AI 应用工程落地** | ① 读 [卷首全景](book/00-start/README.md) 与 [12 模块图鉴](diagrams/system-design-12-modules/README.md) → ② 实跑 [检索隔离模板](starters/01-rag-hybrid-acl/README.md) 与 [审批幂等模板](starters/02-agent-hitl-idempotent/README.md) → ③ 复制 [12 段防坑代码](snippets/README.md) | 半天 |
 | **上线前排雷 / 二面防问穿** | ① 逐项核对 [第五卷上线底线清单](book/05-troubleshooting-and-reading/README.md) → ② 重点检查 SQL 权限隔离、SSE 断连取消、幂等防重与缓存断点预算 | 30 分钟 |
 
 ## 全书 6 卷体系目录
@@ -47,10 +47,10 @@
 | :--- | :--- | :--- |
 | [**卷首 · 全局入场**](book/00-start/README.md) | 四层 12 模块全景、概念边界与 3 条速通路线 | [12 模块系统设计图鉴（15 张）](diagrams/system-design-12-modules/README.md) |
 | [**第一卷 · 输入与知识层**](book/01-input-and-knowledge/README.md) | Context & KV Cache、企业级 RAG、Memory 长期记忆（3 章全完稿） | [模板 01：混合检索 + SQL 权限硬隔离](starters/01-rag-hybrid-acl/README.md) · [双水位折叠](snippets/context_hysteresis_compact.py) · [RRF 重排护栏](snippets/rag_rrf_rerank_guard.py) · [句级核引](snippets/rag_citation_verifier.py) · [离线巩固 CAS](snippets/memory_consolidation_cas.py) · [防投毒与隔离](snippets/memory_poisoning_acl_guard.py) |
-| [**第二卷 · 编排与模型层**](book/02-orchestration-and-model/README.md) | [第 04 章：运行全流程与 8 模式（已完稿）](book/02-orchestration-and-model/04-agent-lifecycle-and-orchestration-patterns.md)、Multi-Agent 边界、Model Router | [运行全流程 8 图](diagrams/agent-lifecycle/README.md) · [8 种核心模式 9 图](diagrams/agent-8-patterns/README.md) · [循环硬熔断](snippets/agent_loop_circuit_breaker.py) · [路由并发回滚](snippets/orchestration_router_fanout_guard.py) |
+| [**第二卷 · 编排与模型层**](book/02-orchestration-and-model/README.md) | [第 04 章：运行全流程与 8 模式（已完稿）](book/02-orchestration-and-model/04-agent-lifecycle-and-orchestration-patterns.md)、[第 05 章：Multi-Agent 边界（已完稿）](book/02-orchestration-and-model/05-multi-agent-collaboration-and-boundaries.md)、Model Router | [运行全流程 8 图](diagrams/agent-lifecycle/README.md) · [8 种核心模式 9 图](diagrams/agent-8-patterns/README.md) · [循环硬熔断](snippets/agent_loop_circuit_breaker.py) · [路由并发回滚](snippets/orchestration_router_fanout_guard.py) · [委派防环护栏](snippets/multi_agent_delegation_guard.py) · [单点写库仲裁](snippets/multi_agent_write_arbiter.py) |
 | [**第三卷 · 交互与安全层**](book/03-interaction-and-safety/README.md) | Streaming 断连与 HITL、Tools & MCP、Security 与沙箱 | [模板 02：人工审批暂停 + 并发幂等](starters/02-agent-hitl-idempotent/README.md) · [SSE 断连止损](snippets/sse_cancel_and_truncation.py) |
 | [**第四卷 · 运行与评测层**](book/04-runtime-and-evals/README.md) | Harness 4 层与断点恢复、Observability 成本、Eval Harness | 状态外置检查点 · 分组离线评测与发版防退化 |
-| [**第五卷 · 生产排障与导读**](book/05-troubleshooting-and-reading/README.md) | 上线前 12 模块底线清单、真实开源 PR 防坑实证 | [10 段可直接复制的生产防坑代码](snippets/README.md) |
+| [**第五卷 · 生产排障与导读**](book/05-troubleshooting-and-reading/README.md) | 上线前 12 模块底线清单、真实开源 PR 防坑实证 | [12 段可直接复制的生产防坑代码](snippets/README.md) |
 | [**第六卷 · 求职与面试通关**](book/06-career-and-interview/README.md) | 简历红黑改写、投前自检 5 问、高频面试连环追问 | [简历改写图鉴（7 张）](diagrams/resume-rewrite/README.md) · [20 题速答](interview/top-20-questions.md) |
 
 ## 核心图鉴预览

@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">三大协作拓扑对照与最小交接契约</title>
+  <desc id="desc">采用蓝白系统逻辑架构图拆解 Multi-Agent 协作拓扑与边界契约：上半区对比 Supervisor 主控分发、Handoff 控制权移交与 Swarm 共享板三种拓扑的流向与风控底线；下半区拆解去程 DelegationEnvelope 不可伪造信封与回程 HandoffReceipt 最小结构化回执。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 32px; font-weight: 700; }
+    .sub { font-size: 17px; fill: #445971; }
+    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
+    .zone-title { font-size: 18px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
+    .card-head { font-size: 16px; font-weight: 700; fill: #15243A; }
+    .card-head-blue { font-size: 16px; font-weight: 700; fill: #075CBD; }
+    .card-head-warn { font-size: 16px; font-weight: 700; fill: #8C2626; }
+    .node-text { font-size: 13px; font-weight: 700; fill: #15243A; }
+    .node-text-blue { font-size: 13px; font-weight: 700; fill: #075CBD; }
+    .card-body { font-size: 13.5px; fill: #445971; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
+    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #8C2626; }
+    .dir-label { font-size: 12.5px; font-weight: 700; fill: #075CBD; }
+    .caption { font-size: 15px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">三大协作拓扑对照与最小交接契约</text>
+  <text x="40" y="86" class="sub">先定清楚控制权归谁、状态怎么传，再用不可伪造信封与结构化回执锁死跨 Agent 边界</text>
+  <rect x="966" y="34" width="434" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="1183" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/multi_agent_delegation_guard.py</text>
+
+  <!-- ==================== 上半区：三大协作拓扑对照 ==================== -->
+  <rect x="40" y="112" width="1360" height="328" rx="14" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="66" y="144" class="zone-title">三种主流多智能体协作拓扑（生产业务优先 Supervisor，Handoff 次之，Swarm 须严格收敛）</text>
+  <text x="1374" y="143" class="zone-note-blue" text-anchor="end">状态边界越清楚，排障与回滚越稳</text>
+
+  <!-- Topology 1: Supervisor -->
+  <g>
+    <rect x="66" y="164" width="420" height="256" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
+    <path d="M78 165 H474 Q485 165 485 176 V202 H67 V176 Q67 165 78 165Z" fill="#D8E7FA"/>
+    <text x="84" y="190" class="card-head-blue">01 Supervisor 主控分发（生产首选）</text>
+
+    <!-- Mini Flow -->
+    <rect x="84" y="218" width="96" height="44" rx="8" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.4"/>
+    <text x="132" y="245" class="node-text-blue" text-anchor="middle">主控拆单</text>
+    <g data-td-arrow="180 240 218 240" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 218 240)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-38V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 218 240)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+    <rect x="220" y="218" width="114" height="44" rx="8" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.4"/>
+    <text x="277" y="245" class="node-text" text-anchor="middle">只读子 Worker</text>
+    <g data-td-arrow="334 240 372 240" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 372 240)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-38V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 372 240)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+    <rect x="374" y="218" width="94" height="44" rx="8" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.4"/>
+    <text x="421" y="245" class="node-text-blue" text-anchor="middle">主控写库</text>
+
+    <text x="84" y="294" class="card-body">• 控制流：主控握全局预算，子 Agent 仅返回回执</text>
+    <text x="84" y="318" class="card-body">• 适用：企业查数、供应链核价、多源并行调研</text>
+    <text x="84" y="342" class="card-body">• 风险：防自委派、递归过深与父子预算脱钩</text>
+    <rect x="84" y="362" width="384" height="38" rx="6" fill="#FFFFFF" stroke="#93B8E8" stroke-width="1.1"/>
+    <text x="96" y="386" class="mono">护栏：深度上限 + 集中 max_calls + 单点写库</text>
+  </g>
+
+  <!-- Topology 2: Handoff -->
+  <g>
+    <rect x="510" y="164" width="420" height="256" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.8"/>
+    <path d="M522 165 H918 Q929 165 929 176 V202 H511 V176 Q511 165 522 165Z" fill="#E9F3FF"/>
+    <text x="528" y="190" class="card-head">02 Handoff 控制权移交（专岗接力）</text>
+
+    <!-- Mini Flow -->
+    <rect x="528" y="218" width="96" height="44" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.4"/>
+    <text x="576" y="245" class="node-text" text-anchor="middle">分诊接待</text>
+    <g data-td-arrow="624 240 662 240" fill="#1E5AA8" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 662 240)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-38V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 662 240)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+    <rect x="664" y="218" width="106" height="44" rx="8" fill="#F5F9FE" stroke="#1E5AA8" stroke-width="1.4"/>
+    <text x="717" y="245" class="node-text" text-anchor="middle">退款 / 售后</text>
+    <g data-td-arrow="770 240 808 240" fill="#1E5AA8" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 808 240)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-38V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 808 240)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+    <rect x="810" y="218" width="102" height="44" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.4"/>
+    <text x="861" y="245" class="node-text" text-anchor="middle">终态收敛</text>
+
+    <text x="528" y="294" class="card-body">• 控制流：当前 Agent 把会话主控权交接给专岗</text>
+    <text x="528" y="318" class="card-body">• 适用：客服分流、多阶段工单与单向降配续跑</text>
+    <text x="528" y="342" class="card-body">• 风险：漏滤敏感工具结果、孤立调用或乒乓互推</text>
+    <rect x="528" y="362" width="384" height="38" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
+    <text x="540" y="386" class="mono">护栏：input_filter + 裁剪孤立调用 + 跳数熔断</text>
+  </g>
+
+  <!-- Topology 3: Swarm -->
+  <g>
+    <rect x="954" y="164" width="420" height="256" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.6"/>
+    <path d="M966 165 H1362 Q1373 165 1373 176 V202 H955 V176 Q955 165 966 165Z" fill="#FBF2F2"/>
+    <text x="972" y="190" class="card-head-warn">03 Swarm 共享板协作（必配确定性收敛）</text>
+
+    <!-- Mini Flow -->
+    <rect x="972" y="218" width="100" height="44" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.4"/>
+    <text x="1022" y="245" class="node-text" text-anchor="middle">首轮盲跑</text>
+    <g data-td-arrow="1072 240 1110 240" fill="#A83232" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 1110 240)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-38V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 1110 240)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+    <rect x="1112" y="218" width="106" height="44" rx="8" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.4"/>
+    <text x="1165" y="245" class="node-text" text-anchor="middle">受控共享板</text>
+    <g data-td-arrow="1218 240 1256 240" fill="#A83232" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 1256 240)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-38V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 1256 240)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+    <rect x="1258" y="218" width="98" height="44" rx="8" fill="#EDF4FD" stroke="#075CBD" stroke-width="1.4"/>
+    <text x="1307" y="245" class="node-text-blue" text-anchor="middle">代码裁决</text>
+
+    <text x="972" y="294" class="card-body">• 控制流：多角色并行发帖，靠硬规则收敛不靠投票</text>
+    <text x="972" y="318" class="card-body">• 适用：高危方案跨家族盲审、探索性排障协作</text>
+    <text x="972" y="342" class="card-body">• 风险：无界群聊附和放过硬伤、并发写脏状态</text>
+    <rect x="972" y="362" width="384" height="38" rx="6" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.1"/>
+    <text x="984" y="386" class="mono-warn">护栏：首轮隔离 + 限 1–2 轮质证 + 单测裁决</text>
+  </g>
+
+  <!-- ==================== 下半区：最小交接契约 ==================== -->
+  <rect x="40" y="458" width="1360" height="308" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="66" y="490" class="zone-title">最小交接契约：用不可伪造信封替代整段历史灌入，用结构化回执替代自由聊天</text>
+  <text x="1374" y="489" class="zone-note-blue" text-anchor="end">只传必要上下文，写操作只提提案不落库</text>
+
+  <!-- Outbound Envelope -->
+  <g>
+    <rect x="66" y="510" width="602" height="236" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M78 511 H656 Q667 511 667 522 V550 H67 V522 Q67 511 78 511Z" fill="#D8E7FA"/>
+    <text x="84" y="537" class="card-head-blue">去程信封 · DelegationEnvelope（主控 → 子 Agent）</text>
+    <text x="84" y="576" class="card-body">• 血缘与租户锁死：继承 tenant_id / user_id / run_id 与祖先链 lineage</text>
+    <text x="84" y="601" class="card-body">• 权威来源降级：强制 authority_source=delegated_agent，禁冒充用户审批</text>
+    <text x="84" y="626" class="card-body">• 权限单调收窄：effective = parent ∩ live_policy ∩ requested，默认只读</text>
+    <text x="84" y="651" class="card-body">• 最小清洗历史：过滤敏感工具输出并剔除孤立 tool_call，标签去重防膨胀</text>
+    <rect x="84" y="668" width="566" height="62" rx="8" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.1"/>
+    <text x="98" y="693" class="mono">span_id | depth &lt;= max_depth | lineage | granted_scopes (subset)</text>
+    <text x="98" y="717" class="mono">task_brief + authority_notice + filtered_messages (0 orphan calls)</text>
+  </g>
+
+  <!-- Center Exchange Arrows -->
+  <text x="720" y="576" class="dir-label" text-anchor="middle">去程派单</text>
+  <g data-td-arrow="670 598 770 598" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 770 598)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-100V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 770 598)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <text x="720" y="660" class="dir-label" text-anchor="middle">回程回执</text>
+  <g data-td-arrow="770 682 670 682" fill="#1E5AA8" data-td-size="2.4 11 9"><path transform="matrix(-1 0 0 -1 670 682)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-100V-1.2H-8.25Z"/><path transform="matrix(-1 0 0 -1 670 682)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Inbound Receipt -->
+  <g>
+    <rect x="772" y="510" width="602" height="236" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.8"/>
+    <path d="M784 511 H1362 Q1373 511 1373 522 V550 H773 V522 Q773 511 784 511Z" fill="#E9F3FF"/>
+    <text x="790" y="537" class="card-head">回程回执 · HandoffReceipt（子 Agent → 主控）</text>
+    <text x="790" y="576" class="card-body">• 三元组强绑定：核对 task_id、agent_id、tenant_id 一致，防串单跨租户</text>
+    <text x="790" y="601" class="card-body">• 有界精炼交付：限长 summary + 原始依据引用 evidence，不回吐万字日志</text>
+    <text x="790" y="626" class="card-body">• 严格 JSON 安全：递归拒收 NaN / Inf / 循环引用，防历史落盘崩溃</text>
+    <text x="790" y="651" class="card-body">• 写操作只提提案：变更放 proposed_writes 草稿区，由主控单点仲裁提交</text>
+    <rect x="790" y="668" width="566" height="62" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.1"/>
+    <text x="804" y="693" class="mono">status: ok|partial|blocked|failed | summary (&lt;=2000) | evidence[]</text>
+    <text x="804" y="717" class="mono">artifacts (strict JSON) | proposed_writes[] (staged, 0 DB writes)</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="40" y="798" class="caption">边界口诀：子 Agent 看不到不该看的工具输出、拿不到高于父级的权限、说不出「用户已审批」的假话、碰不到正式业务写库表。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 5-2 · AI Agent 应用开发体系大全</text>
+</svg>

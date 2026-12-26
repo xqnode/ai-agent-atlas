@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">单 Agent、Sub-Agent 与多 Agent 三选一硬决策树</title>
+  <desc id="desc">采用蓝白系统逻辑架构图拆解多智能体拆分红线：顶区列出盲目拆多 Agent 的四笔隐性成本；中区展示上下文隔离、权限隔离、异构模型降本与并行探索盲审四堵硬墙；底区给出从单 Agent 默认基线到主从 Sub-Agent 再到多 Agent 独立协同的三档升级路线。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 32px; font-weight: 700; }
+    .sub { font-size: 17px; fill: #445971; }
+    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
+    .zone-title { font-size: 18px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
+    .zone-note-warn { font-size: 14px; font-weight: 600; fill: #A83232; }
+    .card-head { font-size: 15.5px; font-weight: 700; fill: #15243A; }
+    .card-head-blue { font-size: 15.5px; font-weight: 700; fill: #075CBD; }
+    .card-head-warn { font-size: 15.5px; font-weight: 700; fill: #8C2626; }
+    .card-body { font-size: 13.5px; fill: #445971; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
+    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #8C2626; }
+    .bridge-label { font-size: 13.5px; font-weight: 700; fill: #075CBD; }
+    .caption { font-size: 15px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">单 Agent、Sub-Agent 与多 Agent 三选一硬决策树</text>
+  <text x="40" y="86" class="sub">先纠偏：Sub-Agent 本质是主从协作型多智能体；工程选型坚持「能单不拆，撞到硬墙再按需升档」</text>
+  <rect x="966" y="34" width="434" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="1183" y="57" class="ref-pill" text-anchor="middle">升级铁律：每多拆一层须有离线评测对照实据</text>
+
+  <!-- ==================== 顶区：盲目拆多 Agent 的四笔隐性账 ==================== -->
+  <rect x="40" y="112" width="1360" height="156" rx="14" fill="#FBF8F8" stroke="#E5BEBE" stroke-width="1.6"/>
+  <text x="66" y="142" class="zone-title">为什么默认不拆？无硬瓶颈硬上多 Agent 会立刻付出的四笔隐性成本</text>
+  <text x="1374" y="141" class="zone-note-warn" text-anchor="end">单 Agent + Skill 能跑稳就绝不拆</text>
+
+  <g>
+    <rect x="66" y="158" width="312" height="94" rx="10" fill="#FFFFFF" stroke="#E5BEBE" stroke-width="1.4"/>
+    <text x="82" y="185" class="card-head-warn">1. 通信税与首字延迟叠加</text>
+    <text x="82" y="211" class="card-body">每多一次派单与回传就多一轮推理，</text>
+    <text x="82" y="235" class="card-body">串行链路 P95 耗时和排队抖动翻倍</text>
+  </g>
+  <g>
+    <rect x="398" y="158" width="312" height="94" rx="10" fill="#FFFFFF" stroke="#E5BEBE" stroke-width="1.4"/>
+    <text x="414" y="185" class="card-head-warn">2. Token 账单与缓存碎裂</text>
+    <text x="414" y="211" class="card-body">各角色重复重读系统提示与背景，</text>
+    <text x="414" y="235" class="card-body">前缀缓存命中率下降，单次费用飙升</text>
+  </g>
+  <g>
+    <rect x="730" y="158" width="312" height="94" rx="10" fill="#FFFFFF" stroke="#E5BEBE" stroke-width="1.4"/>
+    <text x="746" y="185" class="card-head-warn">3. 传话失真与同质盲区</text>
+    <text x="746" y="211" class="card-body">二次转述丢掉数字约束与原始报错，</text>
+    <text x="746" y="235" class="card-body">同家族群聊易彼此附和放大幻觉</text>
+  </g>
+  <g>
+    <rect x="1062" y="158" width="312" height="94" rx="10" fill="#FFFFFF" stroke="#E5BEBE" stroke-width="1.4"/>
+    <text x="1078" y="185" class="card-head-warn">4. 排障黑盒与写库竞态</text>
+    <text x="1078" y="211" class="card-body">日志分散在多条子轨迹难以复现，</text>
+    <text x="1078" y="235" class="card-body">多 Worker 并行写同一记录极易覆盖</text>
+  </g>
+
+  <!-- Bridge 1 -->
+  <g data-td-arrow="720 268 720 302" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 720 302)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 720 302)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <text x="740" y="290" class="bridge-label">先跑单 Agent 评测基线：命中下面任意 1 堵硬墙再拆</text>
+
+  <!-- ==================== 中区：四堵拆分硬墙 ==================== -->
+  <rect x="40" y="304" width="1360" height="210" rx="14" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="66" y="334" class="zone-title">四堵硬墙逐项排查（全部未命中 → 留在单 Agent；命中 ≥1 项 → 按隔离需求升档）</text>
+  <text x="1374" y="333" class="zone-note-blue" text-anchor="end">拆分依据必须是客观工程瓶颈</text>
+
+  <!-- Wall 1 -->
+  <g>
+    <rect x="66" y="352" width="312" height="144" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
+    <path d="M76 353 H368 Q377 353 377 362 V386 H67 V362 Q67 353 76 353Z" fill="#D8E7FA"/>
+    <text x="82" y="376" class="card-head">硬墙 1 · 上下文窗口污染</text>
+    <text x="82" y="410" class="card-body">单步查日志、读数十个文件或长检索，</text>
+    <text x="82" y="434" class="card-body">海量中间噪音把主对话注意力挤爆</text>
+    <rect x="82" y="452" width="280" height="30" rx="6" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.1"/>
+    <text x="94" y="472" class="mono">解法：Sub-Agent 独立窗只回精炼摘要</text>
+  </g>
+
+  <!-- Wall 2 -->
+  <g>
+    <rect x="398" y="352" width="312" height="144" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
+    <path d="M408 353 H700 Q709 353 709 362 V386 H399 V362 Q399 353 408 353Z" fill="#D8E7FA"/>
+    <text x="414" y="376" class="card-head">硬墙 2 · 权限与沙箱物理隔离</text>
+    <text x="414" y="410" class="card-body">读不可信网页/附件与核心写库混在同</text>
+    <text x="414" y="434" class="card-body">一会话，间接注入可诱导越权调用</text>
+    <rect x="414" y="452" width="280" height="30" rx="6" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.1"/>
+    <text x="426" y="472" class="mono">解法：子 Agent 只读沙箱，写库归主控</text>
+  </g>
+
+  <!-- Wall 3 -->
+  <g>
+    <rect x="730" y="352" width="312" height="144" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
+    <path d="M740 353 H1032 Q1041 353 1041 362 V386 H731 V362 Q731 353 740 353Z" fill="#D8E7FA"/>
+    <text x="746" y="376" class="card-head">硬墙 3 · 异构模型分层降本</text>
+    <text x="746" y="410" class="card-body">强推理模型拆解方案，把高频检索或</text>
+    <text x="746" y="434" class="card-body">重复扫描下沉给低价快速模型执行</text>
+    <rect x="746" y="452" width="280" height="30" rx="6" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.1"/>
+    <text x="758" y="472" class="mono">注意：单向强→弱交接才省缓存成本</text>
+  </g>
+
+  <!-- Wall 4 -->
+  <g>
+    <rect x="1062" y="352" width="312" height="144" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
+    <path d="M1072 353 H1364 Q1373 353 1373 362 V386 H1063 V362 Q1063 353 1072 353Z" fill="#D8E7FA"/>
+    <text x="1078" y="376" class="card-head">硬墙 4 · 独立并行与隔离盲审</text>
+    <text x="1078" y="410" class="card-body">无依赖多源查证需并发提速，或高危</text>
+    <text x="1078" y="434" class="card-body">代码/方案需跨家族零历史独立复核</text>
+    <rect x="1078" y="452" width="280" height="30" rx="6" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.1"/>
+    <text x="1090" y="472" class="mono">解法：首轮盲跑取一手证据，禁群聊附和</text>
+  </g>
+
+  <!-- Bridge 2 -->
+  <g data-td-arrow="720 514 720 548" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 720 548)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 720 548)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <text x="740" y="536" class="bridge-label">按命中硬墙的类型与隔离强度，落入对应选型档位</text>
+
+  <!-- ==================== 底区：三档架构选型落点 ==================== -->
+  <rect x="40" y="550" width="1360" height="216" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="66" y="580" class="zone-title">三选一最终落点（从左向右逐档克制升档，不跳过单 Agent 基线）</text>
+  <text x="1374" y="579" class="zone-note-blue" text-anchor="end">写库权限始终收口在主控或确定性服务</text>
+
+  <!-- Tier 1 -->
+  <g>
+    <rect x="66" y="596" width="408" height="152" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
+    <path d="M78 597 H462 Q473 597 473 608 V632 H67 V608 Q67 597 78 597Z" fill="#D8E7FA"/>
+    <text x="84" y="621" class="card-head-blue">01 单 Agent + 按需 Skill（默认首选）</text>
+    <text x="84" y="656" class="card-body">单一连续上下文 + 外硬状态图 + 确定性工具</text>
+    <text x="84" y="680" class="card-body">适用：上下文强耦合、80% 常规问答与业务闭环</text>
+    <rect x="84" y="700" width="372" height="32" rx="6" fill="#FFFFFF" stroke="#93B8E8" stroke-width="1.1"/>
+    <text x="96" y="721" class="mono">优势：零交接损耗、前缀缓存最稳、排障最直</text>
+  </g>
+
+  <!-- Tier 2 -->
+  <g>
+    <rect x="516" y="596" width="408" height="152" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.8"/>
+    <path d="M528 597 H912 Q923 597 923 608 V632 H517 V608 Q517 597 528 597Z" fill="#E9F3FF"/>
+    <text x="534" y="621" class="card-head">02 主从 Sub-Agent（隔离与并行首选）</text>
+    <text x="534" y="656" class="card-body">主控统一派单与收口，子 Agent 隔离上下文只读</text>
+    <text x="534" y="680" class="card-body">适用：扫大仓/长日志、多源并发取证、异构降本</text>
+    <rect x="534" y="700" width="372" height="32" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
+    <text x="546" y="721" class="mono">硬约束：限深度≤2、权限收窄、共享父预算</text>
+  </g>
+
+  <!-- Tier 3 -->
+  <g>
+    <rect x="966" y="596" width="408" height="152" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.6"/>
+    <path d="M978 597 H1362 Q1373 597 1373 608 V632 H967 V608 Q967 597 978 597Z" fill="#FBF2F2"/>
+    <text x="984" y="621" class="card-head-warn">03 多 Agent 协同 / 独立盲审（克制慎用）</text>
+    <text x="984" y="656" class="card-body">跨域独立状态机交接或跨家族零历史独立复核</text>
+    <text x="984" y="680" class="card-body">适用：高危代码/架构盲审、强隔离多专岗服务</text>
+    <rect x="984" y="700" width="372" height="32" rx="6" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.1"/>
+    <text x="996" y="721" class="mono-warn">硬约束：防空交接循环、确定性工具优先裁决</text>
+  </g>
+
+  <!-- Progression Arrows -->
+  <g data-td-arrow="474 672 514 672" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 514 672)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-40V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 514 672)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="924 672 964 672" fill="#1E5AA8" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 964 672)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-40V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 964 672)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Footer -->
+  <text x="40" y="798" class="caption">落地铁律：任何拆分都要做消融对照，如果退回单 Agent 后通过率不降、延迟和账单更低，就立刻砍掉多余角色。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 5-1 · AI Agent 应用开发体系大全</text>
+</svg>

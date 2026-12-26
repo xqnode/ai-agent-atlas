@@ -14,6 +14,7 @@
 * 第二卷 · 编排、协作与模型层
   * [卷览 · 编排循环 / 多智能体 / 模型路由](/book/02-orchestration-and-model/README.md)
   * [第 04 章 · Agent 运行全流程与 8 种核心编排模式](/book/02-orchestration-and-model/04-agent-lifecycle-and-orchestration-patterns.md)
+  * [第 05 章 · Multi-Agent 多智能体协作与拆分红线](/book/02-orchestration-and-model/05-multi-agent-collaboration-and-boundaries.md)
 
 * 第三卷 · 交互、协议与执行安全层
   * [卷览 · 流式审批 / Tools & MCP / 安全沙箱](/book/03-interaction-and-safety/README.md)
@@ -24,7 +25,7 @@
 
 * 第五卷 · 生产排障与前沿导读
   * [卷览 · 上线底线清单与排障索引](/book/05-troubleshooting-and-reading/README.md)
-  * [10 段可直接复制的生产防坑代码](/snippets/README.md)
+  * [12 段可直接复制的生产防坑代码](/snippets/README.md)
 
 * 第六卷 · 求职、简历与面试通关
   * [卷览 · 求职闭环指南](/book/06-career-and-interview/README.md)
