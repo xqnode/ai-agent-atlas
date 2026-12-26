@@ -41,6 +41,8 @@ AUTHOR_BILIBILI_URL = "https://space.bilibili.com/402779077"
 MAIN_SITE_NAME = "青戈AI小栈"
 MAIN_SITE_DOMAIN = "ai.codenice.cn"
 MAIN_SITE_URL = "https://ai.codenice.cn/?utm_source=github&utm_medium=atlas_site&utm_campaign=ai-agent-atlas"
+GOOGLE_SITE_VERIFICATION = "aUOT6ZKCqosfNSlt_0G_OgNdWm9ZtLFk70WgkGqEkRI"
+BING_SITE_VERIFICATION = "ECC11361853BF848F8E297304AC3ADD7"
 
 SKIP_DIRS = {
     ".git",
@@ -1260,6 +1262,8 @@ def render_page_html(
   <meta name="keywords" content="AI Agent, {SITE_CODE}, {SITE_NAME}, {AUTHOR_NAME}, {MAIN_SITE_NAME}, Context Engineering, RAG, Memory, LangGraph, MCP, Eval Harness" />
   <meta name="author" content="{AUTHOR_NAME}" />
   <meta name="robots" content="{robots_meta}" />
+  <meta name="google-site-verification" content="{GOOGLE_SITE_VERIFICATION}" />
+  <meta name="msvalidate.01" content="{BING_SITE_VERIFICATION}" />
   <meta name="theme-color" content="#144334" />
   <link rel="canonical" href="{html.escape(canonical_url, quote=True)}" />
   <link rel="icon" type="image/svg+xml" href="{html.escape(favicon_href, quote=True)}" />

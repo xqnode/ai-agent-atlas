@@ -240,11 +240,20 @@ class TestEndToEndSiteBuild(unittest.TestCase):
             )
             self.assertEqual(errors, [], f"全站审计发现异常: {errors}")
 
-            # Verify CNAME and key files exist in root domain build
+            # Verify CNAME, BingSiteAuth.xml, and key files exist in root domain build
             self.assertEqual((root_out / "CNAME").read_text(encoding="utf-8").strip(), "atlas.codenice.cn")
+            bing_auth = root_out / "BingSiteAuth.xml"
+            self.assertTrue(bing_auth.is_file())
+            self.assertFalse(bing_auth.read_bytes().startswith(b"\xef\xbb\xbf"))
+            self.assertIn(build_site.BING_SITE_VERIFICATION, bing_auth.read_text(encoding="utf-8"))
             self.assertTrue((root_out / "404.html").is_file())
             self.assertTrue((root_out / ".nojekyll").is_file())
             self.assertTrue((root_out / "llms.txt").is_file())
+
+            # Verify home & Ch01 carry Google + Bing verification meta tags
+            home_html = (root_out / "index.html").read_text(encoding="utf-8")
+            self.assertIn(f'name="google-site-verification" content="{build_site.GOOGLE_SITE_VERIFICATION}"', home_html)
+            self.assertIn(f'name="msvalidate.01" content="{build_site.BING_SITE_VERIFICATION}"', home_html)
 
             # Verify Ch01 static HTML contains real SSR Chinese prose, math HTML, entity triad & zero Docsify CDN
             ch01_html = (
