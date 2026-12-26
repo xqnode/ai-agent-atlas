@@ -31,7 +31,7 @@ jobs:
           cache-dependency-path: site/requirements.txt
 
       - name: Install lightweight static build dependencies
-        run: python -m pip install --no-cache-dir -r site/requirements.txt
+        run: python -m pip install -r site/requirements.txt
 
       - name: Verify indexes and compliance gates
         run: |
