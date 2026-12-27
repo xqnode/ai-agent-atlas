@@ -1,4 +1,4 @@
-"""全仓零依赖自动化回归测试（覆盖 2 个 Starter、在线客户端与 12 个防坑 Snippet 的真实反例）。
+"""全仓零依赖自动化回归测试（覆盖 2 个 Starter、在线客户端与 14 个防坑 Snippet 的真实反例）。
 
 运行方式：
     python -m unittest discover -s tests -v
@@ -62,6 +62,25 @@ from memory_poisoning_acl_guard import (
     build_isolated_query_filters,
     validate_identifier,
 )
+from model_router_failover_guard import (
+    CanonicalModelError,
+    DeploymentHealthTracker,
+    FailoverAudit,
+    ModelEndpointConfig,
+    ModelFeatureUnsupportedError,
+    ModelRouter,
+    RouteRequest,
+    StreamChunk,
+    StreamEnvelopeError,
+    build_unredirected_http_request,
+    classify_provider_error,
+    deep_merge_options,
+    escalate_tier,
+    load_router_endpoints_from_env,
+    parse_retry_after_seconds,
+    stream_with_pre_commit_failover,
+    strip_harness_boilerplate,
+)
 from multi_agent_delegation_guard import (
     DelegationLedger,
     DelegationPolicy,
@@ -101,6 +120,17 @@ from rag_rrf_rerank_guard import (
     rerank_with_fallback,
 )
 from sse_cancel_and_truncation import StreamEvent, relay_stream_with_guard
+from structured_output_schema_guard import (
+    JsonExtractionError,
+    RawModelOutput,
+    SchemaViolation,
+    extract_json_payload,
+    normalize_strict_json_schema,
+    run_structured_output_with_repair,
+    strip_markdown_fences,
+    strip_widened_nulls_for_schema,
+    validate_against_schema,
+)
 from tool_idempotency_guard import ToolIdempotencyGuard
 from workflow import IdempotentApprovalWorkflow
 
@@ -3992,6 +4022,1030 @@ class TestProductionSnippets(unittest.TestCase):
             self.assertIn("t-stuck", rep_stuck.cleanup_errors)
 
         asyncio.run(run_async_suite())
+
+
+class TestModelRouterFailoverGuard(unittest.TestCase):
+    """验证第 06 章统一 LLM_* 抽象、分层路由、三态熔断与流式首包前容灾反例。"""
+
+    def test_env_loader_unredirected_auth_and_capability_guards(self) -> None:
+        with self.assertRaises(ValueError):
+            load_router_endpoints_from_env({"LLM_API_KEY": "your_api_key_here"})
+        with self.assertRaises(ValueError):
+            load_router_endpoints_from_env({"LLM_API_KEY": "sk-real-key", "LLM_BASE_URL": "ftp://bad.host"})
+
+        eps = load_router_endpoints_from_env(
+            {
+                "LLM_API_KEY": "sk-main-123456",
+                "LLM_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1/",
+                "LLM_MODEL": "qwen3.7-normal",
+                "LLM_FAST_MODEL": "qwen3.7-flash",
+                "LLM_STRONG_MODEL": "qwen3.7-plus",
+                "LLM_BACKUP_MODEL": "qwen3.7-backup",
+                "LLM_BACKUP_BASE_URL": "https://backup.example.com/v1",
+            }
+        )
+        self.assertEqual(
+            [e.endpoint_id for e in eps],
+            ["primary-fast", "primary-standard", "primary-strong", "backup-failover"],
+        )
+        self.assertEqual(eps[1].model, "qwen3.7-normal")
+        self.assertEqual(eps[0].base_url, "https://dashscope.aliyuncs.com/compatible-mode/v1")
+
+        # P2-06 回归：分层独立密钥设为占位值必须同样拦截
+        with self.assertRaises(ValueError):
+            load_router_endpoints_from_env(
+                {
+                    "LLM_API_KEY": "sk-main-123456",
+                    "LLM_BACKUP_MODEL": "qwen3.7-backup",
+                    "LLM_BACKUP_API_KEY": "your_api_key_here",
+                }
+            )
+
+        # 认证头放 unredirected_hdrs 防 302 泄露，深合并嵌套选项不覆盖同级字段（TanStack/ai #2305）
+        base_payload = {"messages": [{"role": "user", "content": "hi"}], "text": {"verbosity": "low"}}
+        req, body, dropped = build_unredirected_http_request(
+            eps[0],
+            "/chat/completions",
+            base_payload,
+            extra_options={"text": {"format": {"type": "json_schema"}}},
+        )
+        self.assertEqual(dropped, [])
+        self.assertEqual(body["text"], {"verbosity": "low", "format": {"type": "json_schema"}})
+        self.assertEqual(base_payload["text"], {"verbosity": "low"})
+        self.assertIn("Authorization", req.unredirected_hdrs)
+        self.assertNotIn("Authorization", req.headers)
+
+        # P2-05 回归：supports_json_schema=False 必须同时拦截 response_format 与 text.format
+        no_schema_ep = ModelEndpointConfig(
+            endpoint_id="no-schema",
+            provider="compat",
+            model="m-plain",
+            base_url="https://example.com/v1",
+            api_key="sk-secret-8888",
+            supports_json_schema=False,
+        )
+        with self.assertRaises(ModelFeatureUnsupportedError):
+            build_unredirected_http_request(
+                no_schema_ep,
+                "/responses",
+                {"messages": [], "text": {"format": {"type": "json_schema"}}},
+            )
+
+        # 不支持工具/未知参数默认 fail-closed，开启 drop_unsupported_params 才显式裁剪（pydantic-ai #15494 / litellm #56907）
+        no_tools_ep = ModelEndpointConfig(
+            endpoint_id="text-only",
+            provider="compat",
+            model="m-lite",
+            base_url="https://example.com/v1",
+            api_key="sk-secret-9999",
+            supports_tools=False,
+        )
+        with self.assertRaises(ModelFeatureUnsupportedError):
+            build_unredirected_http_request(no_tools_ep, "/chat/completions", {"messages": [], "tools": [{"name": "f"}]})
+        with self.assertRaises(ModelFeatureUnsupportedError):
+            build_unredirected_http_request(eps[0], "/chat/completions", {"messages": [], "vendor_x": 1})
+        _, cleaned_body, dropped2 = build_unredirected_http_request(
+            eps[0], "/chat/completions", {"messages": [], "vendor_x": 1}, drop_unsupported_params=True
+        )
+        self.assertEqual(dropped2, ["vendor_x"])
+        self.assertNotIn("vendor_x", cleaned_body)
+        self.assertEqual(deep_merge_options({"a": {"x": 1}}, {"a": {"y": 2}}), {"a": {"x": 1, "y": 2}})
+
+    def test_circuit_breaker_monotonic_cooldown_retry_after_and_error_classification(self) -> None:
+        # Retry-After 解析秒数、HTTP-date、封顶与脏值过滤
+        self.assertEqual(parse_retry_after_seconds("2.5", max_delay=10.0), 2.5)
+        self.assertEqual(parse_retry_after_seconds("999", max_delay=30.0), 30.0)
+        self.assertIsNone(parse_retry_after_seconds(True))
+        self.assertIsNone(parse_retry_after_seconds("NaN"))
+        self.assertIsNone(parse_retry_after_seconds("-5"))
+        self.assertAlmostEqual(
+            parse_retry_after_seconds("Thu, 01 Jan 1970 00:01:00 GMT", max_delay=60.0, now_epoch=50.0) or -1.0,
+            10.0,
+            places=3,
+        )
+
+        # 透传 httpx.HTTPStatusError 风格嵌套 429 触发冷却，普通 400/401/403/404/422 绝不误伤健康节点（litellm #59713）
+        class _FakeResp:
+            def __init__(self, code: int, headers: dict[str, str] | None = None) -> None:
+                self.status_code = code
+                self.headers = headers or {}
+
+        class _PassThroughErr(Exception):
+            def __init__(self, code: int, headers: dict[str, str] | None = None) -> None:
+                super().__init__(f"Bearer sk-super-secret-token failed with {code}")
+                self.response = _FakeResp(code, headers)
+
+        now_box = [100.0]
+        tracker = DeploymentHealthTracker(
+            failure_threshold=2,
+            base_cooldown_seconds=10.0,
+            max_cooldown_seconds=120.0,
+            clock=lambda: now_box[0],
+        )
+        ep = ModelEndpointConfig(
+            endpoint_id="ep-1",
+            provider="p",
+            model="m",
+            base_url="https://example.com/v1",
+            api_key="sk-super-secret-token",
+            max_parallel_requests=1,
+        )
+
+        for code in (400, 401, 403, 404, 422):
+            c_err = classify_provider_error(_PassThroughErr(code), endpoint_id="ep-1", secrets=(ep.api_key,))
+            self.assertFalse(c_err.affects_deployment_health)
+            self.assertNotIn("sk-super-secret-token", str(c_err))
+            self.assertFalse(tracker.record_failure("ep-1", c_err))
+
+        # 剥离流包装保留真实供应商异常类型（litellm #59438）+ 凭证刷新异常归一为 connection_error（pydantic-ai #15409）
+        wrapped_429 = StreamEnvelopeError("mid-stream", underlying=_PassThroughErr(429, {"Retry-After": "12"}))
+        err_429 = classify_provider_error(wrapped_429, endpoint_id="ep-1", secrets=(ep.api_key,))
+        self.assertEqual(err_429.category, "rate_limit")
+        self.assertEqual(err_429.provider_error_type, "_PassThroughErr")
+        self.assertEqual(err_429.retry_after_seconds, 12.0)
+
+        class CredentialRetrievalError(Exception):
+            pass
+
+        cred_err = classify_provider_error(CredentialRetrievalError("metadata timeout"), endpoint_id="ep-1")
+        self.assertEqual(cred_err.category, "connection_error")
+        self.assertTrue(cred_err.failover_eligible)
+
+        # 重复冷却时新更长截止线单调推进，且更短冷却不会回缩既有截止线（litellm #60682）
+        self.assertTrue(tracker.record_failure("ep-1", err_429))  # deadline = 112.0
+        now_box[0] = 102.0
+        longer_429 = CanonicalModelError("rate_limit", "429 again", status_code=429, retry_after_seconds=40.0)
+        tracker.record_failure("ep-1", longer_429)  # deadline = 142.0
+        shorter_429 = CanonicalModelError("rate_limit", "429 short", status_code=429, retry_after_seconds=5.0)
+        tracker.record_failure("ep-1", shorter_429)  # 仍应 >= 142.0
+        now_box[0] = 120.0
+        lease_blocked, reason = tracker.try_acquire_slot(ep)
+        self.assertIsNone(lease_blocked)
+        self.assertEqual(reason, "circuit_open")
+
+        # P2-04 回归：标准库 urllib.error.HTTPError + HTTPMessage 的 Retry-After 必须正确解析
+        import http.client
+        import urllib.error
+
+        hdrs = http.client.HTTPMessage()
+        hdrs.add_header("Retry-After", "50")
+        http_err = urllib.error.HTTPError("https://example.com/v1", 429, "Too Many Requests", hdrs, None)
+        parsed_http_429 = classify_provider_error(http_err, endpoint_id="ep-1")
+        self.assertEqual((parsed_http_429.category, parsed_http_429.retry_after_seconds), ("rate_limit", 50.0))
+
+        # 冷却到期进入 HALF_OPEN：仅允许 1 个探针进入防惊群，探针成功回到 CLOSED
+        now_box[0] = 143.0
+        probe1, r1 = tracker.try_acquire_slot(ep)
+        probe2, r2 = tracker.try_acquire_slot(ep)
+        self.assertIsNotNone(probe1)
+        self.assertTrue(probe1.is_half_open_probe)
+        self.assertEqual(r1, "acquired")
+        self.assertIsNone(probe2)
+        self.assertEqual(r2, "half_open_probe_busy")
+        tracker.record_success("ep-1", ttft_ms=120.0, lease=probe1)
+        tracker.release_slot(probe1)
+        tracker.release_slot(probe1)  # 幂等释放不扣成负数
+        state, inflight, _ = tracker.snapshot_state("ep-1")
+        self.assertEqual((state, inflight), ("closed", 0))
+
+        # P1-02 + P1-03 回归：旧并发请求成功绝不能清空新冷却；旧半开探针释放绝不能清掉新半开探针占位
+        ep_conc = ModelEndpointConfig(
+            endpoint_id="ep-conc",
+            provider="p",
+            model="m",
+            base_url="https://example.com/v1",
+            api_key="sk-conc",
+            max_parallel_requests=4,
+        )
+        now_box[0] = 500.0
+        lease_a, _ = tracker.try_acquire_slot(ep_conc)
+        lease_b, _ = tracker.try_acquire_slot(ep_conc)
+        assert lease_a is not None and lease_b is not None
+        tracker.record_failure(
+            "ep-conc", CanonicalModelError("rate_limit", "429", status_code=429, retry_after_seconds=45.0), lease=lease_b
+        )
+        tracker.release_slot(lease_b)
+        # 旧请求 A 随后正常完成 -> 代次过期，不能清空 B 刚建立的 45 秒冷却
+        self.assertFalse(tracker.record_success("ep-conc", lease=lease_a))
+        self.assertEqual(tracker.snapshot_state("ep-conc")[0], "open")
+
+        # 冷却到期进入 HALF_OPEN 放出探针 A，旧请求 A 报错重开 OPEN，二次到期放出探针 B，
+        # 此时取消释放旧探针 A 绝不能把探针 B 的占位清掉让探针 C 闯入
+        now_box[0] = 550.0
+        probe_a, _ = tracker.try_acquire_slot(ep_conc)
+        assert probe_a is not None and probe_a.is_half_open_probe
+        tracker.record_failure(
+            "ep-conc", CanonicalModelError("rate_limit", "429", status_code=429, retry_after_seconds=10.0), lease=lease_a
+        )
+        tracker.release_slot(lease_a)
+        now_box[0] = 565.0
+        probe_b, _ = tracker.try_acquire_slot(ep_conc)
+        assert probe_b is not None and probe_b.is_half_open_probe
+        tracker.release_slot(probe_a)  # 旧探针 A 晚到释放
+        probe_c, reason_c = tracker.try_acquire_slot(ep_conc)
+        self.assertIsNone(probe_c)
+        self.assertEqual(reason_c, "half_open_probe_busy")
+        self.assertTrue(tracker.record_success("ep-conc", lease=probe_b))
+        tracker.release_slot(probe_b)
+        self.assertEqual(tracker.snapshot_state("ep-conc")[:2], ("closed", 0))
+
+    def test_tier_routing_boilerplate_stripping_affinity_isolation_and_zero_limit_drain(self) -> None:
+        health = DeploymentHealthTracker()
+        drained_fast = ModelEndpointConfig(
+            endpoint_id="fast-zero",
+            provider="p",
+            model="m-fast-0",
+            base_url="https://example.com/v1",
+            api_key="sk-1",
+            tier="fast",
+            priority=1,
+            rpm=0,
+        )
+        fast_a = ModelEndpointConfig(
+            endpoint_id="fast-a",
+            provider="p",
+            model="m-fast-a",
+            base_url="https://example.com/v1",
+            api_key="sk-1",
+            tier="fast",
+            priority=10,
+        )
+        fast_b = ModelEndpointConfig(
+            endpoint_id="fast-b",
+            provider="p",
+            model="m-fast-b",
+            base_url="https://example.com/v1",
+            api_key="sk-1",
+            tier="fast",
+            priority=20,
+        )
+        strong_a = ModelEndpointConfig(
+            endpoint_id="strong-a",
+            provider="p",
+            model="m-strong-a",
+            base_url="https://example.com/v1",
+            api_key="sk-1",
+            tier="strong",
+            priority=10,
+            max_context_tokens=200_000,
+        )
+        router = ModelRouter([drained_fast, fast_a, fast_b, strong_a], health=health)
+
+        # rpm=0 即使最快也绝不入选（litellm #61509）
+        health.record_success("fast-zero", ttft_ms=1.0)
+        health.record_success("fast-a", ttft_ms=50.0)
+        _, cands = router.plan_candidates(RouteRequest(prompt="简单分类", strategy="lowest_latency"))
+        self.assertNotIn("fast-zero", [c.endpoint_id for c in cands])
+        self.assertEqual(cands[0].endpoint_id, "fast-a")
+
+        # 主会话锁在 strong 后，子 Agent、后台辅助与仅含框架标签的续跑绝不覆写父会话档位（litellm #48701 / #50741 / #51176）
+        main_req = RouteRequest(prompt="帮我做跨文档 SQL 并发事务排障与架构根因分析" + "，请给出详细步骤" * 4, requires_tools=True, session_id="sess-1")
+        self.assertEqual(router.resolve_tier(main_req), "strong")
+        child_req = RouteRequest(prompt="简短摘要", session_id="sess-1", child_session_id="sub-1")
+        bg_req = RouteRequest(prompt="生成会话标题", session_id="sess-1", is_background_housekeeping=True)
+        harness_only = RouteRequest(
+            prompt="<system-reminder>hook</system-reminder><task_result>ok</task_result>",
+            session_id="sess-1",
+        )
+        self.assertEqual(router.resolve_tier(child_req), "fast")
+        self.assertEqual(router.resolve_tier(bg_req), "fast")
+        self.assertEqual(router.resolve_tier(harness_only), "strong")
+        self.assertEqual(router.get_pinned_tier("sess-1"), "strong")
+        self.assertEqual(router.get_pinned_tier("sess-1", child_session_id="sub-1"), "fast")
+        self.assertEqual(strip_harness_boilerplate("<subagent id='1'>noise</subagent>真正提问"), "真正提问")
+
+        # 删除已绑定的部署后自动迁离旧 pin（litellm #61518）
+        pin_req = RouteRequest(prompt="短问", session_id="sess-pin")
+        router.update_pin_after_serve(pin_req, "fast-a")
+        self.assertEqual(router.get_pinned_deployment("sess-pin"), "fast-a")
+        router.deregister_endpoint("fast-a")
+        _, migrated = router.plan_candidates(pin_req)
+        self.assertEqual(migrated[0].endpoint_id, "fast-b")
+        router.update_pin_after_serve(pin_req, "fast-b")
+        self.assertEqual(router.get_pinned_deployment("sess-pin"), "fast-b")
+
+        # P2-02 回归：单调有界升档严格遵循 fast -> standard -> strong，绝不出现 fast -> strong -> standard 乱序
+        std_ep = ModelEndpointConfig(
+            endpoint_id="std-a",
+            provider="p",
+            model="m-std-a",
+            base_url="https://example.com/v1",
+            api_key="sk-1",
+            tier="standard",
+            priority=99,
+        )
+        router.register_endpoint(std_ep)
+        _, ordered_up = router.plan_candidates(RouteRequest(prompt="短问"), max_tier_escalations=2)
+        self.assertEqual([e.tier for e in ordered_up], ["fast", "standard", "strong"])
+        _, capped_up = router.plan_candidates(RouteRequest(prompt="短问"), max_tier_escalations=1)
+        self.assertEqual([e.tier for e in capped_up], ["fast", "standard"])
+
+        # P2-09 回归：并发定档临界区原子比较写入，短请求不会覆盖并发升档后的 strong
+        barrier = threading.Barrier(2, timeout=2.0)
+
+        def call_resolve(r: RouteRequest) -> str:
+            barrier.wait()
+            return router.resolve_tier(r)
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            f_fast = pool.submit(call_resolve, RouteRequest(prompt="你好", session_id="sess-race"))
+            f_strong = pool.submit(
+                call_resolve,
+                RouteRequest(prompt="请做跨文档 SQL 并发事务排障与架构根因分析" + "，给步骤" * 5, requires_tools=True, session_id="sess-race"),
+            )
+            f_fast.result()
+            f_strong.result()
+        self.assertEqual(router.get_pinned_tier("sess-race"), "strong")
+
+        # 单调有界升档防乒乓
+        self.assertEqual(escalate_tier("fast", escalation_count=0, max_escalations=1), "standard")
+        self.assertIsNone(escalate_tier("standard", escalation_count=1, max_escalations=1))
+
+    def test_streaming_pre_commit_failover_post_commit_guard_slot_lifecycle_and_cancel(self) -> None:
+        async def run_stream_suite() -> None:
+            now_box = [100.0]
+            health = DeploymentHealthTracker(failure_threshold=1, base_cooldown_seconds=30.0, clock=lambda: now_box[0])
+            ep_a = ModelEndpointConfig(
+                endpoint_id="ep-a",
+                provider="p1",
+                model="m-a",
+                base_url="https://a.example.com/v1",
+                api_key="sk-a",
+                tier="fast",
+                priority=10,
+                max_context_tokens=8_000,
+                max_parallel_requests=1,
+                ttft_timeout_seconds=0.05,
+                default_output_mode="native_schema",
+            )
+            ep_b = ModelEndpointConfig(
+                endpoint_id="ep-b",
+                provider="p2",
+                model="m-b",
+                base_url="https://b.example.com/v1",
+                api_key="sk-b",
+                tier="fast",
+                priority=20,
+                max_context_tokens=8_000,
+                max_parallel_requests=1,
+                ttft_timeout_seconds=0.2,
+                default_output_mode="tool_call",
+            )
+            ep_long = ModelEndpointConfig(
+                endpoint_id="ep-long",
+                provider="p3",
+                model="m-long",
+                base_url="https://c.example.com/v1",
+                api_key="sk-c",
+                tier="strong",
+                priority=30,
+                max_context_tokens=128_000,
+                max_parallel_requests=1,
+                ttft_timeout_seconds=0.2,
+                default_output_mode="prompted_json",
+            )
+            router = ModelRouter([ep_a, ep_b, ep_long], health=health)
+
+            # 1. 首包前仅发 keepalive 拖过 TTFT -> 必须关闭旧流、切备、保留 resolved_output_mode 且不重复调用失败节点
+            closed_a = False
+            called_order: list[str] = []
+
+            async def open_ttft(ep: ModelEndpointConfig, _req: RouteRequest) -> AsyncIterator[StreamChunk]:
+                nonlocal closed_a
+                called_order.append(ep.endpoint_id)
+                if ep.endpoint_id == "ep-a":
+                    try:
+                        yield StreamChunk(kind="keepalive")
+                        await asyncio.sleep(0.08)
+                        yield StreamChunk(kind="delta", content="late")
+                    finally:
+                        closed_a = True
+                else:
+                    # 验证并发槽位在流打开期间仍被持有（litellm #58488）
+                    _, inflight_during, _ = health.snapshot_state("ep-b")
+                    self.assertEqual(inflight_during, 1)
+                    yield StreamChunk(kind="delta", content="ok-b")
+                    yield StreamChunk(kind="done", finish_reason="stop")
+
+            audit1 = FailoverAudit()
+            chunks1 = [
+                c async for c in stream_with_pre_commit_failover(
+                    router, RouteRequest(prompt="hi"), open_ttft, audit=audit1
+                )
+            ]
+            self.assertTrue(closed_a)
+            self.assertEqual(called_order, ["ep-a", "ep-b"])
+            self.assertEqual(audit1.served_endpoint_id, "ep-b")
+            self.assertEqual(audit1.resolved_output_mode, "tool_call")
+            self.assertEqual(chunks1[0].content, "ok-b")
+            # 流结束后槽位归零
+            self.assertEqual(health.snapshot_state("ep-a")[1], 0)
+            self.assertEqual(health.snapshot_state("ep-b")[1], 0)
+
+            # 2. 全部节点失败时绝不重复呼叫已失败部署（litellm #61511）
+            now_box[0] = 200.0
+            health.record_success("ep-a")
+            seen_all_fail: list[str] = []
+
+            async def open_all_fail(ep: ModelEndpointConfig, _req: RouteRequest) -> AsyncIterator[StreamChunk]:
+                seen_all_fail.append(ep.endpoint_id)
+                raise CanonicalModelError("server_error", "503 down", status_code=503)
+                yield StreamChunk(kind="done")  # pragma: no cover
+
+            with self.assertRaises(CanonicalModelError):
+                _ = [c async for c in stream_with_pre_commit_failover(router, RouteRequest(prompt="hi"), open_all_fail)]
+            self.assertEqual(len(seen_all_fail), len(set(seen_all_fail)))
+
+            # 3. 400 context_length_exceeded 不冷却当前节点，直接切到更大上下文窗口的备节点
+            now_box[0] = 300.0
+            for eid in ("ep-a", "ep-b", "ep-long"):
+                health.record_success(eid)
+            ctx_calls: list[str] = []
+
+            async def open_ctx(ep: ModelEndpointConfig, _req: RouteRequest) -> AsyncIterator[StreamChunk]:
+                ctx_calls.append(ep.endpoint_id)
+                if ep.max_context_tokens <= 8_000:
+                    raise CanonicalModelError("context_length_exceeded", "too many tokens", status_code=400)
+                yield StreamChunk(kind="delta", content="long-ok")
+                yield StreamChunk(kind="done", finish_reason="stop")
+
+            audit_ctx = FailoverAudit()
+            chunks_ctx = [
+                c async for c in stream_with_pre_commit_failover(
+                    router, RouteRequest(prompt="hi"), open_ctx, audit=audit_ctx
+                )
+            ]
+            self.assertEqual(ctx_calls, ["ep-a", "ep-long"])
+            self.assertEqual(health.snapshot_state("ep-a")[0], "closed")
+            self.assertEqual(chunks_ctx[0].content, "long-ok")
+
+            # 4. 首包提交后中段断流：严禁静默切备脏拼，返回 PARTIAL_STREAM_ERROR 且准确记录实际服务节点
+            mid_calls: list[str] = []
+
+            async def open_mid_break(ep: ModelEndpointConfig, _req: RouteRequest) -> AsyncIterator[StreamChunk]:
+                mid_calls.append(ep.endpoint_id)
+                yield StreamChunk(kind="delta", content="prefix-")
+                raise ConnectionError("peer reset")
+
+            audit_mid = FailoverAudit()
+            chunks_mid = [
+                c async for c in stream_with_pre_commit_failover(
+                    router, RouteRequest(prompt="hi"), open_mid_break, audit=audit_mid
+                )
+            ]
+            self.assertEqual(len(mid_calls), 1)
+            self.assertTrue(audit_mid.partial_failure)
+            self.assertEqual(audit_mid.served_endpoint_id, "ep-a")
+            self.assertEqual(audit_mid.served_output_chunks, 1)
+            self.assertEqual(chunks_mid[-1].error_code, "PARTIAL_STREAM_ERROR")
+
+            # 5. 切备后客户端通过 contextlib.aclosing 早退 break：级联关闭内层流、释放槽位、保留实际服务备节点账单（P1-05）
+            import contextlib
+
+            now_box[0] = 400.0
+            for eid in ("ep-a", "ep-b"):
+                health.record_success(eid)
+            backup_closed = False
+
+            async def open_failover_then_cancel(ep: ModelEndpointConfig, _req: RouteRequest) -> AsyncIterator[StreamChunk]:
+                nonlocal backup_closed
+                if ep.endpoint_id == "ep-a":
+                    raise CanonicalModelError("rate_limit", "429", status_code=429)
+                try:
+                    yield StreamChunk(kind="delta", content="part-from-b")
+                    await asyncio.sleep(5.0)
+                    yield StreamChunk(kind="done")
+                finally:
+                    backup_closed = True
+
+            audit_cancel = FailoverAudit()
+            async with contextlib.aclosing(
+                stream_with_pre_commit_failover(
+                    router, RouteRequest(prompt="hi"), open_failover_then_cancel, audit=audit_cancel
+                )
+            ) as stream_break:
+                async for item in stream_break:
+                    self.assertEqual(item.endpoint_id, "ep-b")
+                    break
+            self.assertTrue(backup_closed)
+            self.assertTrue(audit_cancel.client_cancelled)
+            self.assertEqual(audit_cancel.served_endpoint_id, "ep-b")
+            self.assertEqual(audit_cancel.served_output_chunks, 1)
+            self.assertEqual(health.snapshot_state("ep-b")[1], 0)
+
+            # 6. P1-01 + P2-03 回归：空 delta 不提交仍可切备；首包后无显式 done 提前 EOF 必须报 PARTIAL_STREAM_ERROR
+            now_box[0] = 500.0
+            for eid in ("ep-a", "ep-b"):
+                health.record_success(eid)
+
+            async def open_empty_delta_then_eof(ep: ModelEndpointConfig, _req: RouteRequest) -> AsyncIterator[StreamChunk]:
+                if ep.endpoint_id == "ep-a":
+                    yield StreamChunk(kind="delta", content="")  # 空增量绝不触发提交
+                    raise ConnectionError("drop before real content")
+                yield StreamChunk(kind="delta", content="半截无终态")
+                # 缺少 done 直接结束
+
+            audit_eof = FailoverAudit()
+            async with contextlib.aclosing(
+                stream_with_pre_commit_failover(
+                    router, RouteRequest(prompt="hi"), open_empty_delta_then_eof, audit=audit_eof
+                )
+            ) as s_eof:
+                chunks_eof = [c async for c in s_eof]
+            self.assertEqual(audit_eof.served_endpoint_id, "ep-b")
+            self.assertTrue(audit_eof.partial_failure)
+            self.assertEqual(chunks_eof[-1].error_code, "PARTIAL_STREAM_ERROR")
+
+            # 7. P1-04 回归：主节点关流耗尽总预算后绝不呼叫或冷却健康备节点；卡死关流在 cleanup_timeout 退出并保槽位
+            now_box[0] = 600.0
+            for eid in ("ep-a", "ep-b"):
+                health.record_success(eid)
+            called_budget: list[str] = []
+
+            async def open_slow_close_clock(ep: ModelEndpointConfig, _req: RouteRequest) -> AsyncIterator[StreamChunk]:
+                called_budget.append(ep.endpoint_id)
+                try:
+                    raise CanonicalModelError("server_error", "503", status_code=503)
+                    yield StreamChunk(kind="done")  # pragma: no cover
+                finally:
+                    now_box[0] += 2.0  # 模拟关流耗尽 1.0s 全局预算
+
+            with self.assertRaises(CanonicalModelError):
+                async with contextlib.aclosing(
+                    stream_with_pre_commit_failover(
+                        router,
+                        RouteRequest(prompt="hi"),
+                        open_slow_close_clock,
+                        total_timeout_seconds=1.0,
+                        clock=lambda: now_box[0],
+                    )
+                ) as s_bud:
+                    _ = [c async for c in s_bud]
+            self.assertEqual(called_budget, ["ep-a"])
+            self.assertEqual(health.snapshot_state("ep-b")[0], "closed")
+
+            # 8. P1-04/P1-05 回归：关流期间取消外层任务，须等关流完成再释放槽位；关流卡死超宽限时槽位继续跟紧直到退出
+            now_box[0] = 700.0
+            health.record_success("ep-a")
+            close_started = asyncio.Event()
+            release_close = asyncio.Event()
+            close_finished = False
+
+            async def open_cancel_during_close(_ep: ModelEndpointConfig, _req: RouteRequest) -> AsyncIterator[StreamChunk]:
+                nonlocal close_finished
+                try:
+                    yield StreamChunk(kind="delta", content="ok")
+                    await asyncio.sleep(5.0)
+                    yield StreamChunk(kind="done")
+                finally:
+                    close_started.set()
+                    await release_close.wait()
+                    close_finished = True
+
+            async def consumer_cancel() -> None:
+                async with contextlib.aclosing(
+                    stream_with_pre_commit_failover(
+                        router, RouteRequest(prompt="hi"), open_cancel_during_close, cleanup_timeout_seconds=0.5
+                    )
+                ) as st:
+                    async for _ in st:
+                        await asyncio.sleep(5.0)
+
+            t_cancel = asyncio.create_task(consumer_cancel())
+            await asyncio.sleep(0.02)
+            t_cancel.cancel()
+            await close_started.wait()
+            # 关流尚未完成时槽位必须仍被占用（in_flight == 1）
+            self.assertEqual(health.snapshot_state("ep-a")[1], 1)
+            self.assertFalse(close_finished)
+            release_close.set()
+            with self.assertRaises(asyncio.CancelledError):
+                await t_cancel
+            self.assertTrue(close_finished)
+            self.assertEqual(health.snapshot_state("ep-a")[1], 0)
+
+            # 关流彻底卡死超过 cleanup_timeout_seconds 时：外层限时返回、记录 cleanup_errors、槽位跟紧关流回调直到真正放行
+            stuck_gate = asyncio.Event()
+
+            async def open_stuck_close(_ep: ModelEndpointConfig, _req: RouteRequest) -> AsyncIterator[StreamChunk]:
+                try:
+                    yield StreamChunk(kind="error", error_code="UPSTREAM_ERR", detail="boom")
+                finally:
+                    await stuck_gate.wait()
+
+            audit_stuck = FailoverAudit()
+            with self.assertRaises(CanonicalModelError):
+                async with contextlib.aclosing(
+                    stream_with_pre_commit_failover(
+                        router,
+                        RouteRequest(prompt="hi"),
+                        open_stuck_close,
+                        audit=audit_stuck,
+                        max_failovers=0,
+                        cleanup_timeout_seconds=0.04,
+                    )
+                ) as s_stuck:
+                    _ = [c async for c in s_stuck]
+            self.assertTrue(any("aclose_timeout" in e for e in audit_stuck.cleanup_errors))
+            self.assertEqual(health.snapshot_state("ep-a")[1], 1)
+            stuck_gate.set()
+            await asyncio.sleep(0.02)
+            self.assertEqual(health.snapshot_state("ep-a")[1], 0)
+
+            # 9. 终版复验 P1-01 回归：读超时触发生成器自身 finally 卡死时，须在 cleanup_timeout 限时退出并成功切备
+            now_box[0] = 800.0
+            for eid in ("ep-a", "ep-b"):
+                health.record_success(eid)
+            read_stuck_gate = asyncio.Event()
+
+            async def open_read_timeout_stuck(ep: ModelEndpointConfig, _req: RouteRequest) -> AsyncIterator[StreamChunk]:
+                if ep.endpoint_id == "ep-a":
+                    try:
+                        await asyncio.sleep(2.0)
+                        yield StreamChunk(kind="delta", content="late")
+                    finally:
+                        await read_stuck_gate.wait()
+                else:
+                    yield StreamChunk(kind="delta", content="backup-ok")
+                    yield StreamChunk(kind="done", finish_reason="stop")
+
+            audit_rto = FailoverAudit()
+            async with contextlib.aclosing(
+                stream_with_pre_commit_failover(
+                    router,
+                    RouteRequest(prompt="hi"),
+                    open_read_timeout_stuck,
+                    audit=audit_rto,
+                    total_timeout_seconds=0.5,
+                    cleanup_timeout_seconds=0.03,
+                )
+            ) as s_rto:
+                chunks_rto = [c async for c in s_rto]
+            self.assertEqual(chunks_rto[0].content, "backup-ok")
+            self.assertEqual(audit_rto.served_endpoint_id, "ep-b")
+            self.assertTrue(any("read_cancel_timeout" in e for e in audit_rto.cleanup_errors))
+            self.assertEqual(health.snapshot_state("ep-a")[1], 1)
+            read_stuck_gate.set()
+            await asyncio.sleep(0.02)
+            self.assertEqual(health.snapshot_state("ep-a")[1], 0)
+
+            # 10. 终版复验 P1-02 + 空 tool_call 回归：全局预算耗尽绝不熔断健康备节点；空 tool_call 不提前提交
+            now_box[0] = 900.0
+            health_tight = DeploymentHealthTracker(failure_threshold=2, base_cooldown_seconds=30.0, clock=lambda: now_box[0])
+            ep_p = ModelEndpointConfig("p-fast", "p", "mp", "https://a.example.com/v1", "sk-1", tier="fast", priority=10, ttft_timeout_seconds=0.2)
+            ep_bk = ModelEndpointConfig("b-fast", "p", "mb", "https://b.example.com/v1", "sk-2", tier="fast", priority=20, ttft_timeout_seconds=0.2)
+            r_tight = ModelRouter([ep_p, ep_bk], health=health_tight)
+
+            async def open_tight_global(ep: ModelEndpointConfig, _req: RouteRequest) -> AsyncIterator[StreamChunk]:
+                if ep.endpoint_id == "p-fast":
+                    yield StreamChunk(kind="tool_call", content="")  # 空工具增量绝不提交
+                    raise ConnectionError("reset")
+                await asyncio.sleep(0.06)
+                yield StreamChunk(kind="delta", content="slow-normal")
+                yield StreamChunk(kind="done", finish_reason="stop")
+
+            for _ in range(2):
+                health_tight.record_success("p-fast")
+                with self.assertRaises(CanonicalModelError) as cm_gt:
+                    async with contextlib.aclosing(
+                        stream_with_pre_commit_failover(
+                            r_tight, RouteRequest(prompt="hi"), open_tight_global, total_timeout_seconds=0.025
+                        )
+                    ) as st_gt:
+                        _ = [c async for c in st_gt]
+                self.assertEqual(cm_gt.exception.provider_error_type, "TotalTimeoutError")
+            self.assertEqual(health_tight.snapshot_state("b-fast")[0], "closed")
+
+            # 11. 终版复验 P1-03 回归：failure_threshold=3 下半开探针失败必须立即重回 OPEN 冷却
+            now_box[0] = 1000.0
+            health_ho = DeploymentHealthTracker(failure_threshold=3, base_cooldown_seconds=10.0, clock=lambda: now_box[0])
+            r_ho = ModelRouter([ep_p], health=health_ho)
+            health_ho.record_failure("p-fast", CanonicalModelError("rate_limit", "429", status_code=429))
+            now_box[0] = 1015.0  # 冷却到期进入 HALF_OPEN
+
+            async def open_probe_fail(_ep: ModelEndpointConfig, _req: RouteRequest) -> AsyncIterator[StreamChunk]:
+                raise ConnectionError("probe failed")
+                yield StreamChunk(kind="done")  # pragma: no cover
+
+            with self.assertRaises(CanonicalModelError):
+                async with contextlib.aclosing(
+                    stream_with_pre_commit_failover(r_ho, RouteRequest(prompt="hi"), open_probe_fail, max_failovers=0)
+                ) as st_ho:
+                    _ = [c async for c in st_ho]
+            self.assertEqual(health_ho.snapshot_state("p-fast")[0], "open")
+            self.assertIsNone(health_ho.try_acquire_slot(ep_p)[0])
+
+        asyncio.run(run_stream_suite())
+
+
+class TestStructuredOutputSchemaGuard(unittest.TestCase):
+    """验证第 06 章 Strict Schema 规范化、抗围栏提取、客户端强校验与有界安全自修正反例。"""
+
+    def test_strict_schema_recursive_defs_percent_ref_and_widened_null_cleanup(self) -> None:
+        # 递归 $defs + singleton allOf + URI 百分号编码 $ref，绝不修改调用方入参或生成循环字典
+        # （openai-agents #6913 / #6251 / #5272 / #6830；TanStack/ai #2079）
+        raw_schema: dict[str, Any] = {
+            "type": "object",
+            "$defs": {
+                "Tree Node": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string", "minLength": 1},
+                        "label": {"type": "string"},
+                        "nullable_tag": {"type": ["string", "null"]},
+                        "children": {
+                            "type": "array",
+                            "items": {"allOf": [{"$ref": "#/$defs/Tree%20Node"}]},
+                        },
+                    },
+                    "required": ["name", "nullable_tag", "children"],
+                }
+            },
+            "properties": {
+                "root": {"$ref": "#/$defs/Tree%20Node"},
+                "memo": {"type": "string"},
+            },
+            "required": ["root"],
+        }
+        snapshot = json.dumps(raw_schema, sort_keys=True)
+        res = normalize_strict_json_schema(raw_schema)
+        self.assertEqual(json.dumps(raw_schema, sort_keys=True), snapshot)
+        # $defs 内部对象也完成 strict 转换且递归 $ref 未被展开成循环字典
+        node_def = res.wire_schema["$defs"]["Tree Node"]
+        self.assertIs(node_def["additionalProperties"], False)
+        self.assertEqual(set(node_def["required"]), {"name", "label", "nullable_tag", "children"})
+        self.assertEqual(node_def["properties"]["children"]["items"]["$ref"], "#/$defs/Tree%20Node")
+        self.assertEqual(node_def["properties"]["label"]["type"], ["string", "null"])
+
+        # 递归清理合成 null：根级 memo 与递归 $defs 里的 label 被移除，显式可空 nullable_tag 完整保留
+        wire_payload = {
+            "root": {
+                "name": "root",
+                "label": None,
+                "nullable_tag": None,
+                "children": [
+                    {"name": "child-1", "label": None, "nullable_tag": None, "children": []},
+                    {"name": "child-2", "label": "keep-me", "nullable_tag": "v1", "children": []},
+                ],
+            },
+            "memo": None,
+        }
+        self.assertEqual(validate_against_schema(wire_payload, res.wire_schema), [])
+        cleaned = strip_widened_nulls_for_schema(wire_payload, res.original_schema)
+        self.assertNotIn("memo", cleaned)
+        self.assertNotIn("label", cleaned["root"])
+        self.assertIn("nullable_tag", cleaned["root"])
+        self.assertIsNone(cleaned["root"]["nullable_tag"])
+        self.assertNotIn("label", cleaned["root"]["children"][0])
+        self.assertEqual(cleaned["root"]["children"][1]["label"], "keep-me")
+        self.assertEqual(validate_against_schema(cleaned, res.original_schema), [])
+
+        # 开放对象无 properties 与循环 Python 字典必须显式报错
+        with self.assertRaises(ValueError):
+            normalize_strict_json_schema({"type": "object"})
+        cyclic: dict[str, Any] = {"type": "object"}
+        cyclic["self"] = cyclic
+        with self.assertRaises(ValueError):
+            normalize_strict_json_schema(cyclic)
+
+        # P1-06 + P1-07 往返回归：根节点 $ref、引用旁约束、可选引用显式可空、anyOf 对象分支与可选 const
+        root_ref_schema = {
+            "$ref": "#/$defs/A",
+            "$defs": {"A": {"type": "object", "properties": {"x": {"type": "string"}}}},
+        }
+        r_root_bad = run_structured_output_with_repair(
+            lambda _m, _w: RawModelOutput('{"extra": 1}'),
+            [{"role": "user", "content": "hi"}],
+            root_ref_schema,
+            max_repairs=0,
+        )
+        self.assertFalse(r_root_bad.ok)
+
+        sibling_ref_schema = {
+            "type": "object",
+            "$defs": {"Pos": {"type": "integer"}},
+            "properties": {"n": {"$ref": "#/$defs/Pos", "minimum": 1}},
+            "required": ["n"],
+        }
+        r_sib = run_structured_output_with_repair(
+            lambda _m, _w: RawModelOutput('{"n": -1}'),
+            [{"role": "user", "content": "hi"}],
+            sibling_ref_schema,
+            max_repairs=0,
+        )
+        self.assertFalse(r_sib.ok)
+
+        combo_schema = {
+            "type": "object",
+            "$defs": {"NullableStr": {"type": ["string", "null"]}},
+            "properties": {
+                "ref_nullable": {"$ref": "#/$defs/NullableStr"},
+                "const_opt": {"type": "string", "const": "A"},
+                "choice": {
+                    "anyOf": [
+                        {"type": "object", "properties": {"k": {"type": "string"}, "opt": {"type": "string"}}, "required": ["k"]},
+                        {"type": "string"},
+                    ]
+                },
+            },
+            "required": ["choice"],
+        }
+        r_combo = run_structured_output_with_repair(
+            lambda _m, _w: RawModelOutput('{"ref_nullable": null, "const_opt": null, "choice": {"k": "v", "opt": null}}'),
+            [{"role": "user", "content": "hi"}],
+            combo_schema,
+            max_repairs=0,
+        )
+        self.assertTrue(r_combo.ok)
+        self.assertIn("ref_nullable", r_combo.data)
+        self.assertIsNone(r_combo.data["ref_nullable"])  # 引用显式可空定义，绝不误删
+        self.assertNotIn("const_opt", r_combo.data)  # 可选 const 合成 null 正常通过 wire 校验并剥离
+        self.assertEqual(r_combo.data["choice"], {"k": "v"})  # anyOf 分支内可选非空合成 null 正确剥离
+
+        # 终版复验 P1-04 回归：oneOf/anyOf 中已直接匹配显式可空分支的 {"x": null}，无论分支顺序绝不被另一分支静默删空
+        branch_a = {
+            "type": "object",
+            "properties": {"x": {"type": "string"}, "y": {"type": "string"}},
+            "additionalProperties": False,
+        }
+        branch_b = {
+            "type": "object",
+            "properties": {"x": {"type": ["string", "null"]}},
+            "required": ["x"],
+            "additionalProperties": False,
+        }
+        for comb in ("oneOf", "anyOf"):
+            for order in ([branch_a, branch_b], [branch_b, branch_a]):
+                amb_schema = {
+                    "type": "object",
+                    "properties": {"obj": {comb: order}},
+                    "required": ["obj"],
+                }
+                r_amb = run_structured_output_with_repair(
+                    lambda _m, _w: RawModelOutput('{"obj": {"x": null}}'),
+                    [{"role": "user", "content": "hi"}],
+                    amb_schema,
+                    max_repairs=0,
+                )
+                self.assertTrue(r_amb.ok)
+                self.assertEqual(r_amb.data, {"obj": {"x": None}})
+
+        # 终版复验 P1-05 回归：type 包含 null 但 enum 不含 null 的可选字段必须被整体拓宽，允许 Strict 缺失表达
+        enum_opt_schema = {
+            "type": "object",
+            "properties": {
+                "currency": {"type": ["string", "null"], "enum": ["CNY", "USD"]},
+            },
+        }
+        r_enum_miss = run_structured_output_with_repair(
+            lambda _m, _w: RawModelOutput('{"currency": null}'),
+            [{"role": "user", "content": "hi"}],
+            enum_opt_schema,
+            max_repairs=0,
+        )
+        self.assertTrue(r_enum_miss.ok)
+        self.assertEqual(r_enum_miss.data, {})
+
+    def test_fenced_partial_trailing_text_and_unsafe_json_guards(self) -> None:
+        # 流式未闭合单围栏剥离仅在 allow_partial=True 且无第二围栏时生效（pydantic-ai #14145）
+        self.assertEqual(strip_markdown_fences('```json\n{"foo": "ba', allow_partial=True), '{"foo": "ba')
+        self.assertEqual(strip_markdown_fences('```json\n{"foo": "ba', allow_partial=False), '```json\n{"foo": "ba')
+        two_fences = '```json\n{"a": 1}\n```\nextra\n```json\n{"b": 2}'
+        self.assertEqual(strip_markdown_fences(two_fences, allow_partial=True), two_fences)
+
+        # 尾随解释/重复对象默认 fail-closed 且错误对象保留超过 200 字符的完整原始文本（TanStack/ai #1500）
+        long_tail = "X" * 260
+        raw_with_tail = '{"sku": "A1"}\n' + long_tail
+        with self.assertRaises(JsonExtractionError) as cm:
+            extract_json_payload(raw_with_tail, allow_trailing_text=False)
+        self.assertEqual(cm.exception.code, "trailing_text_after_json")
+        self.assertEqual(cm.exception.raw_text, raw_with_tail)
+        self.assertGreater(len(cm.exception.raw_text), 250)
+
+        recovered, meta = extract_json_payload(raw_with_tail, allow_trailing_text=True)
+        self.assertEqual(recovered, {"sku": "A1"})
+        self.assertTrue(meta["had_trailing_text"])
+
+        # P2-07 回归：多段围栏夹带第二份对象必须拦截；合法 JSON 字符串内含三反引号绝不提前截断
+        fence = "`" * 3
+        sneaky_two = f'{fence}json\n{{"a": 1}}\n{fence}\n{{"b": 2}}\n{fence}'
+        with self.assertRaises(JsonExtractionError):
+            extract_json_payload(sneaky_two, allow_trailing_text=False)
+        inner_ticks = f'{fence}json\n{{"code": "{fence}py\\nx=1\\n{fence}"}}\n{fence}'
+        decoded_ticks, meta_ticks = extract_json_payload(inner_ticks)
+        self.assertTrue(meta_ticks["had_fence"])
+        self.assertEqual(decoded_ticks["code"], f"{fence}py\nx=1\n{fence}")
+
+        # P1-08 回归：1e400 浮点溢出拦截、400 位大整数不触发 OverflowError、1500 层嵌套返回受控失败而非 RecursionError
+        for bad in (
+            '{"price": NaN}',
+            '{"items": [1e400]}',
+            '{"sku": "A", "sku": "B"}',
+            '{"__proto__": {"admin": true}}',
+            '{"constructor": {}}',
+        ):
+            with self.assertRaises(JsonExtractionError):
+                extract_json_payload(bad)
+
+        big_int_schema = {"type": "object", "properties": {"big": {"type": "integer"}}, "required": ["big"]}
+        big_int_val = "9" * 400
+        r_big = run_structured_output_with_repair(
+            lambda _m, _w: RawModelOutput(f'{{"big": {big_int_val}}}'),
+            [{"role": "user", "content": "hi"}],
+            big_int_schema,
+            max_repairs=0,
+        )
+        self.assertTrue(r_big.ok)
+        self.assertEqual(r_big.data["big"], int(big_int_val))
+
+        deep_json = "[" * 1500 + "]" * 1500
+        r_deep = run_structured_output_with_repair(
+            lambda _m, _w: RawModelOutput(deep_json),
+            [{"role": "user", "content": "hi"}],
+            big_int_schema,
+            max_repairs=0,
+        )
+        self.assertFalse(r_deep.ok)
+        self.assertEqual(r_deep.violations[0].code, "max_depth_exceeded")
+
+    def test_client_validation_truncation_short_circuit_and_voice_safe_repair(self) -> None:
+        schema: dict[str, Any] = {
+            "type": "object",
+            "properties": {
+                "order_id": {"type": "string", "pattern": r"^ORD-\d+$"},
+                "amount_cents": {"type": "integer", "minimum": 1},
+                "status": {"type": "string", "enum": ["approved", "pending", "unknown"]},
+                "remark": {"type": "string"},
+            },
+            "required": ["order_id", "amount_cents", "status"],
+            "additionalProperties": False,
+        }
+
+        # 客户端强校验必须拦住 bool 冒充 integer、越枚举与额外字段（pydantic-ai #14456）
+        bad_payload = {"order_id": "ORD-1", "amount_cents": True, "status": "hacked", "extra": 1}
+        codes = {v.code for v in validate_against_schema(bad_payload, schema)}
+        self.assertEqual(codes, {"type", "enum", "additionalProperties"})
+
+        # 1. finish_reason=length 立即短路，绝不盲目跑自修正（vercel/ai #26521）
+        trunc_count = 0
+
+        def model_trunc(_msgs: list[dict[str, str]], _wire: dict[str, Any]) -> RawModelOutput:
+            nonlocal trunc_count
+            trunc_count += 1
+            return RawModelOutput('{"order_id": "ORD-1", "amount_', finish_reason="length", cost_usd=0.02)
+
+        r_trunc = run_structured_output_with_repair(model_trunc, [{"role": "user", "content": "抽取"}], schema, max_repairs=2)
+        self.assertEqual((r_trunc.ok, r_trunc.status, trunc_count), (False, "truncated_length", 1))
+
+        # P2-08 回归：const/enum 递归严格区分 bool 与 int（如 [True] != [1]、{"a": False} != {"a": 0}）
+        self.assertTrue(validate_against_schema([True], {"const": [1]}))
+        self.assertFalse(validate_against_schema([1], {"const": [1]}))
+        self.assertTrue(validate_against_schema({"a": False}, {"enum": [{"a": 0}]}))
+        self.assertFalse(validate_against_schema({"a": 0}, {"enum": [{"a": 0}]}))
+
+        # 2. 自修正反馈强制走 user 角色围栏且仅附错误清单不回注脏回答（pydantic-ai #19547 / P2-10）
+        seen_msgs: list[list[dict[str, str]]] = []
+        scripted = [
+            RawModelOutput('{"order_id": "BAD", "amount_cents": 100, "status": "approved", "remark": null}', cost_usd=0.01),
+            RawModelOutput('{"order_id": "ORD-9", "amount_cents": 100, "status": "approved", "remark": null}', cost_usd=0.01),
+        ]
+
+        def model_repair(msgs: list[dict[str, str]], _wire: dict[str, Any]) -> RawModelOutput:
+            seen_msgs.append(msgs)
+            return scripted[len(seen_msgs) - 1]
+
+        def biz_check(data: dict[str, Any]) -> list[SchemaViolation]:
+            if data["amount_cents"] % 10 != 0:
+                return [SchemaViolation("$.amount_cents", "biz_rule", "金额必须为 10 分整数倍")]
+            return []
+
+        r_ok = run_structured_output_with_repair(
+            model_repair,
+            [{"role": "user", "content": "抽取订单"}],
+            schema,
+            max_repairs=2,
+            business_validator=biz_check,
+        )
+        self.assertTrue(r_ok.ok)
+        self.assertEqual(r_ok.repairs_used, 1)
+        self.assertNotIn("remark", r_ok.data)
+        self.assertEqual(r_ok.repair_messages[0]["role"], "user")
+        self.assertIn("[APPLICATION_SCHEMA_FEEDBACK]", r_ok.repair_messages[0]["content"])
+        self.assertEqual([m["role"] for m in seen_msgs[1]], ["user", "user"])
+
+        # 3. 连续相同校验错误提前短路，max_repairs 严格封顶 <= 2（P2-10）
+        repeat_calls = 0
+
+        def model_repeat(_msgs: list[dict[str, str]], _wire: dict[str, Any]) -> RawModelOutput:
+            nonlocal repeat_calls
+            repeat_calls += 1
+            return RawModelOutput('{"order_id": "BAD", "amount_cents": 0, "status": "approved", "remark": null}', cost_usd=0.01)
+
+        r_rep = run_structured_output_with_repair(model_repeat, [{"role": "user", "content": "抽取"}], schema, max_repairs=2)
+        self.assertEqual((r_rep.ok, r_rep.status, repeat_calls), (False, "repeated_validation_error", 2))
+
+        with self.assertRaises(ValueError):
+            run_structured_output_with_repair(model_repeat, [{"role": "user", "content": "抽取"}], schema, max_repairs=3)
 
 
 if __name__ == "__main__":

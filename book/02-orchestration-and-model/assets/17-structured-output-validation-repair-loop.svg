@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">结构化输出：Strict Schema 规范化、客户端强校验与有界自修正</title>
+  <desc id="desc">采用单色岩灰蓝机制图拆解结构化输出完整防线：左上展示 Strict Schema 规范化四条转换规则，中上展示模型回程五道顺序校验闸门，右上展示放行与有界自修正双出口，下半区拆解权威隔离、截断短路与拒 O(n^2) 重解析三条硬红线。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 31px; font-weight: 700; }
+    .sub { font-size: 16.5px; fill: #445971; }
+    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
+    .zone-title { font-size: 18px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
+    .box-head { font-size: 15.5px; font-weight: 700; fill: #15243A; }
+    .box-head-blue { font-size: 15.5px; font-weight: 700; fill: #075CBD; }
+    .box-head-warn { font-size: 15.5px; font-weight: 700; fill: #8C2626; }
+    .body { font-size: 13.5px; fill: #445971; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
+    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #8C2626; }
+    .step-badge { font-size: 13px; font-weight: 700; fill: #FFFFFF; }
+    .caption { font-size: 14.5px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">结构化输出：Strict Schema 规范化、客户端强校验与有界自修正</text>
+  <text x="40" y="86" class="sub">供应商约束解码不是终点：出站规范化 Schema，回程过五道硬闸门，失败仅以 user 角色有界纠偏</text>
+  <rect x="960" y="34" width="440" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="1180" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/structured_output_schema_guard.py</text>
+
+  <!-- ==================== 上半区：主校验流水线 ==================== -->
+  <rect x="40" y="112" width="1360" height="440" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="66" y="142" class="zone-title">出站 Schema 规范化 → 回程五道确定性校验闸门 → 双出口收敛</text>
+  <text x="1374" y="141" class="zone-note-blue" text-anchor="end">任何字段未过客户端校验绝不落业务库</text>
+
+  <!-- Left Column: Outbound Strict Schema -->
+  <g>
+    <rect x="66" y="162" width="366" height="368" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M78 163 H420 Q431 163 431 174 V202 H67 V174 Q67 163 78 163Z" fill="#D8E7FA"/>
+    <text x="84" y="189" class="box-head-blue">阶段 A · Strict Schema 规范化</text>
+
+    <text x="84" y="232" class="box-head">1. 递归覆盖 $defs / definitions</text>
+    <text x="84" y="255" class="body">子定义同样加 additionalProperties: false</text>
+    <text x="84" y="275" class="mono">对齐 TanStack/ai #2079</text>
+
+    <text x="84" y="310" class="box-head">2. 保留递归 $ref 与 URI 解码</text>
+    <text x="84" y="333" class="body">不展开循环引用，先解码 %20 再寻指针</text>
+    <text x="84" y="353" class="mono">对齐 openai-agents #6913 / #5272</text>
+
+    <text x="84" y="388" class="box-head">3. 可选字段可逆拓宽为 nullable</text>
+    <text x="84" y="411" class="body">出站补齐 required 并记录原始可空性</text>
+    <text x="84" y="431" class="mono">防非空可选参被永久强塞 null</text>
+
+    <rect x="84" y="454" width="330" height="56" rx="8" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.1"/>
+    <text x="98" y="478" class="mono">深拷贝只读转换，绝不修改调用方入参</text>
+    <text x="98" y="499" class="body">拒绝无 properties 开放对象与循环字典</text>
+  </g>
+
+  <!-- Arrow A -> B -->
+  <g data-td-arrow="434 346 474 346" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 474 346)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-40V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 474 346)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Center Column: 5 Sequential Gates -->
+  <g>
+    <rect x="476" y="162" width="538" height="368" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.8"/>
+    <path d="M488 163 H1002 Q1013 163 1013 174 V202 H477 V174 Q477 163 488 163Z" fill="#E9F3FF"/>
+    <text x="494" y="189" class="box-head">阶段 B · 模型回程五道顺序校验闸门（按顺序短接）</text>
+
+    <!-- Gate 1 -->
+    <rect x="494" y="216" width="502" height="52" rx="8" fill="#FBF8F8" stroke="#E5BEBE" stroke-width="1.2"/>
+    <rect x="506" y="229" width="26" height="26" rx="6" fill="#A83232"/>
+    <text x="519" y="247" class="step-badge" text-anchor="middle">1</text>
+    <text x="544" y="238" class="box-head-warn">先判 finish_reason 拦截截断与拒答</text>
+    <text x="544" y="258" class="body">length 截断直接短路不重试（vercel/ai #26521）</text>
+
+    <!-- Gate 2 -->
+    <rect x="494" y="278" width="502" height="52" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.2"/>
+    <rect x="506" y="291" width="26" height="26" rx="6" fill="#075CBD"/>
+    <text x="519" y="309" class="step-badge" text-anchor="middle">2</text>
+    <text x="544" y="300" class="box-head">抗围栏安全提取（拒 NaN / 重复键 / 原型键）</text>
+    <text x="544" y="320" class="body">默认拒尾随废话且保留完整原文（TanStack/ai #1500）</text>
+
+    <!-- Gate 3 -->
+    <rect x="494" y="340" width="502" height="52" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.2"/>
+    <rect x="506" y="353" width="26" height="26" rx="6" fill="#075CBD"/>
+    <text x="519" y="371" class="step-badge" text-anchor="middle">3</text>
+    <text x="544" y="362" class="box-head">客户端确定性 JSON Schema 强类型校验</text>
+    <text x="544" y="382" class="body">严分 bool/int、查必填/枚举/额外键（pydantic-ai #14456）</text>
+
+    <!-- Gate 4 -->
+    <rect x="494" y="402" width="502" height="52" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.2"/>
+    <rect x="506" y="415" width="26" height="26" rx="6" fill="#1E5AA8"/>
+    <text x="519" y="433" class="step-badge" text-anchor="middle">4</text>
+    <text x="544" y="424" class="box-head">按原始 Schema 递归剥离合成 null</text>
+    <text x="544" y="444" class="body">删除可选非空字段的 null，保留显式可空字段（#6830）</text>
+
+    <!-- Gate 5 -->
+    <rect x="494" y="464" width="502" height="52" rx="8" fill="#EDF4FD" stroke="#93B8E8" stroke-width="1.3"/>
+    <rect x="506" y="477" width="26" height="26" rx="6" fill="#075CBD"/>
+    <text x="519" y="495" class="step-badge" text-anchor="middle">5</text>
+    <text x="544" y="486" class="box-head-blue">业务不变式二次复核（代码算账，不靠模型猜）</text>
+    <text x="544" y="506" class="body">单价按整数分 &gt; 0、缺依据标 unknown、核对业务主键</text>
+  </g>
+
+  <!-- Arrows B -> C1 / C2 -->
+  <g data-td-arrow="1016 266 1058 266" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 1058 266)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-42V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 1058 266)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <g data-td-arrow="1016 436 1058 436" fill="#A83232" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 1058 436)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-42V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 1058 436)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Right Column: Two Exits -->
+  <!-- Pass Exit -->
+  <g>
+    <rect x="1060" y="162" width="314" height="174" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
+    <path d="M1072 163 H1362 Q1373 163 1373 174 V202 H1061 V174 Q1061 163 1072 163Z" fill="#D8E7FA"/>
+    <text x="1078" y="189" class="box-head-blue">出口 1 · 全部通过放行</text>
+    <text x="1078" y="226" class="body">• 输出严格匹配原始 Schema</text>
+    <text x="1078" y="250" class="body">• 已清理合成 null 与危险键</text>
+    <text x="1078" y="274" class="body">• 汇总首调 + 自修正真实费用</text>
+    <text x="1078" y="314" class="mono">status = "ok" → 进入下游执行</text>
+  </g>
+
+  <!-- Fail / Bounded Repair Exit -->
+  <g>
+    <rect x="1060" y="356" width="314" height="174" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.8"/>
+    <path d="M1072 357 H1362 Q1373 357 1373 368 V396 H1061 V368 Q1061 357 1072 357Z" fill="#FBF2F2"/>
+    <text x="1078" y="383" class="box-head-warn">出口 2 · 有界安全自修正</text>
+    <text x="1078" y="420" class="body">• 上限严格锁死 max_repairs ≤ 1~2</text>
+    <text x="1078" y="444" class="body">• 仅附字段级路径错误清单重试</text>
+    <text x="1078" y="468" class="body">• 连续同错或耗尽立即失败收口</text>
+    <text x="1078" y="508" class="mono-warn">严禁无限自愈把延迟账单滚雪球</text>
+  </g>
+
+  <!-- ==================== 下半区：有界自修正三条硬红线 ==================== -->
+  <rect x="40" y="572" width="1360" height="192" rx="14" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="66" y="602" class="zone-title">结构化输出与自修正三条安全性能红线（来自上游真实缺陷）</text>
+  <text x="1374" y="601" class="zone-note-blue" text-anchor="end">防提权、防白烧、防 CPU 拖死</text>
+
+  <g>
+    <rect x="66" y="620" width="420" height="126" rx="10" fill="#FFFFFF" stroke="#A83232" stroke-width="1.5"/>
+    <text x="84" y="648" class="box-head-warn">红线 1 · 纠偏反馈严禁进 developer/system</text>
+    <text x="84" y="674" class="body">引用模型脏输出的校验反馈没有开发者权威，</text>
+    <text x="84" y="696" class="body">必须以 role="user" 围栏发送（pydantic-ai #19547）</text>
+    <text x="84" y="728" class="mono-warn">[APPLICATION_SCHEMA_FEEDBACK] ... [/...]</text>
+  </g>
+
+  <g>
+    <rect x="510" y="620" width="420" height="126" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.5"/>
+    <text x="528" y="648" class="box-head-blue">红线 2 · 截断短路与同错即停</text>
+    <text x="528" y="674" class="body">finish_reason=length 说明撞到输出上限，</text>
+    <text x="528" y="696" class="body">应调大 max_tokens 或拆单，绝不盲目重跑语法修正</text>
+    <text x="528" y="728" class="mono">连续同错签名 → repeated_validation_error</text>
+  </g>
+
+  <g>
+    <rect x="954" y="620" width="420" height="126" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.5"/>
+    <text x="972" y="648" class="box-head">红线 3 · 拒绝流式逐块 O(n²) 重解析</text>
+    <text x="972" y="674" class="body">流式增量每来一字就重拼全量 JSON 会打爆 CPU，</text>
+    <text x="972" y="696" class="body">仅在单围栏开放态按需预览、终态全量强校验（#15188）</text>
+    <text x="972" y="728" class="mono">strip_markdown_fences(..., allow_partial=True)</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="40" y="798" class="caption">落地铁律：Schema 约束只提高合法率不保证 100% 正确；凡涉及金额、权限和外键的字段，必须由服务端代码复核。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 6-2 · AI Agent 应用开发体系大全</text>
+</svg>

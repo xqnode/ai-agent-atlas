@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">统一 LLM_* 抽象层与按难度成本分层模型路由架构</title>
+  <desc id="desc">采用蓝白系统逻辑架构图拆解 Model Router 三层链路：顶区展示请求去噪、主子与后台亲和性隔离、确定性任务分层及配额能力过滤；中区展示 Fast、Standard、Strong 三档模型池分工与有界升档；底区展示统一 LLM_* 抽象层的四道跨厂商防线。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 31px; font-weight: 700; }
+    .sub { font-size: 16.5px; fill: #445971; }
+    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
+    .zone-title { font-size: 18px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
+    .card-head { font-size: 15.5px; font-weight: 700; fill: #15243A; }
+    .card-head-blue { font-size: 15.5px; font-weight: 700; fill: #075CBD; }
+    .card-body { font-size: 13.5px; fill: #445971; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
+    .bridge-label { font-size: 13.5px; font-weight: 700; fill: #075CBD; }
+    .caption { font-size: 14.5px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">统一 LLM_* 抽象层与按难度/成本分层模型路由架构</text>
+  <text x="40" y="86" class="sub">请求先去噪隔离再定档，经能力矩阵与配额摘流过滤后进入对应模型池，屏蔽各厂商接口与异常差异</text>
+  <rect x="976" y="34" width="424" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="1188" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/model_router_failover_guard.py</text>
+
+  <!-- ==================== 顶区：请求去噪、隔离与定档过滤 ==================== -->
+  <rect x="40" y="112" width="1360" height="196" rx="14" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="66" y="142" class="zone-title">一、路由前置三道硬过滤（定档前先去噪、隔离亲和性、剔除摘流与缺能力节点）</text>
+  <text x="1374" y="141" class="zone-note-blue" text-anchor="end">严防子任务串写父档位</text>
+
+  <!-- Step 1 -->
+  <g>
+    <rect x="66" y="158" width="406" height="132" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
+    <path d="M76 159 H462 Q471 159 471 168 V192 H67 V168 Q67 159 76 159Z" fill="#D8E7FA"/>
+    <text x="82" y="182" class="card-head-blue">1. 剥离框架注入与隔离流量键</text>
+    <text x="82" y="216" class="card-body">• 剥除 system-reminder / task_result 再判难度</text>
+    <text x="82" y="240" class="card-body">• 主会话、子 Agent、后台摘要独立隔离 pin 键</text>
+    <text x="82" y="270" class="mono">防子任务/摘要覆写父档位（litellm #48701/#50741）</text>
+  </g>
+
+  <g data-td-arrow="474 224 514 224" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 514 224)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-40V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 514 224)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Step 2 -->
+  <g>
+    <rect x="516" y="158" width="406" height="132" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
+    <path d="M526 159 H912 Q921 159 921 168 V192 H517 V168 Q517 159 526 159Z" fill="#D8E7FA"/>
+    <text x="532" y="182" class="card-head-blue">2. 确定性任务分层与有界升档</text>
+    <text x="532" y="216" class="card-body">• 规则优先按输入长度、工具、Schema 诉求定档</text>
+    <text x="532" y="240" class="card-body">• 弱模型失败仅允许单向升档 1 次，禁来回横跳</text>
+    <text x="532" y="270" class="mono">escalate: fast → standard → strong (cap=1)</text>
+  </g>
+
+  <g data-td-arrow="924 224 964 224" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 964 224)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-40V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 964 224)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+
+  <!-- Step 3 -->
+  <g>
+    <rect x="966" y="158" width="408" height="132" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
+    <path d="M976 159 H1364 Q1373 159 1373 168 V192 H967 V168 Q967 159 976 159Z" fill="#E9F3FF"/>
+    <text x="982" y="182" class="card-head">3. 摘流、能力与亲和性校验</text>
+    <text x="982" y="216" class="card-body">• rpm=0 或 tpm=0 视为摘流禁止路由（#61509）</text>
+    <text x="982" y="240" class="card-body">• 删除部署立即迁离旧 pin，仅读目标组冷却态</text>
+    <text x="982" y="270" class="mono">过滤上下文容量 + tools/schema/stream 能力</text>
+  </g>
+
+  <!-- Bridge 1 -->
+  <g data-td-arrow="720 310 720 344" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 720 344)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 720 344)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <text x="740" y="332" class="bridge-label">按策略（priority / lowest_cost / lowest_latency）排序候选池并锁定单路槽位</text>
+
+  <!-- ==================== 中区：三档模型池 ==================== -->
+  <rect x="40" y="346" width="1360" height="202" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="66" y="376" class="zone-title">二、按任务难度与成本分层的三档模型池（同档内优先复用热前缀缓存）</text>
+  <text x="1374" y="375" class="zone-note-blue" text-anchor="end">能用代码算的不进模型，能用快模型的不上贵模型</text>
+
+  <!-- Tier 1: Fast -->
+  <g>
+    <rect x="66" y="394" width="406" height="136" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
+    <path d="M78 395 H460 Q471 395 471 406 V430 H67 V406 Q67 395 78 395Z" fill="#E9F3FF"/>
+    <text x="84" y="419" class="card-head">01 Fast Tier · 轻量快模型</text>
+    <text x="84" y="454" class="card-body">场景：意图路由、查询改写、短摘要、后台命名</text>
+    <text x="84" y="478" class="card-body">目标：低首字延迟（TTFT）与高吞吐压缩账单</text>
+    <text x="84" y="510" class="mono">配置：LLM_FAST_MODEL + 独立低价端点</text>
+  </g>
+
+  <!-- Tier 2: Standard -->
+  <g>
+    <rect x="516" y="394" width="406" height="136" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
+    <path d="M528 395 H910 Q921 395 921 406 V430 H517 V406 Q517 395 528 395Z" fill="#D8E7FA"/>
+    <text x="534" y="419" class="card-head-blue">02 Standard Tier · 常规主力（默认）</text>
+    <text x="534" y="454" class="card-body">场景：结构化字段抽取、单步工具调用、RAG 问答</text>
+    <text x="534" y="478" class="card-body">目标：稳定遵循 JSON Schema 与工具参数约束</text>
+    <text x="534" y="510" class="mono">配置：LLM_MODEL + 主备双活健康切换</text>
+  </g>
+
+  <!-- Tier 3: Strong -->
+  <g>
+    <rect x="966" y="394" width="408" height="136" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M978 395 H1362 Q1373 395 1373 406 V430 H967 V406 Q967 395 978 395Z" fill="#D8E7FA"/>
+    <text x="984" y="419" class="card-head-blue">03 Strong Tier · 强推理与大窗口</text>
+    <text x="984" y="454" class="card-body">场景：多步规划、复杂 SQL、跨文档核对与排障</text>
+    <text x="984" y="478" class="card-body">目标：兜底复杂推理与 context_length 溢出切备</text>
+    <text x="984" y="510" class="mono">配置：LLM_STRONG_MODEL + 大上下文窗口</text>
+  </g>
+
+  <!-- Escalation arrows -->
+  <g data-td-arrow="474 462 514 462" fill="#075CBD" data-td-size="2.2 10 8" data-td-dash="6 4"><path transform="matrix(1 0 0 1 514 462)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-16V-1.1H-7.5ZM-20 1.1H-26V-1.1H-20ZM-30 1.1H-36V-1.1H-30Z"/><path transform="matrix(1 0 0 1 514 462)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+  <g data-td-arrow="924 462 964 462" fill="#075CBD" data-td-size="2.2 10 8" data-td-dash="6 4"><path transform="matrix(1 0 0 1 964 462)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-16V-1.1H-7.5ZM-20 1.1H-26V-1.1H-20ZM-30 1.1H-36V-1.1H-30Z"/><path transform="matrix(1 0 0 1 964 462)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+
+  <!-- Bridge 2 -->
+  <g data-td-arrow="720 550 720 584" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 720 584)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 720 584)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <text x="740" y="572" class="bridge-label">出站统一经 LLM_* 抽象层适配，不把供应商私有 SDK 泄漏进业务编排代码</text>
+
+  <!-- ==================== 底区：统一 LLM_* 抽象层四道防线 ==================== -->
+  <rect x="40" y="586" width="1360" height="178" rx="14" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="66" y="616" class="zone-title">三、统一 LLM_* 抽象层四道跨厂商防线（换供应商只改环境变量，不改业务代码）</text>
+  <text x="1374" y="615" class="zone-note-blue" text-anchor="end">零第三方重依赖 · 兼容 OpenAI 协议生态</text>
+
+  <g>
+    <rect x="66" y="632" width="312" height="114" rx="10" fill="#FFFFFF" stroke="#B9D2F2" stroke-width="1.4"/>
+    <text x="82" y="658" class="card-head-blue">1. 统一配置与防 302 泄密</text>
+    <text x="82" y="684" class="card-body">统一 LLM_API_KEY / BASE_URL / MODEL</text>
+    <text x="82" y="706" class="card-body">校验 http/https 并清占位密钥</text>
+    <text x="82" y="732" class="mono">auth 挂 unredirected_hdrs</text>
+  </g>
+
+  <g>
+    <rect x="398" y="632" width="312" height="114" rx="10" fill="#FFFFFF" stroke="#B9D2F2" stroke-width="1.4"/>
+    <text x="414" y="658" class="card-head-blue">2. 能力矩阵显式 fail-closed</text>
+    <text x="414" y="684" class="card-body">端点不支持 tools 或参数直接报错</text>
+    <text x="414" y="706" class="card-body">绝不静默丢弃（pydantic-ai #15494）</text>
+    <text x="414" y="732" class="mono">drop_unsupported_params 显式开</text>
+  </g>
+
+  <g>
+    <rect x="730" y="632" width="312" height="114" rx="10" fill="#FFFFFF" stroke="#B9D2F2" stroke-width="1.4"/>
+    <text x="746" y="658" class="card-head-blue">3. 嵌套选项深合并防覆盖</text>
+    <text x="746" y="684" class="card-body">追加 text.format 保留 text.verbosity</text>
+    <text x="746" y="706" class="card-body">对齐 TanStack/ai #2305 防浅覆盖</text>
+    <text x="746" y="732" class="mono">deep_merge_options(base, extra)</text>
+  </g>
+
+  <g>
+    <rect x="1062" y="632" width="312" height="114" rx="10" fill="#FFFFFF" stroke="#B9D2F2" stroke-width="1.4"/>
+    <text x="1078" y="658" class="card-head-blue">4. 跨厂商异常与密钥脱敏</text>
+    <text x="1078" y="684" class="card-body">归并 429/5xx/超时/凭证刷新异常</text>
+    <text x="1078" y="706" class="card-body">审计日志自动抹除 Bearer 与 sk- 密钥</text>
+    <text x="1078" y="732" class="mono">CanonicalModelError 统一分类</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="40" y="798" class="caption">虚线箭头表示受控升档兜底（cap=1）；核心原则是先过滤再排序、先隔离再绑定，任何容灾切换都不泄露凭据与能力缺口。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 6-1 · AI Agent 应用开发体系大全</text>
+</svg>

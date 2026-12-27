@@ -243,4 +243,4 @@ asyncio.run(run_supply_chain_council())
 
 > 本章整理自 [AI Agent 应用开发体系大全](https://github.com/xqnode/ai-agent-atlas)（作者：**程序员青戈** · 延伸多角色协作与人工审批闭环实战见 [智能供应链协同 Agent 实战专题](https://ai.codenice.cn/courses/supply-chain-agent?utm_source=github&utm_medium=chapter05&utm_campaign=ai-agent-atlas)）。
 
-继续阅读：[第二卷 · 编排、协作与模型层导览](README.md) · [上一章：Agent 运行全流程与 8 种核心编排模式](04-agent-lifecycle-and-orchestration-patterns.md) · [手机端：4 组架构选型图鉴](../../diagrams/interview-4-tradeoffs/README.md) · [高频面试 20 题速答](../../interview/top-20-questions.md)
+继续阅读：[第二卷 · 编排、协作与模型层导览](README.md) · [上一章：Agent 运行全流程与 8 种核心编排模式](04-agent-lifecycle-and-orchestration-patterns.md) · [下一章：Model Router 模型路由、结构化输出与容灾](06-model-router-structured-output-and-failover.md) · [手机端：4 组架构选型图鉴](../../diagrams/interview-4-tradeoffs/README.md) · [高频面试 20 题速答](../../interview/top-20-questions.md)
