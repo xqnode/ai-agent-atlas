@@ -64,3 +64,21 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  notify-indexnow:
+    needs: deploy
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout IndexNow script
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/push_indexnow.py
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Push updated URLs to IndexNow (Bing & partner engines)
+        run: python scripts/push_indexnow.py
