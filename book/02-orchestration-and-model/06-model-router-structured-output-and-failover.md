@@ -228,4 +228,4 @@ asyncio.run(run_router_demo())
 
 > 本章整理自 [AI Agent 应用开发体系大全](https://github.com/xqnode/ai-agent-atlas)（作者：**程序员青戈** · 延伸高并发流式网关、三态熔断与多进程微厘预算实战见 [企业级 AI 网关 AegisGate 实战专题](https://ai.codenice.cn/courses/ai-gateway?utm_source=github&utm_medium=chapter06&utm_campaign=ai-agent-atlas)）。
 
-继续阅读：[第二卷 · 编排、协作与模型层导览](README.md) · [上一章：Multi-Agent 多智能体协作与拆分红线](05-multi-agent-collaboration-and-boundaries.md) · [下一卷：第三卷 · 交互、协议与执行安全层](../03-interaction-and-safety/README.md) · [手机端：Model Router 架构速览](../../diagrams/system-design-12-modules/08.png) · [高频面试 20 题速答](../../interview/top-20-questions.md)
+继续阅读：[第二卷 · 编排、协作与模型层导览](README.md) · [上一章：Multi-Agent 多智能体协作与拆分红线](05-multi-agent-collaboration-and-boundaries.md) · [下一章：Streaming 流式断连止损与人工审批（HITL）](../03-interaction-and-safety/07-streaming-disconnect-and-hitl.md) · [手机端：Model Router 架构速览](../../diagrams/system-design-12-modules/08.png) · [高频面试 20 题速答](../../interview/top-20-questions.md)

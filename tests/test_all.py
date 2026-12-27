@@ -1,4 +1,4 @@
-"""全仓零依赖自动化回归测试（覆盖 2 个 Starter、在线客户端与 14 个防坑 Snippet 的真实反例）。
+"""全仓零依赖自动化回归测试（覆盖 2 个 Starter、在线客户端与 15 个防坑 Snippet 的真实反例）。
 
 运行方式：
     python -m unittest discover -s tests -v
@@ -119,7 +119,26 @@ from rag_rrf_rerank_guard import (
     normalize_rerank_scores,
     rerank_with_fallback,
 )
-from sse_cancel_and_truncation import StreamEvent, relay_stream_with_guard
+from sse_cancel_and_truncation import (
+    SSE_KEEPALIVE_COMMENT,
+    OnceAsyncCloser,
+    SSEWireFrame,
+    StreamEvent,
+    StreamOutcomeAudit,
+    format_sse_data_frame,
+    is_cacheable_stream_outcome,
+    load_stream_runtime_config_from_env,
+    normalize_finish_reason,
+    parse_sse_wire_lines,
+    relay_sse_with_heartbeat_and_cancel,
+    relay_stream_with_guard,
+)
+from hitl_approval_checkpoint_guard import (
+    ApprovalDecision,
+    ApprovalRequest,
+    EvidenceSnapshot,
+    HitlApprovalCheckpointGuard,
+)
 from structured_output_schema_guard import (
     JsonExtractionError,
     RawModelOutput,
@@ -5046,6 +5065,966 @@ class TestStructuredOutputSchemaGuard(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             run_structured_output_with_repair(model_repeat, [{"role": "user", "content": "抽取"}], schema, max_repairs=3)
+
+
+class TestStreamingDisconnectAndTruncationGuard(unittest.TestCase):
+    """验证第 07 章 SSE 保活、三层断连秒停、[DONE] 止读与 max_tokens 单调锁存反例。"""
+
+    def test_finish_reason_normalization_and_cacheability_gate(self) -> None:
+        self.assertEqual(normalize_finish_reason("MAX_TOKENS"), "length")
+        self.assertEqual(normalize_finish_reason("max_output_tokens"), "length")
+        self.assertEqual(normalize_finish_reason("schema_enforcement_failed"), "length")
+        self.assertEqual(normalize_finish_reason("end_turn"), "stop")
+        self.assertEqual(normalize_finish_reason("tool_use"), "tool_calls")
+        self.assertEqual(normalize_finish_reason("cancelled"), "client_disconnected")
+        self.assertEqual(normalize_finish_reason("custom_vendor_halt"), "custom_vendor_halt")
+        self.assertIsNone(normalize_finish_reason("   "))
+        with self.assertRaises(TypeError):
+            normalize_finish_reason(123)  # type: ignore[arg-type]
+
+        self.assertTrue(is_cacheable_stream_outcome("stop", saw_terminal=True))
+        self.assertTrue(is_cacheable_stream_outcome("tool_use", saw_terminal=True))
+        self.assertFalse(is_cacheable_stream_outcome("length", saw_terminal=True))
+        self.assertFalse(is_cacheable_stream_outcome("stop", saw_terminal=False))
+        self.assertFalse(is_cacheable_stream_outcome("stop", saw_terminal=True, client_disconnected=True))
+        self.assertFalse(is_cacheable_stream_outcome("client_disconnected", saw_terminal=True))
+        self.assertFalse(is_cacheable_stream_outcome(None, saw_terminal=True))
+
+    def test_parse_sse_wire_lines_handles_keepalive_variants_and_stops_at_done(self) -> None:
+        consumed: list[str] = []
+
+        def tracked_lines() -> Any:
+            raw = [
+                "\ufeff: keepalive\n",
+                "data: : keepalive\n",
+                "\n",
+                'data: {"type":"keepalive"}\n',
+                "\n",
+                'data: {"type":"keepalive","extra":1}\n',
+                "\n",
+                "event:delta\n",
+                "id:42\n",
+                "data: line1\n",
+                "data: line2\n",
+                "\n",
+                "data: [DONE]\n",
+                "\n",
+                ": trailing-after-done-must-never-be-read\n",
+            ]
+            for item in raw:
+                consumed.append(item)
+                yield item
+
+        frames = list(parse_sse_wire_lines(tracked_lines()))
+        self.assertEqual([f.kind for f in frames], ["keepalive", "keepalive", "keepalive", "data", "data", "done"])
+        self.assertEqual(frames[3].data, '{"type":"keepalive","extra":1}')
+        self.assertEqual(frames[4].event, "delta")
+        self.assertEqual(frames[4].event_id, "42")
+        self.assertEqual(frames[4].data, "line1\nline2")
+        # 对齐 CowAgent #4379：命中 data: [DONE] 后立即跳出，绝不继续消费后续保活行
+        self.assertNotIn(": trailing-after-done-must-never-be-read\n", consumed)
+
+        with self.assertRaises(ValueError):
+            format_sse_data_frame({"a": 1}, event_id="bad\nid")
+        with self.assertRaises(ValueError):
+            format_sse_data_frame({"x": float("nan")})
+
+    def test_heartbeat_never_resets_idle_timeout_or_commits_first_content(self) -> None:
+        async def run() -> tuple[list[SSEWireFrame], StreamOutcomeAudit]:
+            closed = 0
+
+            async def silent_upstream() -> AsyncIterator[StreamEvent]:
+                nonlocal closed
+                try:
+                    await asyncio.sleep(5.0)
+                    yield StreamEvent(delta="too late", done=True, finish_reason="stop")
+                finally:
+                    closed += 1
+
+            audit = StreamOutcomeAudit()
+            frames = [
+                f
+                async for f in relay_sse_with_heartbeat_and_cancel(
+                    silent_upstream(),
+                    heartbeat_interval_seconds=0.02,
+                    idle_content_timeout_seconds=0.075,
+                    audit=audit,
+                )
+            ]
+            self.assertEqual(closed, 1)
+            return frames, audit
+
+        frames, audit = asyncio.run(run())
+        self.assertGreaterEqual(audit.keepalive_count, 1)
+        self.assertEqual(frames[0].kind, "keepalive")
+        self.assertEqual(frames[0].raw, SSE_KEEPALIVE_COMMENT)
+        self.assertEqual(frames[-1].kind, "error")
+        self.assertEqual(frames[-1].finish_reason, "timeout")
+        self.assertFalse(audit.first_content_emitted)
+        self.assertFalse(audit.cacheable)
+        self.assertIsNone(audit.last_event_id)
+        self.assertTrue(audit.upstream_read_cancelled)
+        self.assertEqual(audit.upstream_closed_count, 1)
+
+    def test_pre_first_chunk_disconnect_cancels_parked_read_and_preserves_prompt_billing(self) -> None:
+        async def run() -> StreamOutcomeAudit:
+            disconnect = asyncio.Event()
+            parked = asyncio.Event()
+
+            async def slow_upstream() -> AsyncIterator[StreamEvent]:
+                parked.set()
+                await asyncio.sleep(10.0)
+                yield StreamEvent(delta="never", done=True, finish_reason="stop")
+
+            audit = StreamOutcomeAudit()
+
+            async def trigger_disconnect() -> None:
+                await parked.wait()
+                await asyncio.sleep(0.01)
+                disconnect.set()
+
+            disc_task = asyncio.create_task(trigger_disconnect())
+            try:
+                frames = [
+                    f
+                    async for f in relay_sse_with_heartbeat_and_cancel(
+                        slow_upstream(),
+                        disconnect_event=disconnect,
+                        heartbeat_interval_seconds=1.0,
+                        audit=audit,
+                    )
+                ]
+            finally:
+                await disc_task
+
+            self.assertEqual(frames, [])
+            return audit
+
+        audit = asyncio.run(run())
+        # 对齐 litellm #51768 / #58209 / #56957 / #52088
+        self.assertTrue(audit.client_disconnected)
+        self.assertTrue(audit.upstream_read_cancelled)
+        self.assertEqual(audit.upstream_closed_count, 1)
+        self.assertEqual(audit.finish_reason, "client_disconnected")
+        self.assertTrue(audit.should_bill_prompt)
+        self.assertFalse(audit.first_content_emitted)
+        self.assertFalse(audit.cacheable)
+
+    def test_monotonic_length_latch_against_trailing_usage_and_early_break_aclosing(self) -> None:
+        import contextlib
+
+        async def run() -> tuple[StreamOutcomeAudit, StreamOutcomeAudit, StreamOutcomeAudit]:
+            # 1. Gemini 风格：先发 MAX_TOKENS，再发纯用量尾包 finish_reason=None/stop，不能清零 length
+            async def gemini_stream() -> AsyncIterator[StreamEvent]:
+                yield StreamEvent(delta="半截内容")
+                yield StreamEvent(delta="", done=False, finish_reason="MAX_TOKENS")
+                yield StreamEvent(delta="", done=True, finish_reason="stop", usage={"output_tokens": 256})
+
+            audit_partial = StreamOutcomeAudit()
+            frames = [
+                f
+                async for f in relay_sse_with_heartbeat_and_cancel(
+                    gemini_stream(),
+                    start_event_id=10,
+                    audit=audit_partial,
+                )
+            ]
+            self.assertEqual(frames[0].event_id, "11")
+            self.assertEqual(frames[-1].finish_reason, "length")
+            self.assertEqual(audit_partial.last_event_id, "12")
+            self.assertEqual(audit_partial.usage.get("output_tokens"), 256)
+
+            # 2. 零正文即触及 max_output_tokens（LightRAG #5251）
+            async def empty_trunc_stream() -> AsyncIterator[StreamEvent]:
+                yield StreamEvent(delta="", done=True, finish_reason="max_output_tokens")
+
+            audit_empty = StreamOutcomeAudit()
+            _ = [f async for f in relay_sse_with_heartbeat_and_cancel(empty_trunc_stream(), audit=audit_empty)]
+
+            # 3. 消费端提前 break + contextlib.aclosing：先停挂起读再关流，绝不报 generator already running
+            async def endless_stream() -> AsyncIterator[StreamEvent]:
+                yield StreamEvent(delta="first")
+                await asyncio.sleep(5.0)
+                yield StreamEvent(delta="second", done=True, finish_reason="stop")
+
+            audit_break = StreamOutcomeAudit()
+            async with contextlib.aclosing(
+                relay_sse_with_heartbeat_and_cancel(endless_stream(), audit=audit_break)
+            ) as stream:
+                async for frame in stream:
+                    if frame.kind == "data":
+                        break
+
+            return audit_partial, audit_empty, audit_break
+
+        audit_partial, audit_empty, audit_break = asyncio.run(run())
+        self.assertEqual(audit_partial.finish_reason, "length")
+        self.assertFalse(audit_partial.cacheable)
+        self.assertFalse(audit_partial.empty_truncated)
+        self.assertTrue(audit_empty.empty_truncated)
+        self.assertEqual(audit_empty.finish_reason, "length")
+        self.assertTrue(audit_break.client_disconnected)
+        self.assertEqual(audit_break.upstream_closed_count, 1)
+
+    def test_once_closer_and_env_config_validation(self) -> None:
+        async def run_once() -> int:
+            calls = 0
+
+            async def slow_close() -> None:
+                nonlocal calls
+                await asyncio.sleep(0.01)
+                calls += 1
+
+            closer = OnceAsyncCloser(slow_close)
+            await asyncio.gather(closer.close(), closer.close(), closer.close())
+            return calls
+
+        self.assertEqual(asyncio.run(run_once()), 1)
+
+        with patch.dict(
+            "os.environ",
+            {
+                "LLM_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+                "LLM_MODEL": "qwen3.7-flash",
+                "LLM_SSE_HEARTBEAT_SECONDS": "12",
+                "LLM_SSE_IDLE_CONTENT_TIMEOUT_SECONDS": "60",
+            },
+            clear=False,
+        ):
+            cfg = load_stream_runtime_config_from_env()
+            self.assertEqual(cfg["heartbeat_interval_seconds"], 12.0)
+            self.assertEqual(cfg["idle_content_timeout_seconds"], 60.0)
+
+        with patch.dict("os.environ", {"LLM_SSE_HEARTBEAT_SECONDS": "0"}, clear=False):
+            with self.assertRaises(ValueError):
+                load_stream_runtime_config_from_env()
+
+        # 同时验证 ToolIdempotencyGuard 拒绝非字符串键与 NaN 脏入参
+        guard = ToolIdempotencyGuard()
+        with self.assertRaises(ValueError):
+            guard.execute_once(123, {"a": 1}, lambda p: p)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            guard.execute_once("nan-k", {"a": float("nan")}, lambda p: p)
+
+    def test_blind_review_regressions_cancel_error_latch_sse_spec_and_cursor(self) -> None:
+        # 1. 上游 aclose()/finally 抛 RuntimeError 不得覆盖外部 task.cancel() 的 CancelledError（自定义异步迭代器 + 异步生成器双路径）
+        async def verify_cancel_beats_aclose_error(use_sse_relay: bool, use_custom_iter: bool) -> bool:
+            parked = asyncio.Event()
+
+            class _FailingAcloseIter:
+                def __aiter__(self) -> _FailingAcloseIter:
+                    return self
+
+                async def __anext__(self) -> StreamEvent:
+                    parked.set()
+                    await asyncio.sleep(10.0)
+                    return StreamEvent(delta="never", done=True, finish_reason="stop")
+
+                async def aclose(self) -> None:
+                    raise RuntimeError("aclose boom")
+
+            async def failing_close_upstream() -> AsyncIterator[StreamEvent]:
+                try:
+                    parked.set()
+                    await asyncio.sleep(10.0)
+                    yield StreamEvent(delta="never", done=True, finish_reason="stop")
+                finally:
+                    raise RuntimeError("finally boom")
+
+            upstream_obj: Any = _FailingAcloseIter() if use_custom_iter else failing_close_upstream()
+
+            async def consume() -> None:
+                if use_sse_relay:
+                    async for _ in relay_sse_with_heartbeat_and_cancel(upstream_obj):
+                        pass
+                else:
+                    async for _ in relay_stream_with_guard(upstream_obj):
+                        pass
+
+            task = asyncio.create_task(consume())
+            await parked.wait()
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                return task.cancelled()
+            return False
+
+        for use_sse in (False, True):
+            for use_custom in (False, True):
+                self.assertTrue(asyncio.run(verify_cancel_beats_aclose_error(use_sse, use_custom)))
+
+        # 2. 正文帧 yield 暂停期间断开连接，绝不能继续发正常 done 或标记 cacheable=True
+        async def verify_disconnect_between_delta_and_done() -> tuple[list[SSEWireFrame], StreamOutcomeAudit]:
+            disconnect = asyncio.Event()
+
+            async def combined_stream() -> AsyncIterator[StreamEvent]:
+                yield StreamEvent(delta="正文", done=True, finish_reason="stop", event_id="100")
+
+            audit = StreamOutcomeAudit()
+            out: list[SSEWireFrame] = []
+            async for frame in relay_sse_with_heartbeat_and_cancel(
+                combined_stream(),
+                disconnect_event=disconnect,
+                audit=audit,
+            ):
+                out.append(frame)
+                disconnect.set()
+            return out, audit
+
+        out_disc, audit_disc = asyncio.run(verify_disconnect_between_delta_and_done())
+        self.assertEqual([f.kind for f in out_disc], ["data"])
+        self.assertEqual(out_disc[0].event_id, "1")
+        self.assertEqual(out_disc[0].upstream_event_id, "100")
+        self.assertEqual(audit_disc.finish_reason, "client_disconnected")
+        self.assertFalse(audit_disc.cacheable)
+
+        # 3. 上游显式 error 事件不能被后续 stop 覆写为可缓存；旧接口保留原始 cancelled 原因
+        async def verify_error_event_and_legacy_reason() -> tuple[list[SSEWireFrame], StreamOutcomeAudit, str | None]:
+            async def err_then_stop() -> AsyncIterator[StreamEvent]:
+                yield StreamEvent(delta="", event_type="error", finish_reason="error")
+                yield StreamEvent(delta="", done=True, finish_reason="stop")
+
+            audit_err = StreamOutcomeAudit()
+            err_frames = [f async for f in relay_sse_with_heartbeat_and_cancel(err_then_stop(), audit=audit_err)]
+
+            async def legacy_cancelled() -> AsyncIterator[StreamEvent]:
+                yield StreamEvent(delta="", done=True, finish_reason="cancelled")
+
+            legacy_events = [e async for e in relay_stream_with_guard(legacy_cancelled())]
+            return err_frames, audit_err, legacy_events[-1].finish_reason
+
+        err_frames, audit_err, legacy_reason = asyncio.run(verify_error_event_and_legacy_reason())
+        self.assertEqual([f.kind for f in err_frames], ["error"])
+        self.assertEqual(audit_err.finish_reason, "error")
+        self.assertFalse(audit_err.cacheable)
+        self.assertEqual(legacy_reason, "cancelled")
+
+        # 4. 上游 event_id="100" 与本地游标解耦，保证连续帧游标严格单调递增不重复
+        async def verify_monotonic_cursor() -> list[SSEWireFrame]:
+            async def gen() -> AsyncIterator[StreamEvent]:
+                yield StreamEvent(delta="正文", done=True, finish_reason="stop", event_id="100")
+
+            return [f async for f in relay_sse_with_heartbeat_and_cancel(gen())]
+
+        mono_frames = asyncio.run(verify_monotonic_cursor())
+        self.assertEqual([f.event_id for f in mono_frames], ["1", "2"])
+        self.assertEqual([f.upstream_event_id for f in mono_frames], ["100", "100"])
+
+        # 5. WHATWG SSE：EOF 未闭合尾帧必须丢弃；U+2028 完整往返；非 ASCII retry: ² 不崩溃
+        incomplete = list(parse_sse_wire_lines(["id: 5\n", "data: partial\n"]))
+        self.assertEqual(incomplete, [])
+
+        raw_u2028 = format_sse_data_frame({"x": "a\u2028b"}, event_id="7")
+        roundtrip = list(parse_sse_wire_lines(["retry: ²\n", raw_u2028]))
+        self.assertEqual(len(roundtrip), 1)
+        self.assertIsNone(roundtrip[0].retry_ms)
+        self.assertEqual(json.loads(roundtrip[0].data), {"x": "a\u2028b"})
+
+        # 6. OnceAsyncCloser 同任务递归重入直接报错而非永久死锁
+        async def verify_reentrant_closer() -> None:
+            closer_holder: list[OnceAsyncCloser] = []
+
+            async def bad_close() -> None:
+                await closer_holder[0].close()
+
+            closer = OnceAsyncCloser(bad_close)
+            closer_holder.append(closer)
+            await closer.close()
+
+        with self.assertRaises(RuntimeError):
+            asyncio.run(verify_reentrant_closer())
+
+        # 7. R2-2：显式 error 事件误带 finish_reason="stop" 必须强制降级为 error 且否决缓存
+        async def verify_contradictory_error_event() -> tuple[str | None, StreamOutcomeAudit]:
+            async def bad_err_stream() -> AsyncIterator[StreamEvent]:
+                yield StreamEvent(delta="", done=True, event_type="error", finish_reason="stop")
+
+            legacy_out = [e async for e in relay_stream_with_guard(bad_err_stream())]
+            audit_c = StreamOutcomeAudit()
+            frames_c = [f async for f in relay_sse_with_heartbeat_and_cancel(bad_err_stream(), audit=audit_c)]
+            self.assertEqual([f.kind for f in frames_c], ["error"])
+            return legacy_out[-1].finish_reason, audit_c
+
+        leg_err_reason, audit_c = asyncio.run(verify_contradictory_error_event())
+        self.assertEqual(leg_err_reason, "error")
+        self.assertEqual(audit_c.finish_reason, "error")
+        self.assertFalse(audit_c.cacheable)
+
+        # 8. R2-5：__anext__() 返回 Future 的合法异步迭代器在两套转发器下均正常通过；__aiter__ 报错仍触发关流
+        async def verify_future_anext_and_aiter_cleanup() -> tuple[str, str, int]:
+            class _FutureIter:
+                def __init__(self) -> None:
+                    self._items = [
+                        StreamEvent(delta="hi"),
+                        StreamEvent(delta="", done=True, finish_reason="stop"),
+                    ]
+                    self._idx = 0
+
+                def __aiter__(self) -> _FutureIter:
+                    return self
+
+                def __anext__(self) -> asyncio.Future[StreamEvent]:
+                    fut: asyncio.Future[StreamEvent] = asyncio.get_running_loop().create_future()
+                    if self._idx >= len(self._items):
+                        fut.set_exception(StopAsyncIteration())
+                    else:
+                        fut.set_result(self._items[self._idx])
+                        self._idx += 1
+                    return fut
+
+            ev1 = [e async for e in relay_stream_with_guard(_FutureIter())]
+            audit_f = StreamOutcomeAudit()
+            _ = [f async for f in relay_sse_with_heartbeat_and_cancel(_FutureIter(), audit=audit_f)]
+
+            closed_aiter = 0
+
+            class _BrokenAiter:
+                def __aiter__(self) -> Any:
+                    raise RuntimeError("aiter failed")
+
+                async def aclose(self) -> None:
+                    nonlocal closed_aiter
+                    closed_aiter += 1
+
+            with self.assertRaises(RuntimeError):
+                _ = [e async for e in relay_stream_with_guard(_BrokenAiter())]  # type: ignore[arg-type]
+            return ev1[0].delta, str(audit_f.finish_reason), closed_aiter
+
+        d_fut, r_fut, c_aiter = asyncio.run(verify_future_anext_and_aiter_cleanup())
+        self.assertEqual((d_fut, r_fut, c_aiter), ("hi", "stop", 1))
+
+        # 9. R2-6：aclose() 自身抛出 CancelledError 时传播取消且不计为关闭成功
+        async def verify_self_cancelled_closer() -> tuple[int, int]:
+            async def cancelled_close() -> None:
+                raise asyncio.CancelledError()
+
+            closer = OnceAsyncCloser(cancelled_close)
+            with self.assertRaises(asyncio.CancelledError):
+                await closer.close()
+            return closer.close_attempts, closer.closed_count
+
+        self.assertEqual(asyncio.run(verify_self_cancelled_closer()), (1, 0))
+
+        # 10. R2-7：严格 SSE [DONE] 语义与窄包装心跳（不误吞 :42）
+        self.assertEqual(list(parse_sse_wire_lines(["data: [DONE]\n"])), [])
+        multi_done = list(parse_sse_wire_lines(["data: [DONE]\n", "data: rest\n", "\n"]))
+        self.assertEqual((len(multi_done), multi_done[0].kind, multi_done[0].data), (1, "data", "[DONE]\nrest"))
+        colon_data = list(parse_sse_wire_lines(["data: :42\n", "\n"]))
+        self.assertEqual((len(colon_data), colon_data[0].kind, colon_data[0].data), (1, "data", ":42"))
+        legacy_done = list(parse_sse_wire_lines(["data: [DONE]\n", ": after\n"], allow_unterminated_done=True))
+        self.assertEqual([f.kind for f in legacy_done], ["done"])
+
+        # 11. R2-8：上游未启动前已断连，保留调用方 prompt_sent=False 不误记账
+        async def verify_pre_start_disconnect_no_false_billing() -> StreamOutcomeAudit:
+            disc = asyncio.Event()
+            disc.set()
+            audit_pre = StreamOutcomeAudit(prompt_sent=False)
+
+            async def never_started() -> AsyncIterator[StreamEvent]:
+                raise AssertionError("上游不应启动")
+                yield StreamEvent(delta="")  # pragma: no cover
+
+            _ = [f async for f in relay_sse_with_heartbeat_and_cancel(never_started(), disconnect_event=disc, audit=audit_pre)]
+            return audit_pre
+
+        audit_pre = asyncio.run(verify_pre_start_disconnect_no_false_billing())
+        self.assertFalse(audit_pre.prompt_sent)
+        self.assertFalse(audit_pre.should_bill_prompt)
+        self.assertTrue(audit_pre.client_disconnected)
+
+        # 12. R2-4：ToolIdempotencyGuard 参数与返回对象深隔离，外部篡改返回值不影响重放
+        tg = ToolIdempotencyGuard()
+        orig_payload = {"items": [1]}
+        res_a = tg.execute_once("iso-val", orig_payload, lambda p: {"ok": True, "items": p["items"]})
+        res_a.value.clear()
+        orig_payload["items"].append(99)
+        res_b = tg.execute_once("iso-val", {"items": [1]}, lambda p: {"ok": False})
+        self.assertTrue(res_b.replayed)
+        self.assertEqual(res_b.value, {"ok": True, "items": [1]})
+
+
+class TestHitlApprovalCheckpointGuard(unittest.TestCase):
+    """验证第 07 章通用 HITL 暂停检查点、多中断绑定、防压缩、过期证据与单事务幂等守卫。"""
+
+    def setUp(self) -> None:
+        self.now = 1000.0
+        self.guard = HitlApprovalCheckpointGuard(
+            max_approved_calls=2,
+            require_distinct_approver=True,
+            clock=lambda: self.now,
+        )
+        self.guard.conn.execute(
+            "CREATE TABLE ledger_ops (op_id TEXT PRIMARY KEY, order_id TEXT NOT NULL, amount INTEGER NOT NULL)"
+        )
+        self.live_version = 1
+        self.live_amount = 19900
+        self.exec_calls: list[str] = []
+
+    def tearDown(self) -> None:
+        self.guard.close()
+
+    def _verifier(self, _cp: dict[str, Any], _conn: sqlite3.Connection) -> EvidenceSnapshot:
+        return EvidenceSnapshot(version=self.live_version, fields={"amount": self.live_amount})
+
+    def _executor(self, conn: sqlite3.Connection, payload: dict[str, Any], key: str) -> dict[str, Any]:
+        self.exec_calls.append(key)
+        op_id = f"OP-{payload['order_id']}"
+        conn.execute(
+            "INSERT INTO ledger_ops (op_id, order_id, amount) VALUES (?, ?, ?)",
+            (op_id, payload["order_id"], payload["amount"]),
+        )
+        return {"op_id": op_id, "amount": payload["amount"]}
+
+    def test_pause_blocks_compaction_rejects_scalar_resume_and_never_reruns_siblings(self) -> None:
+        ev = EvidenceSnapshot(version=1, fields={"amount": 19900})
+        pause = self.guard.pause_for_approvals(
+            "thr-multi",
+            [
+                ApprovalRequest("apr-a", "refund", {"order_id": "A", "amount": 100}, "k-a", ev, "alice"),
+                ApprovalRequest("apr-b", "refund", {"order_id": "B", "amount": 200}, "k-b", ev, "alice"),
+            ],
+        )
+        # 对齐 LangGraph #9406 & openai-agents-python #7023
+        self.assertEqual(pause.kind, "approval_interrupt")
+        self.assertFalse(pause.is_tool_error)
+        self.assertFalse(self.guard.can_compact_history("thr-multi"))
+        self.assertEqual(len(self.guard.get_pending_approvals("thr-multi")), 2)
+
+        # 对齐 LangGraph #9103：禁止标量布尔恢复
+        with self.assertRaises(TypeError):
+            self.guard.resume_approvals(
+                "thr-multi",
+                True,  # type: ignore[arg-type]
+                evidence_verifier=self._verifier,
+                transactional_executor=self._executor,
+            )
+
+        # 先恢复 apr-a；再恢复 apr-b（并故意捎带 apr-a），验证兄弟节点绝不重跑（LangGraph #9315）
+        out_a = self.guard.resume_approvals(
+            "thr-multi",
+            {"apr-a": ApprovalDecision("apr-a", True, approver_id="bob")},
+            evidence_verifier=self._verifier,
+            transactional_executor=self._executor,
+        )
+        self.assertEqual(out_a[0].status, "committed")
+        self.assertFalse(out_a[0].replayed)
+        self.assertEqual([p["approval_id"] for p in self.guard.get_pending_approvals("thr-multi")], ["apr-b"])
+        self.assertFalse(self.guard.can_compact_history("thr-multi"))
+
+        out_both = self.guard.resume_approvals(
+            "thr-multi",
+            {
+                "apr-a": ApprovalDecision("apr-a", True, approver_id="bob"),
+                "apr-b": ApprovalDecision("apr-b", True, approver_id="bob"),
+            },
+            evidence_verifier=self._verifier,
+            transactional_executor=self._executor,
+        )
+        self.assertTrue(out_both[0].replayed)
+        self.assertFalse(out_both[1].replayed)
+        self.assertEqual(self.exec_calls, ["k-a", "k-b"])
+        self.assertEqual(self.guard.get_pending_approvals("thr-multi"), [])
+        self.assertTrue(self.guard.can_compact_history("thr-multi"))
+
+        # 对齐 openai-agents-python #6862：已投递结果标记后不再重复回传；且禁提前标记待审记录或跨分支误标
+        undelivered = self.guard.collect_undelivered_results("thr-multi")
+        self.assertEqual([u["approval_id"] for u in undelivered], ["apr-a", "apr-b"])
+        self.assertEqual(self.guard.mark_results_delivered("thr-other", ["apr-a"]), 0)
+        self.assertEqual(self.guard.mark_results_delivered("thr-multi", ["apr-a", "apr-b"]), 2)
+        self.assertEqual(self.guard.collect_undelivered_results("thr-multi"), [])
+
+    def test_authority_ttl_budget_stale_evidence_branch_isolation_and_tx_rollback(self) -> None:
+        ev = EvidenceSnapshot(version=1, fields={"amount": 19900})
+        self.guard.pause_for_approvals(
+            "thr-sec",
+            [
+                ApprovalRequest("apr-1", "refund", {"order_id": "O1", "amount": 100}, "ks-1", ev, "alice", ttl_seconds=60),
+                ApprovalRequest("apr-2", "refund", {"order_id": "O2", "amount": 200}, "ks-2", ev, "alice", ttl_seconds=60),
+                ApprovalRequest("apr-3", "refund", {"order_id": "O3", "amount": 300}, "ks-3", ev, "alice", ttl_seconds=60),
+                ApprovalRequest("apr-4", "refund", {"order_id": "O4", "amount": 400}, "ks-4", ev, "alice", ttl_seconds=60),
+            ],
+            branch_id="b-main",
+        )
+        # 分支隔离（pydantic-ai #18518）：在另一分支操作不影响 b-main，也不允许跨分支审批
+        self.guard.pause_for_approvals(
+            "thr-sec",
+            [ApprovalRequest("apr-alt", "refund", {"order_id": "ALT", "amount": 50}, "ks-alt", ev, "alice")],
+            branch_id="b-alt",
+        )
+        with self.assertRaises(ValueError):
+            self.guard.resume_approvals(
+                "thr-sec",
+                {"apr-1": ApprovalDecision("apr-1", True, approver_id="bob")},
+                branch_id="b-alt",
+                evidence_verifier=self._verifier,
+                transactional_executor=self._executor,
+            )
+
+        # 拒绝 LLM/Tool 越权审批与申请人自审
+        with self.assertRaises(PermissionError):
+            self.guard.resume_approvals(
+                "thr-sec",
+                {"apr-1": ApprovalDecision("apr-1", True, approver_id="bot", approver_role="llm")},
+                branch_id="b-main",
+                evidence_verifier=self._verifier,
+                transactional_executor=self._executor,
+            )
+        with self.assertRaises(PermissionError):
+            self.guard.resume_approvals(
+                "thr-sec",
+                {"apr-1": ApprovalDecision("apr-1", True, approver_id="alice")},
+                branch_id="b-main",
+                evidence_verifier=self._verifier,
+                transactional_executor=self._executor,
+            )
+
+        # 执行器中途抛异常必须回滚整个 BEGIN IMMEDIATE 事务（零半落库），后续可正常重试
+        def flaky_executor(conn: sqlite3.Connection, payload: dict[str, Any], _key: str) -> dict[str, Any]:
+            conn.execute(
+                "INSERT INTO ledger_ops (op_id, order_id, amount) VALUES (?, ?, ?)",
+                ("OP-ROLLBACK", payload["order_id"], payload["amount"]),
+            )
+            raise RuntimeError("simulated db failure")
+
+        with self.assertRaises(RuntimeError):
+            self.guard.resume_approvals(
+                "thr-sec",
+                {"apr-1": ApprovalDecision("apr-1", True, approver_id="bob")},
+                branch_id="b-main",
+                evidence_verifier=self._verifier,
+                transactional_executor=flaky_executor,
+            )
+        self.assertEqual(self.guard.conn.execute("SELECT COUNT(*) FROM ledger_ops").fetchone()[0], 0)
+        self.assertEqual(len(self.guard.get_pending_approvals("thr-sec", branch_id="b-main")), 4)
+
+        # 驳回不扣审批预算；apr-1 正常提交（预算 1/2），apr-2 遇字段摘要漂移被拦（aborted_stale，不扣预算）
+        res_rej = self.guard.resume_approvals(
+            "thr-sec",
+            {"apr-alt": ApprovalDecision("apr-alt", False, approver_id="bob", reason="重复申请")},
+            branch_id="b-alt",
+            evidence_verifier=self._verifier,
+            transactional_executor=self._executor,
+        )[0]
+        self.assertEqual(res_rej.status, "rejected")
+
+        res_1 = self.guard.resume_approvals(
+            "thr-sec",
+            {"apr-1": ApprovalDecision("apr-1", True, approver_id="bob")},
+            branch_id="b-main",
+            evidence_verifier=self._verifier,
+            transactional_executor=self._executor,
+        )[0]
+        self.assertEqual(res_1.status, "committed")
+
+        # 版本未变但关键字段值（金额）漂移也必须被摘要复核拦截
+        self.live_amount = 29900
+        res_2 = self.guard.resume_approvals(
+            "thr-sec",
+            {"apr-2": ApprovalDecision("apr-2", True, approver_id="bob")},
+            branch_id="b-main",
+            evidence_verifier=self._verifier,
+            transactional_executor=self._executor,
+        )[0]
+        self.assertEqual(res_2.status, "aborted_stale")
+
+        # 恢复现场后提交 apr-3（预算 2/2），再批准 apr-4 触发预算硬上限（pydantic-ai #19723）
+        self.live_amount = 19900
+        res_3 = self.guard.resume_approvals(
+            "thr-sec",
+            {"apr-3": ApprovalDecision("apr-3", True, approver_id="bob")},
+            branch_id="b-main",
+            evidence_verifier=self._verifier,
+            transactional_executor=self._executor,
+        )[0]
+        self.assertEqual(res_3.status, "committed")
+        res_4 = self.guard.resume_approvals(
+            "thr-sec",
+            {"apr-4": ApprovalDecision("apr-4", True, approver_id="bob")},
+            branch_id="b-main",
+            evidence_verifier=self._verifier,
+            transactional_executor=self._executor,
+        )[0]
+        self.assertEqual(res_4.status, "aborted_budget_exceeded")
+
+        # TTL 过期拦截测试
+        self.guard.pause_for_approvals(
+            "thr-ttl",
+            [ApprovalRequest("apr-ttl", "refund", {"order_id": "TTL", "amount": 10}, "ks-ttl", ev, "alice", ttl_seconds=10)],
+        )
+        self.now += 25.0
+        res_ttl = self.guard.resume_approvals(
+            "thr-ttl",
+            {"apr-ttl": ApprovalDecision("apr-ttl", True, approver_id="bob")},
+            evidence_verifier=self._verifier,
+            transactional_executor=self._executor,
+        )[0]
+        self.assertEqual(res_ttl.status, "aborted_expired")
+        # 校验跨工具/跨参数篡改同幂等键被拦截
+        self.guard.pause_for_approvals(
+            "thr-tamper",
+            [ApprovalRequest("apr-t1", "delete_user", {"order_id": "O1", "amount": 100}, "ks-1", ev, "alice")],
+        )
+        with self.assertRaises(ValueError):
+            self.guard.resume_approvals(
+                "thr-tamper",
+                {"apr-t1": ApprovalDecision("apr-t1", True, approver_id="bob")},
+                evidence_verifier=self._verifier,
+                transactional_executor=self._executor,
+            )
+
+    def test_eight_threads_and_two_connections_concurrent_commit_idempotency(self) -> None:
+        ev = EvidenceSnapshot(version=1, fields={"amount": 19900})
+        self.guard.pause_for_approvals(
+            "thr-race",
+            [ApprovalRequest("apr-race", "refund", {"order_id": "R1", "amount": 100}, "k-race", ev, "alice")],
+        )
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            futs = [
+                pool.submit(
+                    self.guard.resume_approvals,
+                    "thr-race",
+                    {"apr-race": ApprovalDecision("apr-race", True, approver_id="bob")},
+                    evidence_verifier=self._verifier,
+                    transactional_executor=self._executor,
+                )
+                for _ in range(8)
+            ]
+            results = [f.result()[0] for f in futs]
+        self.assertEqual(sum(1 for r in results if not r.replayed), 1)
+        self.assertEqual(sum(1 for r in results if r.replayed), 7)
+        self.assertEqual(len(self.exec_calls), 1)
+
+        # 双连接并发文件库竞争同一业务版本号：仅 1 笔提交，另 1 笔过期中止
+        with tempfile.TemporaryDirectory() as tmpdir:
+            db_file = str(Path(tmpdir) / "hitl_shared.db")
+            g1 = HitlApprovalCheckpointGuard(db_file)
+            g2 = HitlApprovalCheckpointGuard(db_file)
+            try:
+                with g1._write_tx():
+                    g1.conn.execute("CREATE TABLE biz_state (id TEXT PRIMARY KEY, stock INTEGER, version INTEGER)")
+                    g1.conn.execute("INSERT INTO biz_state (id, stock, version) VALUES ('sku1', 10, 1)")
+
+                snap = EvidenceSnapshot(version=1, fields={"stock": 10})
+                g1.pause_for_approvals("t1", [ApprovalRequest("a1", "deduct", {"qty": 2}, "kc-1", snap, "alice")])
+                g2.pause_for_approvals("t2", [ApprovalRequest("a2", "deduct", {"qty": 2}, "kc-2", snap, "alice")])
+
+                def verify_db(_cp: dict[str, Any], conn: sqlite3.Connection) -> EvidenceSnapshot:
+                    r = conn.execute("SELECT stock, version FROM biz_state WHERE id = 'sku1'").fetchone()
+                    return EvidenceSnapshot(version=int(r["version"]), fields={"stock": int(r["stock"])})
+
+                def exec_db(conn: sqlite3.Connection, payload: dict[str, Any], _k: str) -> dict[str, Any]:
+                    conn.execute(
+                        "UPDATE biz_state SET stock = stock - ?, version = version + 1 WHERE id = 'sku1'",
+                        (payload["qty"],),
+                    )
+                    return {"deducted": payload["qty"]}
+
+                barrier = threading.Barrier(2, timeout=3.0)
+
+                def run_one(g: HitlApprovalCheckpointGuard, tid: str, aid: str) -> str:
+                    barrier.wait()
+                    return g.resume_approvals(
+                        tid,
+                        {aid: ApprovalDecision(aid, True, approver_id="bob")},
+                        evidence_verifier=verify_db,
+                        transactional_executor=exec_db,
+                    )[0].status
+
+                with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                    f1 = pool.submit(run_one, g1, "t1", "a1")
+                    f2 = pool.submit(run_one, g2, "t2", "a2")
+                    statuses = {f1.result(), f2.result()}
+
+                self.assertEqual(statuses, {"committed", "aborted_stale"})
+                row = g1.conn.execute("SELECT stock, version FROM biz_state WHERE id = 'sku1'").fetchone()
+                self.assertEqual((int(row["stock"]), int(row["version"])), (8, 2))
+            finally:
+                g1.close()
+                g2.close()
+
+    def test_blind_review_regressions_lock_ttl_payload_isolation_cross_branch_and_delivery(self) -> None:
+        ev = EvidenceSnapshot(version=1, fields={"amount": 19900})
+
+        # 1. 校验回调试图篡改嵌套 payload 时，执行器仍收到冻结原值且与幂等账本摘要一致
+        self.guard.pause_for_approvals(
+            "thr-iso",
+            [ApprovalRequest("apr-iso", "refund", {"order_id": "ISO", "amount": 100, "meta": {"n": 1}}, "k-iso", ev, "alice")],
+        )
+        seen_exec_payloads: list[dict[str, Any]] = []
+
+        def mutating_verifier(cp: dict[str, Any], _conn: sqlite3.Connection) -> EvidenceSnapshot:
+            cp["payload"]["amount"] = 999999
+            cp["payload"]["meta"]["n"] = 2
+            return ev
+
+        def recording_executor(conn: sqlite3.Connection, payload: dict[str, Any], key: str) -> dict[str, Any]:
+            seen_exec_payloads.append(payload)
+            return self._executor(conn, payload, key)
+
+        out_iso = self.guard.resume_approvals(
+            "thr-iso",
+            {"apr-iso": ApprovalDecision("apr-iso", True, approver_id="bob")},
+            evidence_verifier=mutating_verifier,
+            transactional_executor=recording_executor,
+        )[0]
+        self.assertEqual(out_iso.status, "committed")
+        self.assertEqual(seen_exec_payloads[0]["amount"], 100)
+        self.assertEqual(seen_exec_payloads[0]["meta"]["n"], 1)
+
+        # 2. 跨分支复用同一幂等键默认禁止回放原分支结果（防跨会话越权窃取）
+        self.guard.pause_for_approvals(
+            "thr-iso",
+            [ApprovalRequest("apr-other-branch", "refund", {"order_id": "ISO", "amount": 100, "meta": {"n": 1}}, "k-iso", ev, "alice")],
+            branch_id="b-other",
+        )
+        with self.assertRaises(PermissionError):
+            self.guard.resume_approvals(
+                "thr-iso",
+                {"apr-other-branch": ApprovalDecision("apr-other-branch", True, approver_id="bob")},
+                branch_id="b-other",
+                evidence_verifier=self._verifier,
+                transactional_executor=self._executor,
+            )
+
+        # 3. mark_results_delivered 严禁提前标记 waiting_approval，提交后结果不能漏发
+        self.guard.pause_for_approvals(
+            "thr-deliv",
+            [ApprovalRequest("apr-d1", "refund", {"order_id": "D1", "amount": 50}, "k-d1", ev, "alice")],
+        )
+        self.assertEqual(self.guard.mark_results_delivered("thr-deliv", ["apr-d1"]), 0)
+        self.guard.resume_approvals(
+            "thr-deliv",
+            {"apr-d1": ApprovalDecision("apr-d1", True, approver_id="bob")},
+            evidence_verifier=self._verifier,
+            transactional_executor=self._executor,
+        )
+        self.assertEqual([u["approval_id"] for u in self.guard.collect_undelivered_results("thr-deliv")], ["apr-d1"])
+        self.assertEqual(self.guard.mark_results_delivered("thr-deliv", ["apr-d1"]), 1)
+
+        # 4. 等写锁期间时钟推进过 TTL 截止线，进入事务后必须按持锁时间判 aborted_expired
+        self.guard.pause_for_approvals(
+            "thr-lock-ttl",
+            [ApprovalRequest("apr-lt", "refund", {"order_id": "LT", "amount": 10}, "k-lt", ev, "alice", ttl_seconds=1.0)],
+        )
+        lock_acquired = threading.Event()
+        release_lock = threading.Event()
+
+        def hold_lock() -> None:
+            with self.guard._lock:
+                lock_acquired.set()
+                release_lock.wait(timeout=3.0)
+
+        holder = threading.Thread(target=hold_lock)
+        holder.start()
+        lock_acquired.wait(timeout=2.0)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            fut = pool.submit(
+                self.guard.resume_approvals,
+                "thr-lock-ttl",
+                {"apr-lt": ApprovalDecision("apr-lt", True, approver_id="bob")},
+                evidence_verifier=self._verifier,
+                transactional_executor=self._executor,
+            )
+            # 等待恢复线程阻塞在写锁外后再推进时钟并释放锁
+            threading.Event().wait(0.05)
+            self.now += 3.0
+            release_lock.set()
+            res_lt = fut.result(timeout=3.0)[0]
+        holder.join(timeout=2.0)
+        self.assertEqual(res_lt.status, "aborted_expired")
+
+        # 5. R2-1：受限事务句柄 ScopedTxConnection 禁止回调 with conn / commit / executescript / 手写 COMMIT
+        self.guard.pause_for_approvals(
+            "thr-tx-guard",
+            [ApprovalRequest("apr-tx", "refund", {"order_id": "TX", "amount": 10}, "k-tx", ev, "alice")],
+        )
+
+        def bad_with_executor(conn: Any, payload: dict[str, Any], _k: str) -> dict[str, Any]:
+            with conn:
+                conn.execute("INSERT INTO ledger_ops VALUES ('BAD', 'TX', 10)")
+            return {}
+
+        with self.assertRaises(TypeError):
+            self.guard.resume_approvals(
+                "thr-tx-guard",
+                {"apr-tx": ApprovalDecision("apr-tx", True, approver_id="bob")},
+                evidence_verifier=self._verifier,
+                transactional_executor=bad_with_executor,
+            )
+
+        def bad_sql_commit(conn: Any, _payload: dict[str, Any], _k: str) -> dict[str, Any]:
+            conn.execute("INSERT INTO ledger_ops VALUES ('BAD2', 'TX', 10)")
+            conn.execute("COMMIT")
+            return {}
+
+        with self.assertRaises(PermissionError):
+            self.guard.resume_approvals(
+                "thr-tx-guard",
+                {"apr-tx": ApprovalDecision("apr-tx", True, approver_id="bob")},
+                evidence_verifier=self._verifier,
+                transactional_executor=bad_sql_commit,
+            )
+        self.assertEqual(self.guard.conn.execute("SELECT COUNT(*) FROM ledger_ops WHERE order_id = 'TX'").fetchone()[0], 0)
+
+        # 6. R2-3：回调内允许同线程只读查询（RLock 防死锁），但禁止嵌套写事务或关闭连接
+        self.guard.pause_for_approvals(
+            "thr-reent",
+            [ApprovalRequest("apr-re", "refund", {"order_id": "RE", "amount": 10}, "k-re", ev, "alice")],
+        )
+
+        def readonly_callback_verifier(cp: dict[str, Any], _conn: Any) -> EvidenceSnapshot:
+            self.assertFalse(self.guard.can_compact_history(cp["thread_id"]))
+            with self.assertRaises(RuntimeError):
+                self.guard.close()
+            with self.assertRaises(RuntimeError):
+                self.guard.pause_for_approvals("thr-nested", [ApprovalRequest("a-n", "t", {}, "k-n", ev, "alice")])
+            return ev
+
+        res_re = self.guard.resume_approvals(
+            "thr-reent",
+            {"apr-re": ApprovalDecision("apr-re", True, approver_id="bob")},
+            evidence_verifier=readonly_callback_verifier,
+            transactional_executor=self._executor,
+        )[0]
+        self.assertEqual(res_re.status, "committed")
+
+        # 7. R2-9：mark_results_delivered 拒绝裸字符串（防 "ab" 拆成 'a','b' 误标其他审批）
+        with self.assertRaises(TypeError):
+            self.guard.mark_results_delivered("thr-deliv", "apr-d1")
+
+        # 8. R2-10：审批预算按整会话 thread_id 绑定，切换新分支不能突破 max_approved_calls=2 上限
+        self.guard.pause_for_approvals(
+            "thr-budget",
+            [
+                ApprovalRequest("ab-1", "refund", {"order_id": "B1", "amount": 1}, "kb-1", ev, "alice"),
+                ApprovalRequest("ab-2", "refund", {"order_id": "B2", "amount": 1}, "kb-2", ev, "alice"),
+            ],
+            branch_id="b1",
+        )
+        self.guard.pause_for_approvals(
+            "thr-budget",
+            [ApprovalRequest("ab-3", "refund", {"order_id": "B3", "amount": 1}, "kb-3", ev, "alice")],
+            branch_id="b2",
+        )
+        self.guard.resume_approvals(
+            "thr-budget",
+            {
+                "ab-1": ApprovalDecision("ab-1", True, approver_id="bob"),
+                "ab-2": ApprovalDecision("ab-2", True, approver_id="bob"),
+            },
+            branch_id="b1",
+            evidence_verifier=self._verifier,
+            transactional_executor=self._executor,
+        )
+        res_b3 = self.guard.resume_approvals(
+            "thr-budget",
+            {"ab-3": ApprovalDecision("ab-3", True, approver_id="bob")},
+            branch_id="b2",
+            evidence_verifier=self._verifier,
+            transactional_executor=self._executor,
+        )[0]
+        self.assertEqual(res_b3.status, "aborted_budget_exceeded")
 
 
 if __name__ == "__main__":
