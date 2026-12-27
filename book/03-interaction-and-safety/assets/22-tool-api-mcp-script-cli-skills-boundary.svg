@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
+  <title id="title">API / MCP / Script / CLI / Skills 能力选型与渐进式加载边界</title>
+  <desc id="desc">采用蓝白系统逻辑架构图拆解五类能力载体的工程边界：顶区给出 API、MCP、Script、CLI 四选一分流判据；中区展示 Skills 两阶段渐进式加载与外硬内柔分工；底区警示单宿主硬套 MCP、全量塞入工具与把 Skills 当安全边界三类高频反模式。</desc>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
+    .title { font-size: 31px; font-weight: 700; }
+    .sub { font-size: 16.5px; fill: #445971; }
+    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
+    .zone-title { font-size: 18px; font-weight: 700; fill: #15243A; }
+    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
+    .zone-note-warn { font-size: 14px; font-weight: 600; fill: #A83232; }
+    .card-head { font-size: 15.5px; font-weight: 700; fill: #15243A; }
+    .card-head-blue { font-size: 15.5px; font-weight: 700; fill: #075CBD; }
+    .card-head-warn { font-size: 15.5px; font-weight: 700; fill: #8C2626; }
+    .card-body { font-size: 13.5px; fill: #445971; }
+    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
+    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #8C2626; }
+    .bridge-label { font-size: 13.5px; font-weight: 700; fill: #075CBD; }
+    .caption { font-size: 14.5px; fill: #445971; }
+    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+  </style>
+
+  <!-- Canvas -->
+  <rect width="1440" height="820" fill="#FFFFFF"/>
+
+  <!-- Header -->
+  <text x="40" y="54" class="title">API / MCP / Script / CLI / Skills 能力选型与渐进式加载边界</text>
+  <text x="40" y="86" class="sub">按跨宿主复用范围、确定性逻辑归属与上下文体量分流；不把私有接口硬套 MCP，也不把 Skills 当权限边界</text>
+  <rect x="928" y="34" width="472" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
+  <text x="1164" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/tool_catalog_acl_and_skills_guard.py</text>
+
+  <!-- ==================== 顶区：四种执行载体选型分流 ==================== -->
+  <rect x="40" y="112" width="1360" height="196" rx="14" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
+  <text x="66" y="142" class="zone-title">一、执行能力四选一分流（先定复用范围与数据裁剪位置，再定封装形态）</text>
+  <text x="1374" y="141" class="zone-note-blue" text-anchor="end">链路越短，延迟与排障成本越低</text>
+
+  <g>
+    <rect x="66" y="158" width="312" height="132" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M76 159 H368 Q377 159 377 168 V192 H67 V168 Q67 159 76 159Z" fill="#D8E7FA"/>
+    <text x="82" y="182" class="card-head-blue">1. 直连受控函数 / API</text>
+    <text x="82" y="216" class="card-body">• 场景：单宿主高频核心业务读写</text>
+    <text x="82" y="240" class="card-body">• 优势：零协议壳、鉴权审计直通</text>
+    <text x="82" y="270" class="mono">默认首选：自研单一后端与低延迟链路</text>
+  </g>
+
+  <g>
+    <rect x="398" y="158" width="312" height="132" rx="10" fill="#EDF4FD" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M408 159 H700 Q709 159 709 168 V192 H399 V168 Q399 159 408 159Z" fill="#D8E7FA"/>
+    <text x="414" y="182" class="card-head-blue">2. 封装 MCP 协议服务</text>
+    <text x="414" y="216" class="card-body">• 场景：跨 IDE / 多 Agent 宿主复用</text>
+    <text x="414" y="240" class="card-body">• 优势：统一发现、OAuth 鉴权与治理</text>
+    <text x="414" y="270" class="mono">跨宿主才上：Streamable HTTP 优先</text>
+  </g>
+
+  <g>
+    <rect x="730" y="158" width="312" height="132" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
+    <path d="M740 159 H1032 Q1041 159 1041 168 V192 H731 V168 Q731 159 740 159Z" fill="#E9F3FF"/>
+    <text x="746" y="182" class="card-head">3. 下沉确定性 Script</text>
+    <text x="746" y="216" class="card-body">• 场景：金额核算、格式校验、清洗</text>
+    <text x="746" y="240" class="card-body">• 优势：彻底剥离概率误差与幻觉</text>
+    <text x="746" y="270" class="mono">返回精准报错行供模型自修，不赌算术</text>
+  </g>
+
+  <g>
+    <rect x="1062" y="158" width="312" height="132" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
+    <path d="M1072 159 H1364 Q1373 159 1373 168 V192 H1063 V168 Q1063 159 1072 159Z" fill="#E9F3FF"/>
+    <text x="1078" y="182" class="card-head">4. 受控 CLI + 本地管道</text>
+    <text x="1078" y="216" class="card-body">• 场景：代码库检索、长日志筛选</text>
+    <text x="1078" y="240" class="card-body">• 优势：--help 按需发现 + 本地先降噪</text>
+    <text x="1078" y="270" class="mono">免百个窄 Schema 挤爆上下文与回传</text>
+  </g>
+
+  <!-- Bridge 1 -->
+  <g data-td-arrow="720 310 720 344" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 720 344)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 720 344)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <text x="740" y="332" class="bridge-label">高频领域操作流程不写死在全局系统提示词里，改为按需渐进式加载的 Skills 驱动上述工具</text>
+
+  <!-- ==================== 中区：Skills 渐进式加载四步链路 ==================== -->
+  <rect x="40" y="346" width="1360" height="202" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
+  <text x="66" y="376" class="zone-title">二、Skills 两阶段渐进式加载与「外硬内柔」分工（只读方法归 Skill，不可逆门禁归代码）</text>
+  <text x="1374" y="375" class="zone-note-blue" text-anchor="end">先轻量目录索引，命中再展开正文</text>
+
+  <g>
+    <rect x="66" y="394" width="298" height="136" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
+    <path d="M76 395 H354 Q363 395 363 404 V428 H67 V404 Q67 395 76 395Z" fill="#E9F3FF"/>
+    <text x="82" y="418" class="card-head">01 阶段一：扫描轻量索引</text>
+    <text x="82" y="452" class="card-body">仅读 SKILL.md 头部 name + description</text>
+    <text x="82" y="476" class="card-body">剥离 UTF-8 BOM 并支持多行描述折叠</text>
+    <text x="82" y="510" class="mono">坏编码单文件跳过不崩全局（#7000/#7038）</text>
+  </g>
+
+  <g data-td-arrow="366 462 400 462" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 400 462)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-34V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 400 462)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+
+  <g>
+    <rect x="402" y="394" width="298" height="136" rx="10" fill="#EDF4FD" stroke="#075CBD" stroke-width="1.8"/>
+    <path d="M412 395 H690 Q699 395 699 404 V428 H403 V404 Q403 395 412 395Z" fill="#D8E7FA"/>
+    <text x="418" y="418" class="card-head-blue">02 阶段二：按需展开正文</text>
+    <text x="418" y="452" class="card-body">任务命中后才读取完整步骤与参考文件</text>
+    <text x="418" y="476" class="card-body">校验目录 containment 防 ../ 路径穿越</text>
+    <text x="418" y="510" class="mono">严控单次展开字节上限，省前缀 Token</text>
+  </g>
+
+  <g data-td-arrow="702 462 736 462" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 736 462)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-34V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 736 462)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+
+  <g>
+    <rect x="738" y="394" width="298" height="136" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
+    <path d="M748 395 H1026 Q1035 395 1035 404 V428 H739 V404 Q739 395 748 395Z" fill="#D8E7FA"/>
+    <text x="754" y="418" class="card-head-blue">03 协同 Script / 受控工具</text>
+    <text x="754" y="452" class="card-body">Skill 负责弹性比对、检索策略与草稿</text>
+    <text x="754" y="476" class="card-body">口径校验、字段清洗下沉到包内脚本</text>
+    <text x="754" y="510" class="mono">软步骤与硬校验互补，避免上下文臃肿</text>
+  </g>
+
+  <g data-td-arrow="1038 462 1072 462" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 1072 462)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-34V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 1072 462)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+
+  <g>
+    <rect x="1074" y="394" width="300" height="136" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
+    <path d="M1084 395 H1364 Q1373 395 1373 404 V428 H1075 V404 Q1075 395 1084 395Z" fill="#E9F3FF"/>
+    <text x="1090" y="418" class="card-head">04 严守代码层安全边界</text>
+    <text x="1090" y="452" class="card-body">Skill 显式标记为 soft_instruction</text>
+    <text x="1090" y="476" class="card-body">租户鉴权、审批暂停与写凭证锁在代码</text>
+    <text x="1090" y="510" class="mono">高危写操作交由 Workflow 与 HITL 守门</text>
+  </g>
+
+  <!-- Bridge 2 -->
+  <g data-td-arrow="720 550 720 584" fill="#A83232" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 720 584)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 720 584)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <text x="740" y="572" class="zone-note-warn">上线前先避开三类高频选型反模式，防止多一层协议壳带来成倍运维债与故障面</text>
+
+  <!-- ==================== 底区：三类高频反模式代价 ==================== -->
+  <rect x="40" y="586" width="1360" height="178" rx="14" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.8"/>
+  <text x="66" y="616" class="zone-title">三、三类高频选型反模式与真实工程代价</text>
+  <text x="1374" y="615" class="zone-note-warn" text-anchor="end">新增任何协议层都须证明跨宿主收益</text>
+
+  <g>
+    <rect x="66" y="632" width="414" height="114" rx="10" fill="#FFFFFF" stroke="#E5BEBE" stroke-width="1.5"/>
+    <text x="84" y="658" class="card-head-warn">1. 单应用内部接口全部硬套一层 MCP</text>
+    <text x="84" y="684" class="card-body">无跨宿主复用收益，反多出 JSON-RPC 编解码、进程</text>
+    <text x="84" y="706" class="card-body">或长连接守护、404 会话过期、鉴权透传与版本联调</text>
+    <text x="84" y="732" class="mono-warn">代价：延迟上涨 + 故障点倍增 + 运维负担翻倍</text>
+  </g>
+
+  <g>
+    <rect x="512" y="632" width="416" height="114" rx="10" fill="#FFFFFF" stroke="#E5BEBE" stroke-width="1.5"/>
+    <text x="530" y="658" class="card-head-warn">2. 上百个窄工具全量预载进每次对话请求</text>
+    <text x="530" y="684" class="card-body">工具 Schema 挤爆上下文窗口，相近描述导致路由误选，</text>
+    <text x="530" y="706" class="card-body">原始大 JSON 裸传回上下文迅速拖垮推理准确率</text>
+    <text x="530" y="732" class="mono-warn">解法：deferLoading 延迟目录 + 本地脚本/CLI 先裁剪</text>
+  </g>
+
+  <g>
+    <rect x="960" y="632" width="414" height="114" rx="10" fill="#FFFFFF" stroke="#E5BEBE" stroke-width="1.5"/>
+    <text x="978" y="658" class="card-head-warn">3. 把权限校验与高危拦截写进 SKILL.md 文本</text>
+    <text x="978" y="684" class="card-body">多轮长对话注意力衰减、用户话术诱导或外部网页</text>
+    <text x="978" y="706" class="card-body">间接注入均可绕过概率文本叮嘱直接触发写调用</text>
+    <text x="978" y="732" class="mono-warn">解法：外硬内柔，审批挂起与写凭证留代码层</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="40" y="798" class="caption">核心取舍：单宿主高频走 API，跨宿主复用走 MCP，确定性校验归 Script，长输出检索用 CLI，方法论走渐进式 Skills。</text>
+  <text x="1400" y="798" class="brand" text-anchor="end">图 8-1 · AI Agent 应用开发体系大全</text>
+</svg>

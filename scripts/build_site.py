@@ -96,7 +96,7 @@ VOID_HTML_TAGS = {
 CURATED_DESCRIPTIONS: dict[str, str] = {
     "README.md": (
         "程序员青戈开源维护的《AI Agent 应用开发体系大全》（ai-agent-atlas）："
-        "覆盖四层 12 模块生产架构、14 套高清图鉴、15 段开源 PR 防坑代码、2 套零依赖可跑模板与高频面试追问，延伸实战见青戈AI小栈（ai.codenice.cn）。"
+        "覆盖四层 12 模块生产架构、14 套高清图鉴、17 段开源 PR 防坑代码、2 套零依赖可跑模板与高频面试追问，延伸实战见青戈AI小栈（ai.codenice.cn）。"
     ),
     "book/README.md": (
         "《AI Agent 应用开发体系大全》（ai-agent-atlas）全书 6 卷阅读导览与四层 12 模块架构地图，"
@@ -107,8 +107,8 @@ CURATED_DESCRIPTIONS: dict[str, str] = {
         "覆盖 12 模块全景、KV Cache、RAG、Memory、编排模式、SSE 断连、Harness、Eval 与简历红黑对照。"
     ),
     "snippets/README.md": (
-        "15 段源于真实高星开源项目 PR 的零依赖 Python AI Agent 生产防坑代码，涵盖 SSE 保活与断连止损、"
-        "HITL 检查点审批幂等、缓存断点预算、滞回折叠、RAG 核引、记忆防投毒、多智能体写库仲裁与模型路由结构化容灾。"
+        "17 段源于真实高星开源项目 PR 的零依赖 Python AI Agent 生产防坑代码，涵盖 SSE 保活与断连止损、"
+        "HITL 检查点审批幂等、工具目录防投毒与渐进式 Skills、MCP/A2A/AG-UI 协议守卫、缓存断点预算、滞回折叠、RAG 核引、记忆防投毒、多智能体写库仲裁与模型路由结构化容灾。"
     ),
 }
 

@@ -229,4 +229,4 @@ guard.close()
 
 > 本章整理自 [AI Agent 应用开发体系大全](https://github.com/xqnode/ai-agent-atlas)（作者：**程序员青戈** · 延伸完整企业级高危写操作审批与流式网关实战见 [智能供应链协同 Agent 平台](https://ai.codenice.cn/courses/supply-chain-agent?utm_source=github&utm_medium=chapter07&utm_campaign=ai-agent-atlas) 与 [企业级 AI 网关 AegisGate](https://ai.codenice.cn/courses/ai-gateway?utm_source=github&utm_medium=chapter07&utm_campaign=ai-agent-atlas)）。
 
-继续阅读：[第三卷 · 交互、协议与执行安全层导览](README.md) · [上一章：Model Router 模型路由、结构化输出与容灾](../02-orchestration-and-model/06-model-router-structured-output-and-failover.md) · [模板 02：HITL 审批与并发幂等演示](../../starters/02-agent-hitl-idempotent/README.md) · [图鉴：SSE 断连开源 PR 6 图](../../diagrams/sse-disconnect-prs/README.md) · [高频面试 20 题速答](../../interview/top-20-questions.md)
+继续阅读：[第三卷 · 交互、协议与执行安全层导览](README.md) · [上一章：Model Router 模型路由、结构化输出与容灾](../02-orchestration-and-model/06-model-router-structured-output-and-failover.md) · [下一章：Tools、MCP、Skills 与交互协议（A2A / AG-UI）](08-tools-mcp-skills-and-protocols.md) · [模板 02：HITL 审批与并发幂等演示](../../starters/02-agent-hitl-idempotent/README.md) · [高频面试 20 题速答](../../interview/top-20-questions.md)

@@ -20,6 +20,7 @@
 * 第三卷 · 交互、协议与执行安全层
   * [卷览 · 流式审批 / Tools & MCP / 安全沙箱](/book/03-interaction-and-safety/README.md)
   * [第 07 章 · Streaming 流式断连止损与人工审批（HITL）](/book/03-interaction-and-safety/07-streaming-disconnect-and-hitl.md)
+  * [第 08 章 · Tools、MCP、Skills 与交互协议（A2A / AG-UI）](/book/03-interaction-and-safety/08-tools-mcp-skills-and-protocols.md)
   * [模板 02 · 人工确认暂停与幂等防重](/starters/02-agent-hitl-idempotent/README.md)
 
 * 第四卷 · 运行、治理与离线评测层
@@ -27,7 +28,7 @@
 
 * 第五卷 · 生产排障与前沿导读
   * [卷览 · 上线底线清单与排障索引](/book/05-troubleshooting-and-reading/README.md)
-  * [15 段可直接复制的生产防坑代码](/snippets/README.md)
+  * [17 段可直接复制的生产防坑代码](/snippets/README.md)
 
 * 第六卷 · 求职、简历与面试通关
   * [卷览 · 求职闭环指南](/book/06-career-and-interview/README.md)
