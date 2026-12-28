@@ -1,0 +1,17 @@
+{
+  "name": "ai-agent-atlas-site",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "description": "VitePress static reading site shell for AI Agent 应用开发体系大全 (ai-agent-atlas)",
+  "scripts": {
+    "prepare:content": "node scripts/prepare-content.mjs",
+    "dev": "node scripts/prepare-content.mjs && vitepress dev",
+    "build": "node scripts/build.mjs",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "minisearch": "^7.2.0",
+    "vitepress": "^1.6.4"
+  }
+}

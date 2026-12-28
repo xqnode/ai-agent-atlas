@@ -17,6 +17,11 @@ htmlcov/
 *.sqlite3
 .tmp/
 _site/
+site/node_modules/
+site/.generated/
+site/.vitepress/cache/
+site/.vitepress/dist/
+site/.atlas-build.lock
 
 # OS & Editor
 .DS_Store

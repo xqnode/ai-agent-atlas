@@ -27,18 +27,23 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
-          cache-dependency-path: site/requirements.txt
 
-      - name: Install lightweight static build dependencies
-        run: python -m pip install -r site/requirements.txt
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+
+      - name: Install VitePress site shell dependencies
+        run: npm --prefix site ci
 
       - name: Verify indexes and compliance gates
         run: |
           python scripts/build_indexes.py --check
           python scripts/check_handbook.py --all --strict
 
-      - name: Build and audit multi-page static site
+      - name: Build and audit VitePress static site
         run: python scripts/build_site.py --out _site --base-url https://atlas.codenice.cn/
 
       - name: Run static site & IndexNow regression tests

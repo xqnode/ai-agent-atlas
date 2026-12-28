@@ -1,277 +1,210 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<title>AI Agent 应用开发体系大全 Social Preview</title>
+<meta charset="utf-8" />
+<title>AI Agent Atlas Social Preview</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 1280px;
     height: 640px;
     overflow: hidden;
-    background: #FBF9F4;
-    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif;
-    color: #13251D;
+    background: #FFFFFF;
+    color: #141413;
+    font-family: "Inter", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
   }
   .canvas {
+    position: relative;
     width: 1280px;
     height: 640px;
-    padding: 52px 58px;
-    display: flex;
-    align-items: stretch;
-    justify-content: space-between;
-    gap: 44px;
-    background: radial-gradient(circle at 12% 18%, #F2F7F4 0%, #FBF9F4 52%, #F4EFE4 100%);
-    position: relative;
-  }
-  .frame-accent {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 8px;
-    background: linear-gradient(90deg, #144334 0%, #215946 65%, #C57A29 100%);
+    padding: 58px 64px;
+    display: grid;
+    grid-template-columns: 1.12fr 0.88fr;
+    gap: 52px;
+    align-items: center;
+    background:
+      radial-gradient(760px 440px at 90% 10%, rgba(148, 173, 215, 0.16), transparent 64%),
+      radial-gradient(600px 380px at 76% 96%, rgba(227, 191, 169, 0.18), transparent 64%),
+      #FFFFFF;
   }
   .left {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 8px 0;
-  }
-  .top-row {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-  }
-  .pill {
-    display: inline-block;
-    padding: 8px 16px;
-    border-radius: 999px;
-    background: #E2EFE8;
-    border: 1px solid #C6DFD1;
-    color: #144334;
-    font-size: 16px;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-  }
-  .slug {
-    font-family: "Consolas", "Cascadia Mono", monospace;
-    font-size: 17px;
-    font-weight: 700;
-    color: #4D655A;
-  }
-  .hero {
     display: flex;
     flex-direction: column;
     gap: 20px;
   }
-  h1 {
-    font-family: "Noto Serif SC", "Source Han Serif SC", "STSong", Georgia, serif;
-    font-size: 62px;
-    font-weight: 900;
-    line-height: 1.14;
-    letter-spacing: -0.015em;
-    color: #0F231B;
-  }
-  .tagline {
-    font-size: 25px;
-    font-weight: 600;
-    line-height: 1.5;
-    color: #314C40;
-  }
-  .tagline strong {
-    color: #144334;
-  }
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 14px;
-  }
-  .card {
-    background: #FFFFFF;
-    border: 1.5px solid #E2DACB;
-    border-radius: 12px;
-    padding: 16px 18px;
+  .brand-row {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
-    box-shadow: 0 3px 10px rgba(20, 67, 52, 0.05);
-  }
-  .card-title {
-    font-size: 20px;
-    font-weight: 800;
-    color: #144334;
-  }
-  .card-desc {
+    align-items: center;
+    gap: 11px;
     font-size: 15px;
-    font-weight: 500;
-    color: #4B6156;
-    line-height: 1.35;
+    color: #5C5852;
+  }
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: #181817;
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px;
+    padding: 5px;
+  }
+  .brand-mark i { display: block; border-radius: 1.8px; }
+  .brand-mark .c1 { background: #94ADD7; }
+  .brand-mark .c2 { background: #E3BFA9; }
+  .brand-mark .c3 { background: #B3CCB9; }
+  .brand-mark .c4 { background: #C4BDD9; }
+  .repo-id {
+    font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 15px;
+    color: #3B5588;
+    font-weight: 600;
+  }
+  h1 {
+    font-size: 62px;
+    line-height: 1.08;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    color: #141413;
+  }
+  .lead {
+    font-size: 21px;
+    line-height: 1.55;
+    color: #57534E;
+  }
+  .stats {
+    margin-top: 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .stat {
+    padding: 16px 18px;
+    border-radius: 12px;
+    background: #FAF9F6;
+    border: 1px solid #ECEAE4;
+  }
+  .stat strong {
+    display: block;
+    font-size: 19px;
+    font-weight: 700;
+    color: #141413;
+  }
+  .stat span {
+    display: block;
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: #706B63;
   }
   .right {
-    width: 458px;
-    background: #13392D;
-    border-radius: 18px;
-    padding: 28px 28px 26px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    padding: 20px;
+    border-radius: 22px;
+    background: #F6F5F0;
+    border: 1px solid #ECEAE4;
+  }
+  .plate {
+    border-radius: 14px;
+    padding: 22px 20px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    color: #F6F4EE;
-    box-shadow: 0 14px 36px rgba(19, 57, 45, 0.18);
+    min-height: 214px;
   }
-  .panel-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border-bottom: 1px solid #265947;
-    padding-bottom: 16px;
-  }
-  .panel-title {
-    font-size: 18px;
-    font-weight: 800;
-    color: #EDF7F2;
-  }
-  .panel-tag {
-    font-size: 13px;
-    font-weight: 800;
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: #215745;
-    color: #F4C97A;
+  .p1 { background: #B8CCE8; color: #192334; }
+  .p2 { background: #E7C9B6; color: #281D17; }
+  .p3 { background: #BDD4C6; color: #19261F; }
+  .p4 { background: #CBC4DF; color: #221D30; }
+  .plate-code {
+    font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    opacity: 0.72;
     letter-spacing: 0.05em;
   }
-  .layers {
+  .plate-title {
+    margin-top: 10px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .plate-sub {
+    font-size: 13.5px;
+    line-height: 1.5;
+    opacity: 0.82;
+  }
+  .right-foot {
+    grid-column: 1 / -1;
     display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .layer {
-    background: #1B4B3C;
-    border: 1px solid #2C6A55;
-    border-radius: 12px;
-    padding: 15px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .layer-top {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .layer-idx {
-    font-family: "Consolas", monospace;
-    font-size: 14px;
-    font-weight: 800;
-    color: #F4C97A;
-    background: rgba(244, 201, 122, 0.14);
-    padding: 2px 8px;
-    border-radius: 6px;
-  }
-  .layer-name {
-    font-size: 18px;
-    font-weight: 800;
-    color: #FFFFFF;
-  }
-  .layer-mods {
-    font-size: 14px;
-    font-weight: 500;
-    color: #CBE5DA;
-    padding-left: 2px;
-  }
-  .panel-foot {
-    border-top: 1px solid #265947;
-    padding-top: 16px;
-    display: flex;
-    align-items: center;
     justify-content: space-between;
-    font-size: 14px;
-    color: #AED4C5;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 4px 0;
+    font-size: 13px;
+    white-space: nowrap;
+    color: #6F6B64;
   }
-  .author {
-    font-weight: 800;
-    color: #FFFFFF;
+  .right-foot .url {
+    font-family: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    color: #3B5588;
+    font-weight: 600;
   }
 </style>
 </head>
 <body>
   <div class="canvas">
-    <div class="frame-accent"></div>
     <div class="left">
-      <div class="top-row">
-        <span class="pill">开源中文工程手册</span>
-        <span class="slug">xqnode/ai-agent-atlas</span>
+      <div class="brand-row">
+        <span class="brand-mark"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></span>
+        <span>开源中文工程手册</span>
+        <span>·</span>
+        <span class="repo-id">xqnode/ai-agent-atlas</span>
       </div>
-
-      <div class="hero">
-        <h1>AI Agent<br>应用开发体系大全</h1>
-        <div class="tagline">
-          <strong>实战 · 架构 · 求职 · 面试</strong><br>
-          把大厂生产架构与前沿踩坑嚼碎，克隆 3 分钟本机跑通
-        </div>
-      </div>
-
-      <div class="cards">
-        <div class="card">
-          <div class="card-title">四层 12 模块体系</div>
-          <div class="card-desc">高清架构图鉴 + 在线书架随时查</div>
-        </div>
-        <div class="card">
-          <div class="card-title">零依赖免 Key 模板</div>
-          <div class="card-desc">SQL 权限隔离 · 审批暂停 · 并发幂等</div>
-        </div>
-        <div class="card">
-          <div class="card-title">真实开源 PR 防坑</div>
-          <div class="card-desc">SSE 断连 · 截断识别 · 缓存断点控制</div>
-        </div>
-        <div class="card">
-          <div class="card-title">求职与面试闭环</div>
-          <div class="card-desc">简历红黑逐行改写 + 高频连环追问</div>
-        </div>
+      <h1>AI Agent<br/>应用开发体系大全</h1>
+      <p class="lead">覆盖四层 12 模块生产架构，开源 PR 真事故源码拆解，克隆 3 分钟本机免 Key 跑通。</p>
+      <div class="stats">
+        <div class="stat"><strong>14 套 107 张高清图鉴</strong><span>四层架构全景 + 手绘机制剖析</span></div>
+        <div class="stat"><strong>21 段开源 PR 防坑源码</strong><span>站内直读 + 单文件零依赖自检</span></div>
+        <div class="stat"><strong>2 套零依赖免 Key 模板</strong><span>SQL 租户隔离 · 审批暂停与幂等</span></div>
+        <div class="stat"><strong>求职简历与面试闭环</strong><span>红黑逐行改写 + 高频 20 题追问</span></div>
       </div>
     </div>
 
     <div class="right">
-      <div class="panel-head">
-        <span class="panel-title">从 Demo 到生产 · 架构主线</span>
-        <span class="panel-tag">6 VOLUMES</span>
+      <div class="plate p1">
+        <div>
+          <div class="plate-code">L1 · INPUT</div>
+          <div class="plate-title">输入与知识层</div>
+        </div>
+        <div class="plate-sub">Context & KV Cache<br/>企业级 RAG · 4 层记忆</div>
       </div>
-
-      <div class="layers">
-        <div class="layer">
-          <div class="layer-top">
-            <span class="layer-idx">L1</span>
-            <span class="layer-name">输入与知识层</span>
-          </div>
-          <div class="layer-mods">Context &amp; KV Cache · 企业级 RAG · Memory 记忆</div>
+      <div class="plate p2">
+        <div>
+          <div class="plate-code">L2 · ORCHESTRATE</div>
+          <div class="plate-title">编排与模型层</div>
         </div>
-        <div class="layer">
-          <div class="layer-top">
-            <span class="layer-idx">L2</span>
-            <span class="layer-name">编排与模型层</span>
-          </div>
-          <div class="layer-mods">8 种编排模式 · Multi-Agent 边界 · Model Router</div>
-        </div>
-        <div class="layer">
-          <div class="layer-top">
-            <span class="layer-idx">L3</span>
-            <span class="layer-name">交互与安全层</span>
-          </div>
-          <div class="layer-mods">Streaming &amp; HITL · Tools &amp; MCP · Security 沙箱</div>
-        </div>
-        <div class="layer">
-          <div class="layer-top">
-            <span class="layer-idx">L4</span>
-            <span class="layer-name">运行与评测层</span>
-          </div>
-          <div class="layer-mods">Harness 断点恢复 · Observability · Eval 评测</div>
-        </div>
+        <div class="plate-sub">8 种编排模式<br/>Multi-Agent · 路由容灾</div>
       </div>
-
-      <div class="panel-foot">
-        <span>Docsify · llms.txt · Python 3.10+ · MIT</span>
-        <span class="author">程序员青戈</span>
+      <div class="plate p3">
+        <div>
+          <div class="plate-code">L3 · SAFETY</div>
+          <div class="plate-title">交互与安全层</div>
+        </div>
+        <div class="plate-sub">流式断连 · HITL 审批<br/>MCP · NL2SQL 沙箱</div>
+      </div>
+      <div class="plate p4">
+        <div>
+          <div class="plate-code">L4 · RUNTIME</div>
+          <div class="plate-title">运行与评测层</div>
+        </div>
+        <div class="plate-sub">Harness 断点围栏<br/>Observability · Eval 评测</div>
+      </div>
+      <div class="right-foot">
+        <span class="url">atlas.codenice.cn</span>
+        <span>Python 3.10+ · MIT · 程序员青戈</span>
       </div>
     </div>
   </div>

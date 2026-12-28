@@ -27,6 +27,9 @@ SKIP_DIRS = {
     "node_modules",
     "_site",
     ".tmp",
+    ".generated",
+    "cache",
+    "dist",
 }
 
 TEXT_SUFFIXES = {

@@ -1,7 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="AI Agent Atlas">
-  <rect width="64" height="64" rx="14" fill="#144334"/>
-  <rect x="7" y="7" width="50" height="50" rx="10" fill="none" stroke="#2A6451" stroke-width="2"/>
-  <circle cx="32" cy="32" r="14" fill="none" stroke="#BCE8D4" stroke-width="2.5"/>
-  <path d="M32 14 L36 28 L50 32 L36 36 L32 50 L28 36 L14 32 L28 28 Z" fill="#F4C97A"/>
-  <circle cx="32" cy="32" r="3.5" fill="#144334"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+  <!-- 4-Layer Mineral Architectural Quadrants -->
+  <rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+  <!-- Precision Center Atlas Aperture -->
+  <circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
 </svg>
