@@ -1,123 +1,119 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
-  <title id="title">工具 Schema 治理、动态子集裁剪与防投毒/隐式参数注入机制</title>
-  <desc id="desc">采用单色岩灰蓝机制图拆解生产级工具目录与调用防线：左栏展示互斥命名防碰撞、首轮冻结工具前缀与延迟加载按需搜索、尾部增量通告保 KV Cache 命中三层治理；右栏展示拦截 Tool Poisoning 与伪造参数、执行前 TOCTOU 二次准入复核、服务端隐式参数强注入与低可信采样降级四道闸门。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="840" viewBox="0 0 1360 840" role="img" aria-labelledby="title desc">
+  <title id="title">上百工具为何击穿缓存又越权？裁剪隔离 + 二次复核</title>
+  <desc id="desc">白板手绘笔记风拆解生产级工具目录与调用防线：左栏展示跨源互斥命名空间与低可信物理隔离、首轮冻结核心工具前缀与 defer_loading 按需搜索持久化、以及尾部增量通告 ToolAvailabilityDelta 保 KV Cache 命中三层治理；右栏展示拦截 Tool Poisoning 与参数伪造、执行前 TOCTOU 二次准入与强 Schema 原型键校验、以及运行态隐式身份参数强注入与外部 MCP 反向 sampling 降级隔离。</desc>
+  <defs>
+    <pattern id="dots" x="8" y="8" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#8b9da9" opacity=".24"/>
+    </pattern>
+    <marker id="pen-blue" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#255b8a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-green" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#1e754c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-red" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#b83b28" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
   <style>
-    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
-    .title { font-size: 31px; font-weight: 700; }
-    .sub { font-size: 16.5px; fill: #445971; }
-    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
-    .zone-title { font-size: 18px; font-weight: 700; fill: #15243A; }
-    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
-    .zone-note-warn { font-size: 14px; font-weight: 600; fill: #A83232; }
-    .box-head { font-size: 15.5px; font-weight: 700; fill: #15243A; }
-    .box-head-blue { font-size: 15.5px; font-weight: 700; fill: #075CBD; }
-    .box-head-warn { font-size: 15.5px; font-weight: 700; fill: #8C2626; }
-    .edge-label { font-size: 12.5px; font-weight: 700; fill: #1E4E8C; }
-    .body { font-size: 13.5px; fill: #445971; }
-    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
-    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #8C2626; }
-    .caption { font-size: 14.5px; fill: #445971; }
-    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #2c2a25; }
+    .hand { font-family: KaiTi, '楷体', 'STKaiti', 'Microsoft YaHei', sans-serif; }
+    .title { font-size: 40px; font-weight: 800; }
+    .sec { font-size: 23.5px; font-weight: 700; }
+    .label { font-size: 17.8px; font-weight: 700; }
+    .tag { font-size: 15.2px; font-weight: 700; }
+    .body { font-size: 15.1px; fill: #3f3d36; }
+    .code { font-family: Consolas, 'Cascadia Code', monospace; font-size: 13.6px; font-weight: 700; }
+    .blue { fill: #255b8a; }
+    .red { fill: #b83b28; }
+    .green { fill: #1e754c; }
+    .amber { fill: #9a5204; }
+    .muted { fill: #5e5a50; }
+    .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.6; }
   </style>
 
-  <!-- Canvas -->
-  <rect width="1440" height="820" fill="#FFFFFF"/>
+  <!-- Warm dot-grid paper -->
+  <rect width="1360" height="840" fill="#fbf7eb"/>
+  <rect x="18" y="16" width="1324" height="808" rx="16" fill="url(#dots)"/>
 
-  <!-- Header -->
-  <text x="40" y="54" class="title">工具 Schema 治理、动态子集裁剪与防投毒/隐式参数注入机制</text>
-  <text x="40" y="86" class="sub">首轮冻结核心工具前缀保 KV 缓存，运行中按需搜索增量解锁；执行前二次复核权限并由运行态强注身份参数</text>
-  <rect x="928" y="34" width="472" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
-  <text x="1164" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/tool_catalog_acl_and_skills_guard.py</text>
+  <!-- Highlighted title -->
+  <path d="M54 90Q355 83 680 89T1015 87" fill="none" stroke="#f5d980" stroke-width="13" stroke-linecap="round" opacity=".82"/>
+  <text x="50" y="76" class="hand title">上百工具为何击穿缓存又越权？裁剪隔离 + 二次复核</text>
+  <path d="M1110 40Q1206 36 1306 41L1304 76Q1202 79 1108 75Z" fill="#e5eff6" stroke="#3d5f78" stroke-width="2"/>
+  <text x="1207" y="64" text-anchor="middle" class="hand label blue">工具治理 · 笔记</text>
 
   <!-- ==================== 左栏：工具目录治理与保 KV Cache ==================== -->
-  <rect x="40" y="112" width="676" height="652" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
-  <text x="66" y="146" class="zone-title">一、工具目录治理与保 KV Cache 渐进解锁</text>
-  <text x="690" y="145" class="zone-note-blue" text-anchor="end">稳前缀 · 控数量 · 零覆盖</text>
+  <circle cx="66" cy="144" r="18" fill="#dcebf8"/>
+  <path class="wire" stroke="#255b8a" d="M48 144Q50 126 66 126Q84 128 84 144Q82 162 66 162Q48 160 48 144Z"/>
+  <text x="66" y="151" text-anchor="middle" class="hand label blue">1</text>
+  <text x="96" y="154" class="hand sec blue">工具目录治理与保 KV Cache 渐进解锁</text>
 
-  <!-- Layer 1 -->
-  <g>
-    <rect x="66" y="164" width="624" height="168" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
-    <path d="M78 165 H678 Q689 165 689 176 V202 H67 V176 Q67 165 78 165Z" fill="#D8E7FA"/>
-    <text x="84" y="190" class="box-head-blue">第 1 层 · 互斥命名空间、精简描述与低可信物理隔离</text>
-    <text x="84" y="226" class="body">• 跨源强制命名空间（server__tool 或稳定哈希前缀），冲突显式报错禁静默覆盖（#16536）</text>
-    <text x="84" y="250" class="body">• 裸别名仅在全局唯一时解析并拦原型污染键；描述写清何时不用且限长防塞爆上下文</text>
-    <rect x="84" y="276" width="588" height="38" rx="6" fill="#EDF4FD" stroke="#93B8E8" stroke-width="1.1"/>
-    <text x="98" y="300" class="mono">外部低可信工具 → 统一 invoke_external_tool 门控 + &lt;untrusted_tool_catalog&gt;</text>
-  </g>
+  <!-- Left 1 -->
+  <path d="M46 174Q356 169 668 175L666 346Q356 352 44 346Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.3" stroke-linejoin="round"/>
+  <text x="64" y="204" class="label blue">第 1 层 · 互斥命名空间、精简描述与低可信隔离</text>
+  <text x="64" y="234" class="body">• 跨源强制 <tspan class="code">server__tool</tspan> 或哈希前缀，冲突报错禁覆盖（pydantic-ai #16536）</text>
+  <text x="64" y="260" class="body">• 描述限长；裸名仅全局唯一解析并拦原型键（vercel/ai #25576）</text>
+  <path d="M62 280h586v48H62Z" fill="#fffdf6" stroke="#7ea8cc" stroke-width="1.4"/>
+  <text x="74" y="309" class="tag blue">低可信工具 → <tspan class="code blue">invoke_external_tool</tspan> + <tspan class="code blue">&lt;untrusted_tool_catalog&gt;</tspan></text>
 
-  <g data-td-arrow="378 334 378 368" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 378 368)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 378 368)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
-  <text x="396" y="355" class="edge-label">按 (tenant_id, role, stage) 初筛并锁定首轮前缀顺序</text>
+  <path class="wire" stroke="#255b8a" d="M220 350v24" marker-end="url(#pen-blue)"/>
+  <text x="236" y="368" class="tag blue">按 (tenant_id, role, stage) 初筛并锁首轮前缀顺序</text>
 
-  <!-- Layer 2 -->
-  <g>
-    <rect x="66" y="370" width="624" height="174" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
-    <path d="M78 371 H678 Q689 371 689 382 V408 H67 V382 Q67 371 78 371Z" fill="#D8E7FA"/>
-    <text x="84" y="396" class="box-head-blue">第 2 层 · 首轮冻结前缀 + 延迟目录（deferLoading）按需搜索</text>
-    <text x="84" y="432" class="body">• 活跃工具按字典序固定输出并设数量上限（如 ≤24），确保多轮前缀字节级一致</text>
-    <text x="84" y="456" class="body">• 低频或高阶工具设 defer_loading=True，通过 tool_search 按权限子集检索解锁</text>
-    <rect x="84" y="486" width="588" height="38" rx="6" fill="#EDF4FD" stroke="#93B8E8" stroke-width="1.1"/>
-    <text x="98" y="510" class="mono">export_state() / restore_state() 持久化已解锁集，防恢复丢失（#26407）</text>
-  </g>
+  <!-- Left 2 -->
+  <path d="M46 378Q356 373 668 379L666 558Q356 564 44 558Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="64" y="408" class="label green">第 2 层 · 首轮冻结前缀 + defer_loading 按需搜索</text>
+  <text x="64" y="438" class="body">• 活跃工具按字典序固定输出并限数（max_active_tools），稳前缀</text>
+  <text x="64" y="464" class="body">• 低频工具设 defer_loading=True，按权限子集搜索解锁不泄露无权项</text>
+  <path d="M62 490h586v48H62Z" fill="#fffdf6" stroke="#85c4a1" stroke-width="1.4"/>
+  <text x="74" y="520" class="tag green"><tspan class="code green">export_state() / restore_state()</tspan> 持久化防恢复丢失（<tspan class="code green">vercel/ai #26407</tspan>）</text>
 
-  <g data-td-arrow="378 546 378 580" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 378 580)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 378 580)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
-  <text x="396" y="567" class="edge-label">运行中解锁或收到 tools/list_changed 时绝不重写首段</text>
+  <path class="wire" stroke="#1e754c" d="M220 562v24" marker-end="url(#pen-green)"/>
+  <text x="236" y="580" class="tag green">运行中解锁或 tools/list_changed 绝不原地重写首段</text>
 
-  <!-- Layer 3 -->
-  <g>
-    <rect x="66" y="582" width="624" height="162" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M78 583 H678 Q689 583 689 594 V620 H67 V594 Q67 583 78 583Z" fill="#E9F3FF"/>
-    <text x="84" y="608" class="box-head">第 3 层 · 尾部增量通告替代原地修改 tools 列表</text>
-    <text x="84" y="644" class="body">• 原地增删请求头部 tools 会击穿第一段 Prompt Cache，导致整段前缀按全价重算</text>
-    <text x="84" y="668" class="body">• 冻结首轮前缀，把新增解锁与撤权变化作为尾部增量消息通告模型（#9405/#10906）</text>
-    <rect x="84" y="692" width="588" height="36" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
-    <text x="98" y="715" class="mono">ToolAvailabilityDelta(added=..., revoked=...) + prompt_cache_budget.py</text>
-  </g>
+  <!-- Left 3 -->
+  <path d="M46 590Q356 585 668 591L666 774Q356 780 44 774Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2.3" stroke-linejoin="round"/>
+  <text x="64" y="620" class="label amber">第 3 层 · 尾部增量通告替代原地改 tools 列表</text>
+  <text x="64" y="650" class="body">• 原地改请求头 tools 立刻击穿 KV Cache 重算（pydantic-ai #9405/#10906）</text>
+  <text x="64" y="676" class="body">• 延迟引用/统一分发时发尾部增量保前缀；普通 FC 在阶段切换集中更新</text>
+  <path d="M62 702h586v50H62Z" fill="#fffdf6" stroke="#c8ab68" stroke-width="1.4"/>
+  <text x="74" y="732" class="code amber">ToolAvailabilityDelta(added, removed, added_schemas, message)</text>
 
-  <!-- ==================== 右栏：执行前 TOCTOU 与四道安全闸门 ==================== -->
-  <rect x="736" y="112" width="664" height="652" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
-  <text x="762" y="146" class="zone-title">二、执行前 TOCTOU 复核与工具安全闸门</text>
-  <text x="1374" y="145" class="zone-note-warn" text-anchor="end">执行前二次校验才是硬防线</text>
+  <!-- ==================== 右栏：执行前 TOCTOU 与安全闸门 ==================== -->
+  <circle cx="712" cy="144" r="18" fill="#fae2de"/>
+  <path class="wire" stroke="#b83b28" d="M694 144Q696 126 712 126Q730 128 730 144Q728 162 712 162Q694 160 694 144Z"/>
+  <text x="712" y="151" text-anchor="middle" class="hand label red">2</text>
+  <text x="742" y="154" class="hand sec red">执行前 TOCTOU 复核与工具安全闸门</text>
 
-  <!-- Right Card 1 -->
-  <g>
-    <rect x="762" y="164" width="612" height="168" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.6"/>
-    <path d="M774 165 H1362 Q1373 165 1373 176 V202 H763 V176 Q763 165 774 165Z" fill="#FBF2F2"/>
-    <text x="780" y="190" class="box-head-warn">1. 三类高频工具面攻防风险（靠提示词防不住）</text>
-    <text x="780" y="226" class="body">• Tool Poisoning：外部工具描述藏零宽字符或 &lt;IMPORTANT&gt; 指令劫持工具调用</text>
-    <text x="780" y="250" class="body">• 身份参数伪造：模型在参数里直接传入其他租户的 tenant_id 或越权 user_id</text>
-    <rect x="780" y="276" width="576" height="38" rx="6" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.1"/>
-    <text x="794" y="300" class="mono-warn">TOCTOU 越权：模型复述历史工具名绕过阶段撤权，引发越权读写</text>
-  </g>
+  <!-- Right 1 -->
+  <path d="M694 174Q1006 169 1318 175L1316 346Q1006 352 692 346Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="712" y="204" class="label red">① 三类高频工具面风险（仅靠提示词防不住）</text>
+  <text x="712" y="234" class="body">• Tool Poisoning：描述藏零宽控制符或 &lt;IMPORTANT&gt; 指令劫持调用</text>
+  <text x="712" y="260" class="body">• 身份伪造：模型在参数中直接填报他人 tenant_id 或越权 user_id</text>
+  <path d="M710 280h588v48H710Z" fill="#fffdf6" stroke="#d89288" stroke-width="1.4"/>
+  <text x="722" y="309" class="tag red">TOCTOU 越权：复述历史工具名绕过后期阶段撤权触发越权读写</text>
 
-  <g data-td-arrow="1068 334 1068 368" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 1068 368)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 1068 368)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
-  <text x="1086" y="355" class="edge-label">模型发出 Tool Call 后，先过执行前硬门禁</text>
+  <path class="wire" stroke="#b83b28" d="M876 350v24" marker-end="url(#pen-red)"/>
+  <text x="892" y="368" class="tag red">模型发出 Tool Call 后，先过执行前硬门禁</text>
 
-  <!-- Right Card 2 -->
-  <g>
-    <rect x="762" y="370" width="612" height="174" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
-    <path d="M774 371 H1362 Q1373 371 1373 382 V408 H763 V382 Q763 371 774 371Z" fill="#D8E7FA"/>
-    <text x="780" y="396" class="box-head-blue">2. 执行前二次准入校验 + 强 Schema 与原型键拦截</text>
-    <text x="780" y="432" class="body">• 真正派发前重验当前 (tenant, role, stage) 与延迟解锁态，撤权即拒绝（#6143）</text>
-    <text x="780" y="456" class="body">• 宿主先跑与 MCP 一致的强 Schema 校验，禁抢跑派发导致双边分裂（#26260）</text>
-    <rect x="780" y="486" width="576" height="38" rx="6" fill="#EDF4FD" stroke="#93B8E8" stroke-width="1.1"/>
-    <text x="794" y="510" class="mono">拦 bool 冒充 int / NaN / 未知多余字段 / 递归 __proto__ 污染键</text>
-  </g>
+  <!-- Right 2 -->
+  <path d="M694 378Q1006 373 1318 379L1316 558Q1006 564 692 558Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="712" y="408" class="label blue">② 执行前二次准入 + 强 Schema 与原型键拦截</text>
+  <text x="712" y="438" class="body">• 派发前重验 (tenant_id, role, stage) 与解锁态（openai-agents #6143）</text>
+  <text x="712" y="464" class="body">• 宿主先跑与 MCP 一致强 Schema 校验，禁抢跑分裂（vercel/ai #26260）</text>
+  <path d="M710 490h588v48H710Z" fill="#fffdf6" stroke="#7ea8cc" stroke-width="1.4"/>
+  <text x="722" y="520" class="tag blue">拦截 <tspan class="code blue">bool</tspan> 冒 <tspan class="code blue">int</tspan> / <tspan class="code blue">NaN</tspan> / 未声明多余字段 / 递归 <tspan class="code blue">__proto__</tspan> 键</text>
 
-  <g data-td-arrow="1068 546 1068 580" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 1068 580)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 1068 580)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
-  <text x="1086" y="567" class="edge-label">参数合法后，注入可信运行态上下文并管控反向采样</text>
+  <path class="wire" stroke="#255b8a" d="M876 562v24" marker-end="url(#pen-blue)"/>
+  <text x="892" y="580" class="tag blue">参数合法后注入可信运行态并管控外部反向采样</text>
 
-  <!-- Right Card 3 -->
-  <g>
-    <rect x="762" y="582" width="612" height="162" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M774 583 H1362 Q1373 583 1373 594 V620 H763 V594 Q763 583 774 583Z" fill="#E9F3FF"/>
-    <text x="780" y="608" class="box-head">3. 隐式运行态参数强注入 + 外部 MCP 采样降级</text>
-    <text x="780" y="644" class="body">• tenant_id / user_id 从模型 Schema 彻底隐藏，由运行态覆盖注入（#7392/#9730）</text>
-    <text x="780" y="668" class="body">• 低可信 MCP 反向 sampling 脱离活动运行默认拒绝，运行内 systemPrompt 降为数据</text>
-    <rect x="780" y="692" width="576" height="36" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
-    <text x="794" y="715" class="mono">prepare_tool_call() + guard_mcp_sampling_request()（#18897/#18914）</text>
-  </g>
+  <!-- Right 3 -->
+  <path d="M694 590Q1006 585 1318 591L1316 774Q1006 780 692 774Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="712" y="620" class="label green">③ 隐式运行态参数强注入 + 外部 MCP 采样降级</text>
+  <text x="712" y="650" class="body">• tenant_id/user_id 藏出 Schema，运行态强注（langgraph #7392/#9730）</text>
+  <text x="712" y="676" class="body">• 低可信 MCP 反向 sampling 脱运行默认拒、内降数据（pydantic-ai #18897）</text>
+  <path d="M710 702h588v50H710Z" fill="#fffdf6" stroke="#85c4a1" stroke-width="1.4"/>
+  <text x="722" y="732" class="code green">prepare_tool_call() · guard_mcp_sampling_request()</text>
 
   <!-- Footer -->
-  <text x="40" y="798" class="caption">上游实据：openai-agents-python #6143 · pydantic-ai #9405/#10906/#16536/#18897/#18914 · vercel/ai #25576/#26260/#26407 · langgraph #7392/#9730</text>
-  <text x="1400" y="798" class="brand" text-anchor="end">图 8-2 · AI Agent 应用开发体系大全</text>
+  <text x="50" y="810" class="body muted">配套源码：snippets/tool_catalog_acl_and_skills_guard.py（协同 snippets/prompt_cache_budget.py 守住缓存断点预算）</text>
 </svg>

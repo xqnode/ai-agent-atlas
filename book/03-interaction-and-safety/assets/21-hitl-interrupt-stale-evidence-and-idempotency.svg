@@ -1,144 +1,139 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
-  <title id="title">HITL 代码层暂停审批、过期证据复核与单事务幂等落库</title>
-  <desc id="desc">采用蓝白架构与状态闸门图拆解人工审批安全闭环：顶区展示阶段 1 只读查库捕获证据快照、落检查点挂起与阻断压缩三步；中区展示阶段 2 显式 ID 绑定、权限预算校验与单事务 BEGIN IMMEDIATE 内的过期证据复核及幂等落库；底区展示单向不可逆终态状态机。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="840" viewBox="0 0 1360 840" role="img" aria-labelledby="title desc">
+  <title id="title">高危写操作怎么防错写重跑？代码暂停 + 单事务幂等</title>
+  <desc id="desc">白板手绘笔记风拆解 HITL 人工审批安全闭环：顶区展示阶段 1 只读查库冻结证据快照、按会话分支持久化挂起检查点、以及独立暂停信号与待审期阻断上下文压缩三步；中区展示阶段 2 显式 approval_id 绑定防标量恢复与批内队列原子弹出，以及单条独立 BEGIN IMMEDIATE 写事务内按序完成 TTL 过期、idempotency_ledger 幂等账本、thread_budgets 会话预算、ScopedTxConnection 过期证据复核与原子落库；底区展示单向不可逆终态状态机。</desc>
+  <defs>
+    <pattern id="dots" x="8" y="8" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#8b9da9" opacity=".24"/>
+    </pattern>
+    <marker id="pen-blue" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#255b8a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-green" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#1e754c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
   <style>
-    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
-    .title { font-size: 31px; font-weight: 700; }
-    .sub { font-size: 16.5px; fill: #445971; }
-    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
-    .zone-title { font-size: 18px; font-weight: 700; fill: #15243A; }
-    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
-    .zone-note-warn { font-size: 14px; font-weight: 600; fill: #A83232; }
-    .card-head { font-size: 15.5px; font-weight: 700; fill: #15243A; }
-    .card-head-blue { font-size: 15.5px; font-weight: 700; fill: #075CBD; }
-    .card-head-warn { font-size: 15.5px; font-weight: 700; fill: #8C2626; }
-    .card-body { font-size: 13.5px; fill: #445971; }
-    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
-    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #8C2626; }
-    .bridge-label { font-size: 13.5px; font-weight: 700; fill: #075CBD; }
-    .caption { font-size: 14.5px; fill: #445971; }
-    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #2c2a25; }
+    .hand { font-family: KaiTi, '楷体', 'STKaiti', 'Microsoft YaHei', sans-serif; }
+    .title { font-size: 40px; font-weight: 800; }
+    .sec { font-size: 23.5px; font-weight: 700; }
+    .label { font-size: 17.6px; font-weight: 700; }
+    .tag { font-size: 15.2px; font-weight: 700; }
+    .body { font-size: 14.9px; fill: #3f3d36; }
+    .code { font-family: Consolas, 'Cascadia Code', monospace; font-size: 13.6px; font-weight: 700; }
+    .blue { fill: #255b8a; }
+    .red { fill: #b83b28; }
+    .green { fill: #1e754c; }
+    .amber { fill: #9a5204; }
+    .muted { fill: #5e5a50; }
+    .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.6; }
   </style>
 
-  <!-- Canvas -->
-  <rect width="1440" height="820" fill="#FFFFFF"/>
+  <!-- Warm dot-grid paper -->
+  <rect width="1360" height="840" fill="#fbf7eb"/>
+  <rect x="18" y="16" width="1324" height="808" rx="16" fill="url(#dots)"/>
 
-  <!-- Header -->
-  <text x="40" y="54" class="title">HITL 代码层暂停审批、过期证据复核与单事务幂等落库</text>
-  <text x="40" y="86" class="sub">高危写操作绝不靠提示词自觉：代码层持久化暂停，恢复时在单事务内复核现场证据并按唯一幂等键原子提交</text>
-  <rect x="946" y="34" width="454" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
-  <text x="1173" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/hitl_approval_checkpoint_guard.py</text>
+  <!-- Highlighted title -->
+  <path d="M54 90Q355 83 680 89T1018 87" fill="none" stroke="#f5d980" stroke-width="13" stroke-linecap="round" opacity=".82"/>
+  <text x="50" y="76" class="hand title">高危写操作怎么防错写重跑？代码暂停 + 单事务幂等</text>
+  <path d="M1110 40Q1206 36 1306 41L1304 76Q1202 79 1108 75Z" fill="#e5eff6" stroke="#3d5f78" stroke-width="2"/>
+  <text x="1207" y="64" text-anchor="middle" class="hand label blue">人工审批 · 笔记</text>
 
   <!-- ==================== 顶区：阶段 1 暂停落检查点 ==================== -->
-  <rect x="40" y="112" width="1360" height="184" rx="14" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
-  <text x="66" y="140" class="zone-title">一、阶段 1：高危写操作前代码层暂停（审批通过前，业务订单/账务表严格保持 0 写入）</text>
-  <text x="1374" y="139" class="zone-note-blue" text-anchor="end">只读查库 → 冻结现场 → 挂起等待</text>
+  <path d="M46 108Q680 102 1316 108L1314 294Q680 300 44 294Z" fill="#fffdf6" stroke="#255b8a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M68 122Q428 118 790 122l-1 26q-360-2-722 2Z" fill="#dcebf8" opacity=".88"/>
+  <text x="76" y="142" class="hand sec blue">1. 阶段 1：高危写操作前代码层暂停（审批通过前业务表 0 写入）</text>
+  <text x="1294" y="141" text-anchor="end" class="tag blue">只读查库 → 冻结现场 → 挂起等待</text>
 
-  <g>
-    <rect x="66" y="156" width="406" height="124" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
-    <path d="M76 157 H462 Q471 157 471 166 V190 H67 V166 Q67 157 76 157Z" fill="#D8E7FA"/>
-    <text x="82" y="180" class="card-head-blue">1. 只读查库并冻结证据快照</text>
-    <text x="82" y="212" class="card-body">• 只读账号查询库存、单价、余额与收款对象</text>
-    <text x="82" y="236" class="card-body">• 冻结参数哈希与证据（版本号 + SHA-256 摘要）</text>
-    <text x="82" y="264" class="mono">EvidenceSnapshot(version, digest(fields))</text>
-  </g>
+  <!-- Step 1 (68..452) -->
+  <path d="M68 158Q260 154 452 159L450 280Q260 284 66 280Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2"/>
+  <text x="82" y="185" class="label blue">① 只读查库并冻结证据快照</text>
+  <text x="82" y="212" class="body">• 只读账号查库存、单价、余额与收款方</text>
+  <text x="82" y="236" class="body">• 冻结参数哈希与证据版本号 + SHA-256</text>
+  <text x="82" y="264" class="code blue">EvidenceSnapshot(version, fields)</text>
 
-  <g data-td-arrow="474 218 514 218" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 514 218)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-40V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 514 218)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <path class="wire" stroke="#255b8a" d="M456 220h24" marker-end="url(#pen-blue)"/>
 
-  <g>
-    <rect x="516" y="156" width="406" height="124" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
-    <path d="M526 157 H912 Q921 157 921 166 V190 H517 V166 Q517 157 526 157Z" fill="#D8E7FA"/>
-    <text x="532" y="180" class="card-head-blue">2. 持久化检查点并绑定分支</text>
-    <text x="532" y="212" class="card-body">• 写入 waiting_approval 与有效期 TTL，禁覆盖改参</text>
-    <text x="532" y="236" class="card-body">• 按 (thread_id, branch_id) 隔离防切分支丢审批</text>
-    <text x="532" y="264" class="mono">支持跨进程重启恢复（pydantic-ai #18518）</text>
-  </g>
+  <!-- Step 2 (488..872) -->
+  <path d="M488 158Q680 154 872 159L870 280Q680 284 486 280Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2"/>
+  <text x="502" y="185" class="label blue">② 持久化检查点并绑定分支</text>
+  <text x="502" y="212" class="body">• 落 waiting_approval 与 TTL，禁覆盖改参</text>
+  <text x="502" y="236" class="body">• 按 (thread_id, branch_id) 防切分支丢审</text>
+  <text x="502" y="264" class="tag blue">持久化可恢复（<tspan class="code blue">pydantic-ai #18518/#18446</tspan>）</text>
 
-  <g data-td-arrow="924 218 964 218" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 964 218)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-40V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 964 218)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <path class="wire" stroke="#255b8a" d="M876 220h24" marker-end="url(#pen-blue)"/>
 
-  <g>
-    <rect x="966" y="156" width="408" height="124" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M976 157 H1364 Q1373 157 1373 166 V190 H967 V166 Q967 157 976 157Z" fill="#E9F3FF"/>
-    <text x="982" y="180" class="card-head">3. 暂停信号隔离与阻断压缩</text>
-    <text x="982" y="212" class="card-body">• 发结构化 approval_interrupt，绝不报成 tool-error</text>
-    <text x="982" y="236" class="card-body">• 存在待审批项时阻断上下文压缩防调用脱配</text>
-    <text x="982" y="264" class="mono">langgraph #9406 · openai-agents #7023</text>
-  </g>
+  <!-- Step 3 (908..1294) -->
+  <path d="M908 158Q1101 154 1294 159L1292 280Q1101 284 906 280Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2"/>
+  <text x="922" y="185" class="label amber">③ 暂停信号隔离与阻断压缩</text>
+  <text x="922" y="212" class="body">• 发 approval_interrupt，禁报成 tool-error</text>
+  <text x="922" y="236" class="body">• 待审期 can_compact_history()==False</text>
+  <text x="922" y="264" class="code amber">langgraph #9406 · openai-agents #7023</text>
 
   <!-- Bridge 1 -->
-  <g data-td-arrow="720 298 720 334" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 720 334)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-36V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 720 334)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
-  <text x="740" y="321" class="bridge-label">人工在审批卡片确认或驳回后，异步唤醒检查点进入恢复事务</text>
+  <path class="wire" stroke="#1e754c" d="M680 298v24" marker-end="url(#pen-green)"/>
+  <text x="700" y="316" class="tag green">人工确认或驳回后，按 approval_id 逐项进入独立 BEGIN IMMEDIATE 写事务</text>
 
-  <!-- ==================== 中区：阶段 2 恢复五道硬闸门 ==================== -->
-  <rect x="40" y="336" width="1360" height="236" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
-  <text x="66" y="364" class="zone-title">二、阶段 2：审批恢复闸门（前置身份与 ID 校验 → BEGIN IMMEDIATE 单事务原子提交）</text>
-  <text x="1374" y="363" class="zone-note-warn" text-anchor="end">证据漂移或篡改参数即刻中止</text>
+  <!-- ==================== 中区：阶段 2 审批恢复闸门 ==================== -->
+  <path d="M46 326Q680 320 1316 326L1314 584Q680 590 44 584Z" fill="#fffdf6" stroke="#1e754c" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M68 340Q418 336 772 340l-1 26q-352-2-704 2Z" fill="#d5f0df" opacity=".88"/>
+  <text x="76" y="360" class="hand sec green">2. 阶段 2：审批恢复闸门（入参绑定与初检 → 单事务原子闭环）</text>
+  <text x="1294" y="359" text-anchor="end" class="tag red">证据漂移或篡改参数即刻中止</text>
 
-  <!-- Left Box: Pre-tx validation -->
-  <g>
-    <rect x="66" y="380" width="602" height="176" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M78 381 H656 Q667 381 667 392 V418 H67 V392 Q67 381 78 381Z" fill="#E9F3FF"/>
-    <text x="84" y="406" class="card-head">前置校验：显式 ID 绑定、权限隔离与兄弟防重跑</text>
-    <text x="84" y="440" class="card-body">• 禁裸布尔恢复，强制 {approval_id: Decision} 映射（langgraph #9103）</text>
-    <text x="84" y="464" class="card-body">• 拒 llm/tool/assistant 越权审批与申请人自审，校验严格布尔 approved</text>
-    <text x="84" y="488" class="card-body">• 并行中断兄弟节点已 committed 时直接回放，绝不重跑副作用（#9315）</text>
-    <text x="84" y="512" class="card-body">• 校验 TTL 有效期与会话审批预算上限（驳回不扣预算，#19723）</text>
-    <text x="84" y="540" class="mono">get_pending_approvals() 永不把已答复项再报成待审</text>
-  </g>
+  <!-- Left Card: Pre-tx Checks (68..602) -->
+  <path d="M68 376Q335 372 602 377L600 568Q335 572 66 568Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.1"/>
+  <text x="82" y="404" class="label blue">入参边界、批分发防重与写锁内初检</text>
+  <text x="82" y="434" class="body">• 禁裸布尔，强制 {id: ApprovalDecision}（langgraph #9103）</text>
+  <text x="82" y="460" class="body">• 限人工白名单角色；写锁内禁自审并核严格 bool approved</text>
+  <text x="82" y="486" class="body">• 写锁内兄弟已 committed 直接回放不重跑（langgraph #9315）</text>
+  <text x="82" y="512" class="body">• 批分发侧：先 drain_pending() 防重复 finish（vercel/ai #26514）</text>
+  <path d="M80 526h506v30H80Z" fill="#fffdf6" stroke="#7ea8cc" stroke-width="1.3"/>
+  <text x="90" y="546" class="tag blue"><tspan class="code blue">get_pending_approvals()</tspan> 永不把已答复项再报待审</text>
 
-  <g data-td-arrow="670 468 714 468" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(1 0 0 1 714 468)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-44V-1.2H-8.25Z"/><path transform="matrix(1 0 0 1 714 468)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <path class="wire" stroke="#1e754c" d="M606 472h26" marker-end="url(#pen-green)"/>
 
-  <!-- Right Box: Single-Transaction Atomic Commit -->
-  <g>
-    <rect x="716" y="380" width="658" height="176" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
-    <path d="M728 381 H1362 Q1373 381 1373 392 V418 H717 V392 Q717 381 728 381Z" fill="#D8E7FA"/>
-    <text x="734" y="406" class="card-head-blue">单事务原子闭环（BEGIN IMMEDIATE / SELECT FOR UPDATE）</text>
-    <text x="734" y="440" class="card-body">① 查 idempotency_ledger 唯一键 + 工具名 + payload_hash，重放直返原单</text>
-    <text x="734" y="464" class="card-body">② 事务内重查实时证据版本与关键字段摘要，漂移直转 aborted_stale</text>
-    <text x="734" y="488" class="card-body">③ 同事务写业务表、记幂等账本、扣审批预算、更新检查点与审计轨迹</text>
-    <text x="734" y="512" class="card-body">④ 任一异常整笔 ROLLBACK；回传模型后标 delivered=1 防重放（#6862）</text>
-    <text x="734" y="540" class="mono">防并发重试与重复 finish 事件（vercel/ai #26514）</text>
-  </g>
+  <!-- Right Card: Single Transaction Commit (640..1294) -->
+  <path d="M640 376Q967 372 1294 377L1292 568Q967 572 638 568Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.4"/>
+  <text x="654" y="404" class="label green">单事务原子闭环（BEGIN IMMEDIATE / SELECT FOR UPDATE）</text>
+  <text x="654" y="432" class="body">① 写锁内读时钟核 TTL，超期直转 aborted_expired</text>
+  <text x="654" y="456" class="body">② 查 idempotency_ledger 唯一键+工具名+payload_hash，同域重放</text>
+  <text x="654" y="480" class="body">③ 核 thread_budgets 会话预算（驳回不扣，超限转 aborted_budget_exceeded）</text>
+  <text x="654" y="504" class="body">④ 受限 ScopedTxConnection 复核实时版本与摘要，漂移转 aborted_stale</text>
+  <text x="654" y="528" class="body">⑤ 同事务写业务表、幂等账本、扣预算、改终态与审计；异常整笔 ROLLBACK</text>
+  <text x="654" y="554" class="tag green">回传模型后标 <tspan class="code green">delivered=1</tspan> 防重放（<tspan class="code green">openai-agents #6862</tspan>）</text>
 
   <!-- Bridge 2 -->
-  <g data-td-arrow="720 574 720 610" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 720 610)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-36V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 720 610)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
-  <text x="740" y="597" class="bridge-label">检查点进入终态后严格不可逆转，杜绝已落单再改驳回或驳回单据被重启</text>
+  <path class="wire" stroke="#255b8a" d="M680 588v24" marker-end="url(#pen-blue)"/>
+  <text x="700" y="606" class="tag blue">进入终态严格不可逆转，杜绝已落单改驳回或驳回单据被重启</text>
 
-  <!-- ==================== 底区：单向终态状态机 ==================== -->
-  <rect x="40" y="612" width="1360" height="152" rx="14" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
-  <text x="66" y="640" class="zone-title">三、单向终态防线（任何非 waiting_approval 状态均禁止倒流或二次写库）</text>
-  <text x="1374" y="639" class="zone-note-blue" text-anchor="end">生产多副本换 PostgreSQL 行锁</text>
+  <!-- ==================== 底区：单向不可逆终态状态机 ==================== -->
+  <path d="M46 616Q680 610 1316 616L1314 780Q680 786 44 780Z" fill="#fffdf6" stroke="#b83b28" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M68 630Q414 626 762 630l-1 26q-346-2-694 2Z" fill="#ffe1dc" opacity=".84"/>
+  <text x="76" y="650" class="hand sec red">3. 单向不可逆终态防线（非 waiting_approval 禁止倒流写库）</text>
+  <text x="1294" y="649" text-anchor="end" class="tag red">多副本换 PostgreSQL 行锁 + Outbox</text>
 
-  <g>
-    <rect x="66" y="668" width="234" height="76" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
-    <text x="183" y="698" class="card-head-blue" text-anchor="middle">waiting_approval</text>
-    <text x="183" y="724" class="card-body" text-anchor="middle">待人工审批（业务表 0 写入）</text>
-  </g>
+  <!-- waiting_approval (68..296) -->
+  <path d="M68 672Q182 668 296 673L294 756Q182 760 66 756Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.2"/>
+  <text x="182" y="706" text-anchor="middle" class="code blue" style="font-size:15.5px">waiting_approval</text>
+  <text x="182" y="736" text-anchor="middle" class="body">待人工审批（表 0 写入）</text>
 
-  <g data-td-arrow="302 706 346 706" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 346 706)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-44V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 346 706)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+  <path class="wire" stroke="#255b8a" d="M300 714h32" marker-end="url(#pen-blue)"/>
 
-  <!-- Terminal outcomes group box (all 3 are mutually exclusive terminal targets from waiting_approval) -->
-  <rect x="348" y="660" width="1026" height="92" rx="10" fill="#FFFFFF" stroke="#CBD8E8" stroke-width="1.4" stroke-dasharray="6 4"/>
+  <!-- Terminal Outcomes Dashed Group (340..1294) -->
+  <rect x="340" y="664" width="954" height="100" rx="10" fill="#fbf7eb" stroke="#9a8d73" stroke-width="1.6" stroke-dasharray="6 4"/>
 
-  <g>
-    <rect x="362" y="670" width="318" height="72" rx="8" fill="#EDF4FD" stroke="#075CBD" stroke-width="1.6"/>
-    <text x="521" y="698" class="card-head-blue" text-anchor="middle">committed（已提交终态）</text>
-    <text x="521" y="723" class="card-body" text-anchor="middle">不可改驳回 · 重试只回放原单号</text>
-  </g>
+  <path d="M356 674Q496 671 636 675L634 752Q496 755 354 752Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2"/>
+  <text x="496" y="704" text-anchor="middle" class="label green">committed（已提交）</text>
+  <text x="496" y="734" text-anchor="middle" class="body">不可改驳回 · 重试只回放原结果</text>
 
-  <g>
-    <rect x="694" y="670" width="290" height="72" rx="8" fill="#F8FAFC" stroke="#1E5AA8" stroke-width="1.5"/>
-    <text x="839" y="698" class="card-head" text-anchor="middle">rejected（已驳回终态）</text>
-    <text x="839" y="723" class="card-body" text-anchor="middle">不可再通过 · 不扣预算零写入</text>
-  </g>
+  <path d="M652 674Q782 671 912 675L910 752Q782 755 650 752Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2"/>
+  <text x="782" y="704" text-anchor="middle" class="label amber">rejected（已驳回）</text>
+  <text x="782" y="734" text-anchor="middle" class="body">不可再通过 · 不扣预算零写入</text>
 
-  <g>
-    <rect x="998" y="670" width="362" height="72" rx="8" fill="#FBF2F2" stroke="#A83232" stroke-width="1.5"/>
-    <text x="1179" y="698" class="card-head-warn" text-anchor="middle">aborted_stale / expired / budget</text>
-    <text x="1179" y="723" class="mono-warn" text-anchor="middle">现场漂移或超时超限中止 · 须重发审批</text>
-  </g>
+  <path d="M928 674Q1104 671 1280 675L1278 752Q1104 755 926 752Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2"/>
+  <text x="1104" y="704" text-anchor="middle" class="label red">aborted_*（异常中止）</text>
+  <text x="1104" y="734" text-anchor="middle" class="body red">stale / expired / budget_exceeded · 须重发</text>
 
   <!-- Footer -->
-  <text x="40" y="798" class="caption">单机模板用 SQLite BEGIN IMMEDIATE 复现并发防重；多实例生产环境替换为 PostgreSQL 行锁 + 唯一约束 + 异步回调唤醒。</text>
-  <text x="1400" y="798" class="brand" text-anchor="end">图 7-3 · AI Agent 应用开发体系大全</text>
+  <text x="50" y="810" class="body muted">配套源码：snippets/hitl_approval_checkpoint_guard.py · snippets/tool_idempotency_guard.py · starters/02-agent-hitl-idempotent/</text>
 </svg>

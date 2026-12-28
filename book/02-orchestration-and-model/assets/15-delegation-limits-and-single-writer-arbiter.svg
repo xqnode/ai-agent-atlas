@@ -1,118 +1,115 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
-  <title id="title">委派防环熔断、权限收窄与单点写库仲裁机制</title>
-  <desc id="desc">采用单色岩灰蓝机制图拆解多智能体协作两类生产防坑护栏：左栏拆解防自委派与反向祖先环路、集中 max_calls 配额、权限单调收窄与权威降级、以及移交上下文清洗与防空转熔断；右栏拆解多子 Agent 联动父预算并行执行、草稿区隔离暂存、以及主控单点幂等防重、字段冲突检测与乐观锁 CAS 提交。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="840" viewBox="0 0 1360 840" role="img" aria-labelledby="title desc">
+  <title id="title">委派防环、权限收窄与单点写库仲裁怎么落地？</title>
+  <desc id="desc">白板手绘笔记风拆解多智能体协作两类生产防坑护栏：左栏拆解防自委派与反向祖先环路、集中 max_calls_per_agent 配额、权限单调收窄与权威降级、移交上下文清洗与 HandoffLoopBreaker 熔断；右栏拆解多子 Agent 联动父级 SharedUsageTracker 预算池并发执行、隔离草稿区物理封堵子 Agent 写库、以及主控单点幂等防重、字段重叠冲突检测与版本乐观锁 CAS 提交。</desc>
+  <defs>
+    <pattern id="dots" x="8" y="8" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#8b9da9" opacity=".24"/>
+    </pattern>
+    <marker id="pen-blue" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#255b8a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-green" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#1e754c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
   <style>
-    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
-    .title { font-size: 32px; font-weight: 700; }
-    .sub { font-size: 17px; fill: #445971; }
-    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
-    .zone-title { font-size: 18.5px; font-weight: 700; fill: #15243A; }
-    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
-    .box-head { font-size: 15.5px; font-weight: 700; fill: #15243A; }
-    .box-head-blue { font-size: 15.5px; font-weight: 700; fill: #075CBD; }
-    .box-head-warn { font-size: 15.5px; font-weight: 700; fill: #8C2626; }
-    .body { font-size: 13.5px; fill: #445971; }
-    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
-    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #8C2626; }
-    .caption { font-size: 15px; fill: #445971; }
-    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #2c2a25; }
+    .hand { font-family: KaiTi, '楷体', 'STKaiti', 'Microsoft YaHei', sans-serif; }
+    .title { font-size: 40px; font-weight: 800; }
+    .sec { font-size: 24px; font-weight: 700; }
+    .label { font-size: 18px; font-weight: 700; }
+    .tag { font-size: 15.6px; font-weight: 700; }
+    .body { font-size: 15.4px; fill: #3f3d36; }
+    .code { font-family: Consolas, 'Cascadia Code', monospace; font-size: 14.2px; font-weight: 700; }
+    .blue { fill: #255b8a; }
+    .red { fill: #b83b28; }
+    .green { fill: #1e754c; }
+    .amber { fill: #9a5204; }
+    .muted { fill: #5e5a50; }
+    .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.7; }
+    .echo { fill: none; stroke: #7b725e; stroke-width: 1.2; opacity: .42; }
   </style>
 
-  <!-- Canvas -->
-  <rect width="1440" height="820" fill="#FFFFFF"/>
+  <!-- Warm dot-grid paper -->
+  <rect width="1360" height="840" fill="#fbf7eb"/>
+  <rect x="18" y="16" width="1324" height="808" rx="16" fill="url(#dots)"/>
 
-  <!-- Header -->
-  <text x="40" y="54" class="title">委派防环熔断、权限收窄与单点写库仲裁机制</text>
-  <text x="40" y="86" class="sub">左拦递归委派死循环、越权提权与脏移交，右守多 Worker 隔离草稿、幂等防重与版本乐观锁 CAS</text>
-  <rect x="954" y="34" width="446" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
-  <text x="1177" y="57" class="ref-pill" text-anchor="middle">配套源码：委派护栏 + 单点写库仲裁双封装（snippets/）</text>
+  <!-- Highlighted title -->
+  <path d="M54 90Q320 83 605 89T895 87" fill="none" stroke="#f5d980" stroke-width="13" stroke-linecap="round" opacity=".82"/>
+  <text x="50" y="76" class="hand title">委派防环、权限收窄与单点写库仲裁怎么落地？</text>
+  <path d="M1110 40Q1206 36 1306 41L1304 76Q1202 79 1108 75Z" fill="#e5eff6" stroke="#3d5f78" stroke-width="2"/>
+  <text x="1207" y="64" text-anchor="middle" class="hand label blue">协作护栏 · 笔记</text>
 
   <!-- ==================== 左栏：委派拓扑与权限单调收窄 ==================== -->
-  <rect x="40" y="114" width="664" height="650" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
-  <text x="66" y="148" class="zone-title">委派准入护栏 · 防环熔断、权限收窄与移交清洗</text>
+  <circle cx="66" cy="146" r="18" fill="#fae2de"/>
+  <path class="wire" stroke="#b83b28" d="M48 146Q50 128 66 128Q84 130 84 146Q82 164 66 164Q48 162 48 146Z"/>
+  <text x="66" y="153" text-anchor="middle" class="hand label red">1</text>
+  <text x="96" y="156" class="hand sec red">委派准入护栏：防环、收窄与清洗</text>
 
-  <!-- Left Card 1: Cycle, depth & quota -->
-  <g>
-    <rect x="66" y="168" width="612" height="168" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.6"/>
-    <path d="M78 169 H666 Q677 169 677 180 V208 H67 V180 Q67 169 78 169Z" fill="#FBF2F2"/>
-    <text x="84" y="195" class="box-head-warn">1. 禁止自委派、反向回呼祖先与配额逃逸</text>
-    <text x="84" y="232" class="body">• opencode #71074：根会话无 parentID，子 Agent 曾反向回呼父级成环</text>
-    <text x="84" y="255" class="body">• crewAI #8369：重复 kickoff 时主管携带委派工具导致委派给自己</text>
-    <text x="84" y="278" class="body">• pydantic-ai #16826：单机内存计数被分布式击穿，须协调层集中限流</text>
-    <rect x="84" y="294" width="576" height="30" rx="6" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.1"/>
-    <text x="96" y="314" class="mono-warn">硬解：target not in lineage + depth&lt;=2 + 集中原子 max_calls</text>
-  </g>
+  <!-- Left 1: Cycle, depth & quota -->
+  <path d="M46 176Q356 171 668 177L666 352Q356 358 44 352Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="64" y="206" class="label red">① 防自委派、反向回呼祖先与配额逃逸</text>
+  <text x="64" y="236" class="body">• opencode #71074：根无 parentID 导致子反向回呼父级成环</text>
+  <text x="64" y="262" class="body">• crewAI #8369：重复 kickoff 时主管残留工具委派给自己</text>
+  <text x="64" y="288" class="body">• pydantic-ai #16826：单机内存计数被分布式并发击穿</text>
+  <path d="M62 302h586v36H62Z" fill="#fffdf6" stroke="#d89288" stroke-width="1.4"/>
+  <text x="74" y="326" class="tag red">硬解：<tspan class="code red">target not in lineage</tspan> + <tspan class="code red">depth&lt;=2</tspan> + 集中 <tspan class="code red">max_calls_per_agent</tspan></text>
 
-  <!-- Left Card 2: Permission narrowing & authority -->
-  <g>
-    <rect x="66" y="354" width="612" height="202" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
-    <path d="M78 355 H666 Q677 355 677 366 V394 H67 V366 Q67 355 78 355Z" fill="#D8E7FA"/>
-    <text x="84" y="381" class="box-head-blue">2. 权限严格单调收窄与防冒充用户审批</text>
-    <text x="84" y="418" class="body">• pydantic-ai #19432：委派文本误作用户原话，可伪造「用户已批准」</text>
-    <text x="84" y="442" class="body">• deer-flow #9610 / #9729：提交前须核实时策略交集并上卷子审计</text>
-    <text x="84" y="466" class="body">• gptme #6607 / pydantic-ai #19733：无人值守默认只读并拒绝写授权</text>
-    <rect x="84" y="484" width="576" height="56" rx="8" fill="#EDF4FD" stroke="#93B8E8" stroke-width="1.2"/>
-    <text x="98" y="507" class="mono">effective = parent_scopes ∩ live_policy_scopes ∩ requested</text>
-    <text x="98" y="529" class="body">强制 authority_source=delegated_agent，全部拒收记 is_subagent=True</text>
-  </g>
+  <!-- Left 2: Permission narrowing & authority -->
+  <path d="M46 370Q356 365 668 371L666 566Q356 572 44 566Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="64" y="400" class="label blue">② 权限单调收窄与防冒充用户审批</text>
+  <text x="64" y="430" class="body">• pydantic-ai #19432：委派文误作用户原话，伪造「已批准」</text>
+  <text x="64" y="456" class="body">• gptme #6607 / pydantic-ai #19733：无人值守默认只读拒写</text>
+  <text x="64" y="482" class="body">• deer-flow #9610/#9729：核实时策略交集 + 拒收上卷父审计</text>
+  <path d="M62 498h586v52H62Z" fill="#fffdf6" stroke="#7ea8cc" stroke-width="1.4"/>
+  <text x="74" y="520" class="code blue" style="font-size:13.8px">requested_scopes ⊆ parent.granted_scopes ∩ live_policy_scopes</text>
+  <text x="74" y="542" class="tag blue">降级 <tspan class="code blue">delegated_agent</tspan> · 全部拒收带 <tspan class="code blue">is_subagent=True</tspan></text>
 
-  <!-- Left Card 3: Handoff filter & loop breaker -->
-  <g>
-    <rect x="66" y="574" width="612" height="172" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M78 575 H666 Q677 575 677 586 V614 H67 V586 Q67 575 78 575Z" fill="#E9F3FF"/>
-    <text x="84" y="601" class="box-head">3. 移交上下文清洗与空交接熔断</text>
-    <text x="84" y="638" class="body">• openai-agents #6883 / #6950 / #5418：过白名单滤敏感结果并删孤立调用</text>
-    <text x="84" y="662" class="body">• langgraph #9400 / deer-flow #9776：标签去重防 2^depth，拒 NaN/Inf</text>
-    <text x="84" y="686" class="body">• DS-Bot #4638 / semantic-router #10153：连续空推进与乒乓移交立即熔断</text>
-    <rect x="84" y="702" width="576" height="32" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
-    <text x="98" y="723" class="mono">非法委派参数返回可恢复反馈，绝不拖垮整条父运行</text>
-  </g>
+  <!-- Left 3: Handoff filter & loop breaker -->
+  <path d="M46 584Q356 579 668 585L666 774Q356 780 44 774Z" fill="#fffdf6" stroke="#255b8a" stroke-width="2.3" stroke-linejoin="round"/>
+  <text x="64" y="614" class="label blue">③ 移交清洗、标签去重与空交接熔断</text>
+  <text x="64" y="644" class="body">• openai-agents #6883/#6950：白名单滤敏感工具、连续轮配对清孤立</text>
+  <text x="64" y="670" class="body">• langgraph #9400 / deer-flow #9776：标签去重防 2^depth，拒 NaN</text>
+  <text x="64" y="696" class="body">• DS-Bot #4638 / semantic-router #10153：空推进与乒乓立刻熔断</text>
+  <path d="M62 712h586v44H62Z" fill="#eef6fc" stroke="#7ea8cc" stroke-width="1.4"/>
+  <text x="74" y="740" class="tag blue">非法委派参数转可恢复反馈不扣配额（<tspan class="code blue">openai-agents #5418</tspan>）</text>
 
   <!-- ==================== 右栏：单点写库仲裁与异步协调 ==================== -->
-  <rect x="724" y="114" width="676" height="650" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
-  <text x="750" y="148" class="zone-title">单点写库仲裁 · 隔离草稿区与并发冲突防脏写</text>
-  <text x="1374" y="147" class="zone-note-blue" text-anchor="end">子 Agent 0 直写正式表</text>
+  <circle cx="712" cy="146" r="18" fill="#d5f0df"/>
+  <path class="wire" stroke="#1e754c" d="M694 146Q696 128 712 128Q730 130 730 146Q728 164 712 164Q694 162 694 146Z"/>
+  <text x="712" y="153" text-anchor="middle" class="hand label green">2</text>
+  <text x="742" y="156" class="hand sec green">单点写库仲裁：共享预算、草稿区与 CAS</text>
 
-  <!-- Right Step 1 -->
-  <g>
-    <rect x="750" y="168" width="624" height="156" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
-    <path d="M762 169 H1362 Q1373 169 1373 180 V208 H751 V180 Q751 169 762 169Z" fill="#D8E7FA"/>
-    <text x="768" y="195" class="box-head">1. 有界并行子 Agent 与父子共享预算（pydantic-ai #19671）</text>
-    <text x="768" y="232" class="body">• 挂接第 04 章 SharedUsageTracker：启动前原子预占父步数与费用上界</text>
-    <text x="768" y="256" class="body">• 全程用 time.perf_counter() 控超时，槽位绑定真实 Worker 退场</text>
-    <rect x="768" y="274" width="588" height="36" rx="6" fill="#F5F9FE" stroke="#B9D2F2" stroke-width="1.1"/>
-    <text x="782" y="297" class="mono">超预算返回 budget_denied；失控协程宽限回收记 cleanup_errors</text>
-  </g>
+  <!-- Right 1: Coordinated Subagents + Parent Budget -->
+  <path d="M694 176Q1006 171 1318 177L1316 346Q1006 352 692 346Z" fill="#fffdf6" stroke="#255b8a" stroke-width="2.3" stroke-linejoin="round"/>
+  <text x="712" y="206" class="label blue">① 并行子 Agent 与父子共享预算（pydantic-ai #19671）</text>
+  <text x="712" y="236" class="body">• 挂接 SharedUsageTracker：启动前原子预占步数与费用上界</text>
+  <text x="712" y="262" class="body">• time.perf_counter() 控超时，并发槽位绑定真实 Worker 退场</text>
+  <path d="M710 282h588v46H710Z" fill="#eef6fc" stroke="#7ea8cc" stroke-width="1.4"/>
+  <text x="722" y="311" class="tag blue"><tspan class="code blue">budget_denied</tspan> 截停拒存草稿 · 失控协程/清理异常记 <tspan class="code blue">cleanup_errors</tspan></text>
 
-  <!-- Right Step 2 -->
-  <g>
-    <rect x="750" y="356" width="624" height="172" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
-    <path d="M762 357 H1362 Q1373 357 1373 368 V396 H751 V368 Q751 357 762 357Z" fill="#D8E7FA"/>
-    <text x="768" y="383" class="box-head-blue">2. 变更提案仅落隔离草稿区，物理封堵子 Agent 写库</text>
-    <text x="768" y="420" class="body">• 子 Agent 输出 WriteProposal，经 submit_drafts_atomic 原子进草稿区</text>
-    <text x="768" y="444" class="body">• worker / subagent 角色调用 commit_proposal 直接抛 PermissionError</text>
-    <text x="768" y="468" class="body">• requires_approval=True 拒收子 Agent 自审，审批落地前业务表 0 变更</text>
-    <rect x="768" y="484" width="588" height="32" rx="6" fill="#EDF4FD" stroke="#93B8E8" stroke-width="1.1"/>
-    <text x="782" y="505" class="mono">按 (tenant_id, resource_id) 隔离账本，杜绝跨租户越权覆盖</text>
-  </g>
+  <path class="wire" stroke="#255b8a" d="M1005 350v22" marker-end="url(#pen-blue)"/>
 
-  <!-- Right Step 3 -->
-  <g>
-    <rect x="750" y="560" width="624" height="186" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
-    <path d="M762 561 H1362 Q1373 561 1373 572 V600 H751 V572 Q751 561 762 561Z" fill="#D8E7FA"/>
-    <text x="768" y="587" class="box-head-blue">3. 主控单点提交：幂等防重 + 字段冲突 + 版本 CAS</text>
-    <text x="768" y="624" class="body">• langgraph #9315：按 (tenant_id, idempotency_key) 幂等重放防重复副作用</text>
-    <text x="768" y="648" class="body">• 多 Worker 改同字段不同值（含 True/1）整批返回 conflict_field_overlap</text>
-    <text x="768" y="672" class="body">• deer-flow #9466：锁外业务校验 + 锁内 version CAS，漂移即拒收不覆盖</text>
-    <rect x="768" y="690" width="588" height="40" rx="6" fill="#FFFFFF" stroke="#93B8E8" stroke-width="1.1"/>
-    <text x="782" y="715" class="mono">仅当版本一致 + 校验返回精确 True 时原子切换并 version += 1</text>
-  </g>
+  <!-- Right 2: Isolated Draft Staging -->
+  <path d="M694 376Q1006 371 1318 377L1316 558Q1006 564 692 558Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="712" y="406" class="label amber">② 提案仅落隔离草稿区，物理封堵子 Agent 写库</text>
+  <text x="712" y="436" class="body">• 子仅交 WriteProposal，核可信租户后 submit_drafts_atomic 暂存</text>
+  <text x="712" y="462" class="body">• worker / subagent 调 commit_proposal 直接抛 PermissionError</text>
+  <text x="712" y="488" class="body">• 锁外核 approval_policy 并禁子 Agent 自审，审批前业务表 0 写入</text>
+  <path d="M710 504h588v38H710Z" fill="#fffdf6" stroke="#c8ab68" stroke-width="1.4"/>
+  <text x="722" y="529" class="tag amber">按 <tspan class="code amber">(tenant_id, resource_id)</tspan> 物理隔离账本，杜绝跨租户覆盖</text>
 
-  <!-- Vertical Connectors in Right Column -->
-  <g data-td-arrow="1062 324 1062 354" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 1062 354)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-30V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 1062 354)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
-  <g data-td-arrow="1062 528 1062 558" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 1062 558)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-30V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 1062 558)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <path class="wire" stroke="#1e754c" d="M1005 562v22" marker-end="url(#pen-green)"/>
+
+  <!-- Right 3: Single-Writer Commit -->
+  <path d="M694 588Q1006 583 1318 589L1316 774Q1006 780 692 774Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.5" stroke-linejoin="round"/>
+  <text x="712" y="618" class="label green">③ 主控单点提交：幂等防重 + 字段冲突 + 版本 CAS</text>
+  <text x="712" y="648" class="body">• langgraph #9315：按 (tenant_id, idempotency_key) 幂等重放与拦改参</text>
+  <text x="712" y="674" class="body">• 规范化 JSON 检同键异值（含 True/1）→ conflict_field_overlap</text>
+  <text x="712" y="700" class="body">• deer-flow #9466：锁外业务校验 + 锁内 version CAS，漂移即拒收</text>
+  <path d="M710 716h588v42H710Z" fill="#fffdf6" stroke="#85c4a1" stroke-width="1.4"/>
+  <text x="722" y="743" class="tag green">版本一致 + 校验返回精确 <tspan class="code green">True</tspan> 才原子提交并 <tspan class="code green">version += 1</tspan></text>
 
   <!-- Footer -->
-  <text x="40" y="798" class="caption">上游实据覆盖 opencode、CrewAI、PydanticAI、DeerFlow、gptme、OpenAI Agents、LangGraph 与 DS-Bot 已合入 PR。</text>
-  <text x="1400" y="798" class="brand" text-anchor="end">图 5-3 · AI Agent 应用开发体系大全</text>
+  <text x="50" y="810" class="body muted">配套源码：snippets/multi_agent_delegation_guard.py · snippets/multi_agent_write_arbiter.py（含单点仲裁、版本 CAS 与幂等实现）</text>
 </svg>

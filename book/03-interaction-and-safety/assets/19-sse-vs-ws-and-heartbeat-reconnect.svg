@@ -1,163 +1,147 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
-  <title id="title">SSE（fetch POST）vs WebSocket 选型与静默保活重连架构</title>
-  <desc id="desc">采用蓝白系统逻辑架构图拆解大模型流式协议选型与保活重连：顶区对比 SSE、WebSocket 适用边界及 fetch POST 零自动重连真相；中区展示网关关缓冲、静默注释心跳、非提交过滤与基于 last_event_id 的游标退避续传四步链路；底区列出四道保活与解析硬防线。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="840" viewBox="0 0 1360 840" role="img" aria-labelledby="title desc">
+  <title id="title">SSE 还是 WebSocket？fetch POST 零重连真相与保活续传</title>
+  <desc id="desc">白板手绘笔记风拆解大模型流式协议选型与保活重连：顶区对比 SSE 单向推送（默认首选）、WebSocket 双向高频场景，以及原生自动重连仅限 EventSource(GET) 而 fetch POST 零自动重连的真相；中区展示反代关缓冲、静默期定时发注释心跳、心跳不提交首包与超时、以及凭 last_event_id 游标退避续传四步链路；底区汇总四类真实开源 PR 验证的保活与解析防线。</desc>
+  <defs>
+    <pattern id="dots" x="8" y="8" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#8b9da9" opacity=".24"/>
+    </pattern>
+    <marker id="pen-blue" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#255b8a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-green" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#1e754c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
   <style>
-    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
-    .title { font-size: 31px; font-weight: 700; }
-    .sub { font-size: 16.5px; fill: #445971; }
-    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
-    .zone-title { font-size: 18px; font-weight: 700; fill: #15243A; }
-    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
-    .card-head { font-size: 15.5px; font-weight: 700; fill: #15243A; }
-    .card-head-blue { font-size: 15.5px; font-weight: 700; fill: #075CBD; }
-    .card-body { font-size: 13.5px; fill: #445971; }
-    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
-    .bridge-label { font-size: 13.5px; font-weight: 700; fill: #075CBD; }
-    .caption { font-size: 14.5px; fill: #445971; }
-    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #2c2a25; }
+    .hand { font-family: KaiTi, '楷体', 'STKaiti', 'Microsoft YaHei', sans-serif; }
+    .title { font-size: 38px; font-weight: 800; }
+    .sec { font-size: 23.5px; font-weight: 700; }
+    .label { font-size: 17.8px; font-weight: 700; }
+    .tag { font-size: 15.4px; font-weight: 700; }
+    .body { font-size: 15.2px; fill: #3f3d36; }
+    .code { font-family: Consolas, 'Cascadia Code', monospace; font-size: 14px; font-weight: 700; }
+    .blue { fill: #255b8a; }
+    .red { fill: #b83b28; }
+    .green { fill: #1e754c; }
+    .amber { fill: #9a5204; }
+    .muted { fill: #5e5a50; }
+    .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.6; }
   </style>
 
-  <!-- Canvas -->
-  <rect width="1440" height="820" fill="#FFFFFF"/>
+  <!-- Warm dot-grid paper -->
+  <rect width="1360" height="840" fill="#fbf7eb"/>
+  <rect x="18" y="16" width="1324" height="808" rx="16" fill="url(#dots)"/>
 
-  <!-- Header -->
-  <text x="40" y="54" class="title">SSE（fetch POST）vs WebSocket 选型与静默保活重连架构</text>
-  <text x="40" y="86" class="sub">单向文本与进度推送优先 SSE，双工语音交互才上 WebSocket；POST 流无自动重连，须显式补齐保活与游标续传</text>
-  <rect x="976" y="34" width="424" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
-  <text x="1188" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/sse_cancel_and_truncation.py</text>
+  <!-- Highlighted title -->
+  <path d="M54 90Q370 83 705 89T1060 87" fill="none" stroke="#f5d980" stroke-width="13" stroke-linecap="round" opacity=".82"/>
+  <text x="50" y="76" class="hand title">SSE 还是 WebSocket？fetch POST 零重连真相与保活续传</text>
+  <path d="M1110 40Q1206 36 1306 41L1304 76Q1202 79 1108 75Z" fill="#e5eff6" stroke="#3d5f78" stroke-width="2"/>
+  <text x="1207" y="64" text-anchor="middle" class="hand label blue">流式保活 · 笔记</text>
 
-  <!-- ==================== 顶区：协议选型与误区拆解 ==================== -->
-  <rect x="40" y="112" width="1360" height="196" rx="14" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
-  <text x="66" y="142" class="zone-title">一、协议选型边界与常见误区拆解（不把 EventSource GET 特性误套在 fetch POST 上）</text>
-  <text x="1374" y="141" class="zone-note-blue" text-anchor="end">按通信方向选型，避免过度设计</text>
+  <!-- ==================== 顶区：协议选型与 fetch POST 真相 ==================== -->
+  <path d="M46 110Q680 104 1316 110L1314 310Q680 316 44 310Z" fill="#fffdf6" stroke="#255b8a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M68 124Q430 120 792 124l-1 28q-360-2-724 2Z" fill="#dcebf8" opacity=".88"/>
+  <text x="76" y="146" class="hand sec blue">1. 协议选型边界与误区拆解（别把 EventSource 特性套给 POST）</text>
+  <text x="1294" y="145" text-anchor="end" class="tag blue">按通信方向选型，不背重状态</text>
 
-  <!-- Card 1 -->
-  <g>
-    <rect x="66" y="158" width="406" height="132" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
-    <path d="M76 159 H462 Q471 159 471 168 V192 H67 V168 Q67 159 76 159Z" fill="#D8E7FA"/>
-    <text x="82" y="182" class="card-head-blue">1. 默认优先 SSE（单向推送场景）</text>
-    <text x="82" y="216" class="card-body">• 适用：对话逐字输出、工具进度、审批通知推送</text>
-    <text x="82" y="240" class="card-body">• 优势：纯 HTTP/1.1 或 H2，天然穿透网关与鉴权</text>
-    <text x="82" y="270" class="mono">Content-Type: text/event-stream; 无状态易扩容</text>
-  </g>
+  <!-- Card 1: SSE (Hero Green, 68..462) -->
+  <path d="M68 164Q265 160 462 165L460 294Q265 298 66 294Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.5"/>
+  <text x="82" y="192" class="label green">★ 01 默认优先 SSE（单向推送）</text>
+  <text x="82" y="220" class="body">• 对话逐字输出、工具进度、审批通知</text>
+  <text x="82" y="246" class="body">• 标准 HTTP/1.1 或 H2，天然穿透网关鉴权</text>
+  <text x="82" y="276" class="tag green"><tspan class="code green">text/event-stream</tspan> · 无状态易扩容</text>
 
-  <!-- Card 2 -->
-  <g>
-    <rect x="516" y="158" width="406" height="132" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M526 159 H912 Q921 159 921 168 V192 H517 V168 Q517 159 526 159Z" fill="#E9F3FF"/>
-    <text x="532" y="182" class="card-head">2. 何时才选 WebSocket（双向高频场景）</text>
-    <text x="532" y="216" class="card-body">• 适用：实时语音对讲、双向打断、高频协同编辑</text>
-    <text x="532" y="240" class="card-body">• 特征：客户端须高频回传音频流或增量控制帧</text>
-    <text x="532" y="270" class="mono">代价：长连接维护、自建心跳重连与实例外置状态</text>
-  </g>
+  <!-- Card 2: WebSocket (484..878) -->
+  <path d="M484 164Q681 160 878 165L876 294Q681 298 482 294Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2"/>
+  <text x="498" y="192" class="label blue">02 何时才选 WebSocket（双向高频）</text>
+  <text x="498" y="220" class="body">• 实时语音对讲、双向打断、多人协同</text>
+  <text x="498" y="246" class="body">• 需维护长连接心跳重连，状态放共享存储</text>
+  <text x="498" y="276" class="tag blue">仅在全双工高频交互时引入，不盲上</text>
 
-  <!-- Card 3 -->
-  <g>
-    <rect x="966" y="158" width="408" height="132" rx="10" fill="#EDF4FD" stroke="#075CBD" stroke-width="1.8"/>
-    <path d="M976 159 H1364 Q1373 159 1373 168 V192 H967 V168 Q967 159 976 159Z" fill="#D8E7FA"/>
-    <text x="982" y="182" class="card-head-blue">3. 拆破 fetch POST 零自动重连真相</text>
-    <text x="982" y="216" class="card-body">• 原生自动重连 + Last-Event-ID 仅限 EventSource(GET)</text>
-    <text x="982" y="240" class="card-body">• 大模型需 POST 传长 Prompt 与自定义 Auth 请求头</text>
-    <text x="982" y="270" class="mono">fetch POST 断连即抛错，须自建游标续传与退避</text>
-  </g>
+  <!-- Card 3: fetch POST truth (900..1294) -->
+  <path d="M900 164Q1097 160 1294 165L1292 294Q1097 298 898 294Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.2"/>
+  <text x="914" y="192" class="label red">03 拆破 fetch POST 零重连真相</text>
+  <text x="914" y="220" class="body">• 自动重连 + Last-Event-ID 仅限 GET EventSource</text>
+  <text x="914" y="246" class="body">• 大模型需 POST 传长历史与 Authorization 头</text>
+  <text x="914" y="276" class="tag red">POST 断连即抛错，须自建游标续传与退避</text>
 
   <!-- Bridge 1 -->
-  <g data-td-arrow="720 310 720 344" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 720 344)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 720 344)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
-  <text x="740" y="332" class="bridge-label">选定 fetch POST SSE 后，必须沿全链路补齐缓冲关闭、注释心跳与游标续传</text>
+  <path class="wire" stroke="#1e754c" d="M680 314v26" marker-end="url(#pen-green)"/>
+  <text x="700" y="333" class="tag green">选定 fetch POST SSE 后，沿反代 → 网关 → 客户端补齐关缓冲、注释心跳与游标续传</text>
 
   <!-- ==================== 中区：fetch POST 四步保活与续传链路 ==================== -->
-  <rect x="40" y="346" width="1360" height="202" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
-  <text x="66" y="376" class="zone-title">二、fetch POST 流式全链路防空闲断连与游标续传（根治推理静默期 504 与中途断流）</text>
-  <text x="1374" y="375" class="zone-note-blue" text-anchor="end">心跳保连接存活，但不重置首字超时</text>
+  <path d="M46 344Q680 338 1316 344L1314 546Q680 552 44 546Z" fill="#fffdf6" stroke="#1e754c" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M68 358Q430 354 794 358l-1 28q-362-2-726 2Z" fill="#d5f0df" opacity=".88"/>
+  <text x="76" y="380" class="hand sec green">2. fetch POST 四步防空闲断连与续传（根治静默 504 与中途断流）</text>
+  <text x="1294" y="379" text-anchor="end" class="tag green">心跳保连接，但不重置内容超时</text>
 
-  <!-- Step 1 -->
-  <g>
-    <rect x="66" y="394" width="298" height="136" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M76 395 H354 Q363 395 363 404 V428 H67 V404 Q67 395 76 395Z" fill="#E9F3FF"/>
-    <text x="82" y="418" class="card-head">01 反代与网关关闭缓冲</text>
-    <text x="82" y="452" class="card-body">Nginx 配 proxy_buffering off</text>
-    <text x="82" y="476" class="card-body">或上游返回 X-Accel-Buffering: no</text>
-    <text x="82" y="510" class="mono">Cache-Control: no-cache</text>
-  </g>
+  <!-- 4 Steps (width 284, gap 29: 68..352, 381..665, 694..978, 1007..1294) -->
+  <path d="M68 398Q210 394 352 399L350 530Q210 534 66 530Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2"/>
+  <text x="82" y="426" class="label blue">01 反代网关关缓冲</text>
+  <text x="82" y="454" class="body">Nginx proxy_buffering off</text>
+  <text x="82" y="480" class="body">上游 X-Accel-Buffering: no</text>
+  <text x="82" y="512" class="tag blue"><tspan class="code blue">no-cache</tspan>（<tspan class="code blue">dify #47420</tspan>）</text>
 
-  <g data-td-arrow="366 462 400 462" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 400 462)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-34V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 400 462)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+  <path class="wire" stroke="#255b8a" d="M355 464h22" marker-end="url(#pen-blue)"/>
 
-  <!-- Step 2 -->
-  <g>
-    <rect x="402" y="394" width="298" height="136" rx="10" fill="#EDF4FD" stroke="#075CBD" stroke-width="1.8"/>
-    <path d="M412 395 H690 Q699 395 699 404 V428 H403 V404 Q403 395 412 395Z" fill="#D8E7FA"/>
-    <text x="418" y="418" class="card-head-blue">02 静默期定时发注释心跳</text>
-    <text x="418" y="452" class="card-body">推理或排队静默按间隔写注释帧</text>
-    <text x="418" y="476" class="card-body">防止 ALB/Nginx 读空闲掐断流</text>
-    <text x="418" y="510" class="mono">: ping / : keepalive（#37322）</text>
-  </g>
+  <path d="M381 398Q523 394 665 399L663 530Q523 534 379 530Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.3"/>
+  <text x="395" y="426" class="label green">02 静默期发注释心跳</text>
+  <text x="395" y="454" class="body">推理/排队静默帧边界写注释</text>
+  <text x="395" y="480" class="body">防 ALB / Nginx 60s 读超时</text>
+  <text x="395" y="512" class="code green" style="font-size:13.2px">: keepalive (litellm #37322)</text>
 
-  <g data-td-arrow="702 462 736 462" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 736 462)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-34V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 736 462)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+  <path class="wire" stroke="#255b8a" d="M668 464h22" marker-end="url(#pen-blue)"/>
 
-  <!-- Step 3 -->
-  <g>
-    <rect x="738" y="394" width="298" height="136" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
-    <path d="M748 395 H1026 Q1035 395 1035 404 V428 H739 V404 Q739 395 748 395Z" fill="#D8E7FA"/>
-    <text x="754" y="418" class="card-head-blue">03 心跳不提交首包与超时</text>
-    <text x="754" y="452" class="card-body">跳过注释与包装心跳不推进序列号</text>
-    <text x="754" y="476" class="card-body">不置 first_content，不重置 TTFT</text>
-    <text x="754" y="510" class="mono">防 502 前误提交（#9932）</text>
-  </g>
+  <path d="M694 398Q836 394 978 399L976 530Q836 534 692 530Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2"/>
+  <text x="708" y="426" class="label amber">03 心跳不提交首包</text>
+  <text x="708" y="454" class="body">跳过注释与包装心跳不增 id</text>
+  <text x="708" y="480" class="body">不置首包、不重置内容超时</text>
+  <text x="708" y="512" class="tag amber">防 502 前误提交（<tspan class="code amber">#9932</tspan>）</text>
 
-  <g data-td-arrow="1038 462 1072 462" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 1072 462)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-34V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 1072 462)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+  <path class="wire" stroke="#255b8a" d="M981 464h22" marker-end="url(#pen-blue)"/>
 
-  <!-- Step 4 -->
-  <g>
-    <rect x="1074" y="394" width="300" height="136" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M1084 395 H1364 Q1373 395 1373 404 V428 H1075 V404 Q1075 395 1084 395Z" fill="#E9F3FF"/>
-    <text x="1090" y="418" class="card-head">04 游标去重与退避续传</text>
-    <text x="1090" y="452" class="card-body">有效帧带单调 id，断流凭游标续读</text>
-    <text x="1090" y="476" class="card-body">只缓冲完整帧防重放，取消清退避</text>
-    <text x="1090" y="510" class="mono">last_event_id + backoff（#26512）</text>
-  </g>
+  <path d="M1007 398Q1150 394 1294 399L1292 530Q1150 534 1005 530Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2"/>
+  <text x="1021" y="426" class="label blue">04 游标去重与续传</text>
+  <text x="1021" y="454" class="body">有效帧递增 id，配任务存储续读</text>
+  <text x="1021" y="480" class="body">只缓冲完整帧，abort 清退避</text>
+  <text x="1021" y="512" class="code blue" style="font-size:13.2px">last_event_id (vercel/ai #26512)</text>
 
   <!-- Bridge 2 -->
-  <g data-td-arrow="720 550 720 584" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 720 584)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 720 584)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
-  <text x="740" y="572" class="bridge-label">把四类高频上游心跳与协议解析事故固化进网关与客户端解析器</text>
+  <path class="wire" stroke="#255b8a" d="M680 550v24" marker-end="url(#pen-blue)"/>
+  <text x="700" y="568" class="tag blue">把四类高频上游心跳与协议解析事故固化进网关与解析器</text>
 
   <!-- ==================== 底区：四类上游实证防线 ==================== -->
-  <rect x="40" y="586" width="1360" height="178" rx="14" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
-  <text x="66" y="616" class="zone-title">三、真实开源 PR 验证的四道保活与解析防线</text>
-  <text x="1374" y="615" class="zone-note-blue" text-anchor="end">覆盖 LiteLLM / Dify / sub2api / Cherry Studio / CowAgent</text>
+  <path d="M46 578Q680 572 1316 578L1314 780Q680 786 44 780Z" fill="#fffdf6" stroke="#255b8a" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M68 592Q316 588 566 592l-1 28q-248-2-498 2Z" fill="#dcebf8" opacity=".88"/>
+  <text x="76" y="614" class="hand sec blue">3. 真实上游 PR 验证的四道保活与解析防线</text>
+  <text x="1294" y="613" text-anchor="end" class="tag blue">覆盖 sub2api / Cherry Studio / opencodex / CowAgent</text>
 
-  <g>
-    <rect x="66" y="632" width="312" height="114" rx="10" fill="#FFFFFF" stroke="#B9D2F2" stroke-width="1.4"/>
-    <text x="82" y="658" class="card-head-blue">1. 路由按协议选心跳格式</text>
-    <text x="82" y="684" class="card-body">OpenAI 路由队列等待改发注释行</text>
-    <text x="82" y="706" class="card-body">禁直接输出 Anthropic JSON ping</text>
-    <text x="82" y="732" class="mono">Wei-Shaw/sub2api PR #9673</text>
-  </g>
+  <!-- 4 Cards (width 296, gap 14: 68..364, 378..674, 688..984, 998..1294) -->
+  <path d="M68 632Q216 628 364 633L362 764Q216 768 66 764Z" fill="#eef6fc" stroke="#255b8a" stroke-width="1.9"/>
+  <text x="82" y="660" class="label blue">① 按入站协议选心跳</text>
+  <text x="82" y="688" class="body">OpenAI 路由排队改发注释行</text>
+  <text x="82" y="714" class="body">禁混发 Anthropic JSON ping</text>
+  <text x="82" y="746" class="code blue">Wei-Shaw/sub2api #9673</text>
 
-  <g>
-    <rect x="398" y="632" width="312" height="114" rx="10" fill="#FFFFFF" stroke="#B9D2F2" stroke-width="1.4"/>
-    <text x="414" y="658" class="card-head-blue">2. 兼容中转包装心跳帧</text>
-    <text x="414" y="684" class="card-body">拦截 data: : keepalive 脏包装行</text>
-    <text x="414" y="706" class="card-body">去首行 BOM 且兼容 event:name</text>
-    <text x="414" y="732" class="mono">CherryHQ/cherry-studio #27656</text>
-  </g>
+  <path d="M378 632Q526 628 674 633L672 764Q526 768 376 764Z" fill="#eef6fc" stroke="#255b8a" stroke-width="1.9"/>
+  <text x="392" y="660" class="label blue">② 兼容包装心跳与 BOM</text>
+  <text x="392" y="688" class="body">识别 data: : keepalive 包装行</text>
+  <text x="392" y="714" class="body">去首行 BOM 且不误吞 :42 正文</text>
+  <text x="392" y="746" class="code blue">cherry-studio #27656</text>
 
-  <g>
-    <rect x="730" y="632" width="312" height="114" rx="10" fill="#FFFFFF" stroke="#B9D2F2" stroke-width="1.4"/>
-    <text x="746" y="658" class="card-head-blue">3. 窄格式判定防误吞载荷</text>
-    <text x="746" y="684" class="card-body">仅单键 type=keepalive 判保活</text>
-    <text x="746" y="706" class="card-body">含任意附加字段均按业务帧透传</text>
-    <text x="746" y="732" class="mono">lidge-jun/opencodex PR #9932</text>
-  </g>
+  <path d="M688 632Q836 628 984 633L982 764Q836 768 686 764Z" fill="#fff8df" stroke="#b57a1c" stroke-width="1.9"/>
+  <text x="702" y="660" class="label amber">③ 窄格式单键心跳判定</text>
+  <text x="702" y="688" class="body">仅单键 {"type":"keepalive"} 判活</text>
+  <text x="702" y="714" class="body">含任意附加字段均按业务透传</text>
+  <text x="702" y="746" class="code amber">opencodex #9932</text>
 
-  <g>
-    <rect x="1062" y="632" width="312" height="114" rx="10" fill="#FFFFFF" stroke="#B9D2F2" stroke-width="1.4"/>
-    <text x="1078" y="658" class="card-head-blue">4. 遇 [DONE] 立刻 break</text>
-    <text x="1078" y="684" class="card-body">绝不把 [DONE] 写进 continue 分支</text>
-    <text x="1078" y="706" class="card-body">防止长连接尾随保活引发死等</text>
-    <text x="1078" y="732" class="mono">zhayujie/CowAgent PR #4379</text>
-  </g>
+  <path d="M998 632Q1146 628 1294 633L1292 764Q1146 768 996 764Z" fill="#fff2ef" stroke="#b83b28" stroke-width="1.9"/>
+  <text x="1012" y="660" class="label red">④ 遇 [DONE] 立刻 break</text>
+  <text x="1012" y="688" class="body">完整帧命中 [DONE] 立即止读</text>
+  <text x="1012" y="714" class="body">禁写进 continue 死等尾随保活</text>
+  <text x="1012" y="746" class="code red">CowAgent #4379</text>
 
   <!-- Footer -->
-  <text x="40" y="798" class="caption">核心取舍：聊天与 Agent 进度流默认用 fetch POST + SSE 注释心跳 + 游标续传；只在需要全双工低延迟音视频交互时引入 WebSocket。</text>
-  <text x="1400" y="798" class="brand" text-anchor="end">图 7-1 · AI Agent 应用开发体系大全</text>
+  <text x="50" y="810" class="body muted">配套源码：snippets/sse_cancel_and_truncation.py（心跳仅证明 TCP 存活，业务层须维护独立 idle_content_timeout）</text>
 </svg>

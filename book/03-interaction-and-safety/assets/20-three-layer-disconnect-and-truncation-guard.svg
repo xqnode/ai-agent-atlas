@@ -1,124 +1,120 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
-  <title id="title">三层流式断连止损链路与 max_tokens 静默截断单调锁存</title>
-  <desc id="desc">采用单色岩灰蓝机制图拆解流式断连与截断防线：左栏展示客户端、服务端网关与上游调用层三层断连级联止损与不吞取消清理顺序；右栏展示跨厂商 finish_reason 规范化、max_tokens 单调锁存防尾包清零，以及阻断残缺回答入缓存的准入门禁。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="840" viewBox="0 0 1360 840" role="img" aria-labelledby="title desc">
+  <title id="title">点停止为何还在烧钱？三层断连止损 + 截断单调锁存</title>
+  <desc id="desc">白板手绘笔记风拆解流式断连止损与截断防线：左栏展示客户端先 abort 再 stream.return、服务端秒停挂起 read_task 与防二次取消 OnceAsyncCloser 关流不吞 CancelledError、以及上游调用层六路退出统一 finally 关句柄的三层级联止损；右栏展示三类静默吞错现场、跨厂商长度截断原因归一与单调锁存防尾包清零，以及 is_cacheable_stream_outcome 缓存摘要准入门禁。</desc>
+  <defs>
+    <pattern id="dots" x="8" y="8" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#8b9da9" opacity=".24"/>
+    </pattern>
+    <marker id="pen-blue" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#255b8a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-green" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#1e754c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-red" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#b83b28" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
   <style>
-    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
-    .title { font-size: 31px; font-weight: 700; }
-    .sub { font-size: 16.5px; fill: #445971; }
-    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
-    .zone-title { font-size: 18px; font-weight: 700; fill: #15243A; }
-    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
-    .zone-note-warn { font-size: 14px; font-weight: 600; fill: #A83232; }
-    .box-head { font-size: 15.5px; font-weight: 700; fill: #15243A; }
-    .box-head-blue { font-size: 15.5px; font-weight: 700; fill: #075CBD; }
-    .box-head-warn { font-size: 15.5px; font-weight: 700; fill: #8C2626; }
-    .edge-label { font-size: 12.5px; font-weight: 700; fill: #1E4E8C; }
-    .body { font-size: 13.5px; fill: #445971; }
-    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
-    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #8C2626; }
-    .caption { font-size: 14.5px; fill: #445971; }
-    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #2c2a25; }
+    .hand { font-family: KaiTi, '楷体', 'STKaiti', 'Microsoft YaHei', sans-serif; }
+    .title { font-size: 40px; font-weight: 800; }
+    .sec { font-size: 23.5px; font-weight: 700; }
+    .label { font-size: 17.8px; font-weight: 700; }
+    .tag { font-size: 15.2px; font-weight: 700; }
+    .body { font-size: 15.2px; fill: #3f3d36; }
+    .code { font-family: Consolas, 'Cascadia Code', monospace; font-size: 13.8px; font-weight: 700; }
+    .blue { fill: #255b8a; }
+    .red { fill: #b83b28; }
+    .green { fill: #1e754c; }
+    .amber { fill: #9a5204; }
+    .muted { fill: #5e5a50; }
+    .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.6; }
   </style>
 
-  <!-- Canvas -->
-  <rect width="1440" height="820" fill="#FFFFFF"/>
+  <!-- Warm dot-grid paper -->
+  <rect width="1360" height="840" fill="#fbf7eb"/>
+  <rect x="18" y="16" width="1324" height="808" rx="16" fill="url(#dots)"/>
 
-  <!-- Header -->
-  <text x="40" y="54" class="title">三层流式断连止损链路与 max_tokens 静默截断单调锁存</text>
-  <text x="40" y="86" class="sub">用户点击停止或断开连接须三级级联秒停上游生成；模型触及长度上限须单调锁存 length，严防尾包覆写与脏缓存</text>
-  <rect x="976" y="34" width="424" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
-  <text x="1188" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/sse_cancel_and_truncation.py</text>
+  <!-- Highlighted title -->
+  <path d="M54 90Q355 83 680 89T1015 87" fill="none" stroke="#f5d980" stroke-width="13" stroke-linecap="round" opacity=".82"/>
+  <text x="50" y="76" class="hand title">点停止为何还在烧钱？三层断连止损 + 截断单调锁存</text>
+  <path d="M1110 40Q1206 36 1306 41L1304 76Q1202 79 1108 75Z" fill="#e5eff6" stroke="#3d5f78" stroke-width="2"/>
+  <text x="1207" y="64" text-anchor="middle" class="hand label blue">断连截断 · 笔记</text>
 
   <!-- ==================== 左栏：三层断连止损 ==================== -->
-  <rect x="40" y="112" width="676" height="652" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
-  <text x="66" y="146" class="zone-title">一、三层断连级联止损（每层漏掉一环都会导致上游空跑）</text>
-  <text x="690" y="145" class="zone-note-warn" text-anchor="end">断连即止损</text>
+  <circle cx="66" cy="144" r="18" fill="#fae2de"/>
+  <path class="wire" stroke="#b83b28" d="M48 144Q50 126 66 126Q84 128 84 144Q82 162 66 162Q48 160 48 144Z"/>
+  <text x="66" y="151" text-anchor="middle" class="hand label red">1</text>
+  <text x="96" y="154" class="hand sec red">三层断连级联止损（漏一环即空跑）</text>
 
   <!-- Layer 1: Client -->
-  <g>
-    <rect x="66" y="164" width="624" height="162" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
-    <path d="M78 165 H678 Q689 165 689 176 V202 H67 V176 Q67 165 78 165Z" fill="#D8E7FA"/>
-    <text x="84" y="190" class="box-head-blue">第 1 层 · 客户端与前端 SDK（先 abort 再关流）</text>
-    <text x="84" y="226" class="body">• 订阅 SSE 必传 AbortSignal；销毁顺序先 abort() 拆断挂起 read() 再 return()</text>
-    <text x="84" y="250" class="body">• 切换会话 ID、卸载组件或套壳工作流步骤均须向下透传 abortSignal（#20654/#26571）</text>
-    <rect x="84" y="274" width="588" height="36" rx="6" fill="#EDF4FD" stroke="#93B8E8" stroke-width="1.1"/>
-    <text x="98" y="297" class="mono">disposed = true; controller.abort(); await stream.return()（#2492）</text>
-  </g>
+  <path d="M46 174Q356 169 668 175L666 342Q356 348 44 342Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.3" stroke-linejoin="round"/>
+  <text x="64" y="204" class="label blue">第 1 层 · 客户端与前端 SDK（先 abort 再关流）</text>
+  <text x="64" y="234" class="body">• 订阅 SSE 必传 AbortSignal，先 abort() 拆挂起 read() 再 return()</text>
+  <text x="64" y="260" class="body">• 切会话/卸载即 stop()，透传 abortSignal（vercel/ai #20654/#26571）</text>
+  <path d="M62 280h586v44H62Z" fill="#fffdf6" stroke="#7ea8cc" stroke-width="1.4"/>
+  <text x="74" y="308" class="code blue" style="font-size:13px">disposed=true → abort() → await stream.return() (TanStack/ai #2492)</text>
 
-  <g data-td-arrow="378 328 378 362" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 378 362)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 378 362)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
-  <text x="396" y="349" class="edge-label">HTTP 连接断开 / 取消信号下传</text>
+  <path class="wire" stroke="#b83b28" d="M356 346v26" marker-end="url(#pen-red)"/>
+  <text x="372" y="365" class="tag red">HTTP 连接断开 / 取消信号下传</text>
 
-  <!-- Layer 2: Server / Gateway -->
-  <g>
-    <rect x="66" y="364" width="624" height="186" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
-    <path d="M78 365 H678 Q689 365 689 376 V402 H67 V376 Q67 365 78 365Z" fill="#D8E7FA"/>
-    <text x="84" y="390" class="box-head-blue">第 2 层 · 服务端与代理网关（秒停挂起读 + 防二次取消关流）</text>
-    <text x="84" y="426" class="body">• 监听断连立即 cancel 挂起中的上游 read_task，不等下一块到达（#51768/#58209）</text>
-    <text x="84" y="450" class="body">• 外层 shield 保护异步 aclose() 跑完，OnceAsyncCloser 仅关 1 次且不吞 CancelledError</text>
-    <text x="84" y="474" class="body">• 首包前断连照常计提示词账单，严禁伪造 finish_reason=stop（#56957/#52088）</text>
-    <rect x="84" y="498" width="588" height="36" rx="6" fill="#EDF4FD" stroke="#93B8E8" stroke-width="1.1"/>
-    <text x="98" y="521" class="mono">cancel(read_task) → shield(aclose) → finish_reason=client_disconnected</text>
-  </g>
+  <!-- Layer 2: Gateway / Server -->
+  <path d="M46 376Q356 371 668 377L666 570Q356 576 44 570Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="64" y="406" class="label amber">第 2 层 · 服务端网关（秒停读任务 + 防二次取消）</text>
+  <text x="64" y="436" class="body">• 监听断连秒 cancel 挂起 read_task，不等下一块（litellm #51768/#58209）</text>
+  <text x="64" y="462" class="body">• 保护环内 OnceAsyncCloser 仅关 1 次、不吞取消（LightRAG #5196）</text>
+  <text x="64" y="488" class="body">• 已发往上游首包前断连照常计提示词账单，禁伪造 stop（#56957/#52088）</text>
+  <path d="M62 508h586v44H62Z" fill="#fffdf6" stroke="#c8ab68" stroke-width="1.4"/>
+  <text x="74" y="536" class="tag amber"><tspan class="code amber">cancel(read_task)</tspan> → 保护环 <tspan class="code amber">aclose()</tspan> → <tspan class="code amber">client_disconnected</tspan></text>
 
-  <g data-td-arrow="378 552 378 586" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 378 586)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-34V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 378 586)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
-  <text x="396" y="573" class="edge-label">级联释放底层 HTTP Socket 与模型槽位</text>
+  <path class="wire" stroke="#1e754c" d="M356 574v26" marker-end="url(#pen-green)"/>
+  <text x="372" y="593" class="tag green">级联释放底层 HTTP Socket 与模型并发槽位</text>
 
   <!-- Layer 3: Caller -->
-  <g>
-    <rect x="66" y="588" width="624" height="156" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M78 589 H678 Q689 589 689 600 V626 H67 V600 Q67 589 78 589Z" fill="#E9F3FF"/>
-    <text x="84" y="614" class="box-head">第 3 层 · 上游调用层（stream=True 六路退出统一关流）</text>
-    <text x="84" y="650" class="body">• 正常 EOF、非 200、提前 break、超时、重试换旧连接、异常均在 finally 关句柄（#4352）</text>
-    <text x="84" y="674" class="body">• 消费异步流可能提前 break 时套 contextlib.aclosing()，遇 [DONE] 立即 break（#4379）</text>
-    <rect x="84" y="694" width="588" height="34" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
-    <text x="98" y="716" class="mono">async with contextlib.aclosing(stream): ... / finally: resp.close()</text>
-  </g>
+  <path d="M46 604Q356 599 668 605L666 774Q356 780 44 774Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.3" stroke-linejoin="round"/>
+  <text x="64" y="634" class="label green">第 3 层 · 上游调用层（stream=True 六路退出收口）</text>
+  <text x="64" y="664" class="body">• 正常/非 200/break/超时/重试/异常全在 finally 关句柄（CowAgent #4352）</text>
+  <text x="64" y="690" class="body">• 异步早退套 contextlib.aclosing()，完整 [DONE] 帧即 break（#4379）</text>
+  <path d="M62 710h586v46H62Z" fill="#fffdf6" stroke="#85c4a1" stroke-width="1.4"/>
+  <text x="74" y="739" class="code green">async with contextlib.aclosing(stream): ... / finally: resp.close()</text>
 
   <!-- ==================== 右栏：max_tokens 静默截断识别 ==================== -->
-  <rect x="736" y="112" width="664" height="652" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
-  <text x="762" y="146" class="zone-title">二、max_tokens 静默截断识别与单调锁存防线</text>
-  <text x="1374" y="145" class="zone-note-blue" text-anchor="end">严禁残缺正文混入缓存</text>
+  <circle cx="712" cy="144" r="18" fill="#d5f0df"/>
+  <path class="wire" stroke="#1e754c" d="M694 144Q696 126 712 126Q730 128 730 144Q728 162 712 162Q694 160 694 144Z"/>
+  <text x="712" y="151" text-anchor="middle" class="hand label green">2</text>
+  <text x="742" y="154" class="hand sec green">max_tokens 截断单调锁存防脏缓存</text>
 
-  <!-- Right Card 1: Why silent truncation happens -->
-  <g>
-    <rect x="762" y="164" width="612" height="172" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.6"/>
-    <path d="M774 165 H1362 Q1373 165 1373 176 V202 H763 V176 Q763 165 774 165Z" fill="#FBF2F2"/>
-    <text x="780" y="190" class="box-head-warn">1. 三类线上静默吞错现场（半截回答被误判成正常 stop）</text>
-    <text x="780" y="226" class="body">• 下游用 if not chunk: continue 过滤空正文尾包，直接丢弃截断标记（#5251）</text>
-    <text x="780" y="250" class="body">• Gemini 先发 MAX_TOKENS，再发纯用量尾包 candidates=None 覆写状态（#5252）</text>
-    <text x="780" y="274" class="body">• 多分支聚合硬写 stop，或漏映射 schema_enforcement_failed（#9055/#60612）</text>
-    <rect x="780" y="292" width="576" height="32" rx="6" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.1"/>
-    <text x="794" y="313" class="mono-warn">后果：半截 JSON、断句结论与残缺摘要被写入缓存或上下文长期污染</text>
-  </g>
+  <!-- Right 1: Silent truncation pitfalls -->
+  <path d="M694 174Q1006 169 1318 175L1316 352Q1006 358 692 352Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="712" y="204" class="label red">① 三类线上静默吞错（半截回答被误判 stop）</text>
+  <text x="712" y="234" class="body">• if not chunk: continue 过滤空正文尾包吞掉截断标记（LightRAG #5251）</text>
+  <text x="712" y="260" class="body">• Gemini 先发 MAX_TOKENS，再发纯用量尾包覆写状态（LightRAG #5252）</text>
+  <text x="712" y="286" class="body">• 多路聚合硬写 stop 或漏映 schema 超限（semantic-router #9055）</text>
+  <path d="M710 302h588v36H710Z" fill="#fffdf6" stroke="#d89288" stroke-width="1.4"/>
+  <text x="722" y="326" class="tag red">后果：半截 JSON、断句结论与残缺摘要混入缓存长期污染</text>
 
-  <g data-td-arrow="1068 338 1068 370" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 1068 370)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-32V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 1068 370)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <path class="wire" stroke="#255b8a" d="M1005 356v22" marker-end="url(#pen-blue)"/>
 
-  <!-- Right Card 2: Monotonic Latch -->
-  <g>
-    <rect x="762" y="372" width="612" height="186" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
-    <path d="M774 373 H1362 Q1373 373 1373 384 V410 H763 V384 Q763 373 774 373Z" fill="#D8E7FA"/>
-    <text x="780" y="398" class="box-head-blue">2. 跨厂商原因归一 + 单调锁存状态机</text>
-    <text x="780" y="434" class="body">• 统一归一：max_tokens / max_output_tokens / MAX_TOKENS / 校验超限 → length</text>
-    <text x="780" y="458" class="body">• 单调锁存：任一分块命中 length 后永久锁死，后续纯用量包与 stop 绝不清零</text>
-    <text x="780" y="482" class="body">• 区分空截断与半截断：零正文可调额重跑；已吐字则保留正文并透传 length 终态</text>
-    <rect x="780" y="506" width="576" height="36" rx="6" fill="#EDF4FD" stroke="#93B8E8" stroke-width="1.1"/>
-    <text x="794" y="529" class="mono">StreamEvent(delta="", done=True, finish_reason="length") 禁止过滤</text>
-  </g>
+  <!-- Right 2: Monotonic latch -->
+  <path d="M694 382Q1006 377 1318 383L1316 574Q1006 580 692 574Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="712" y="412" class="label blue">② 跨厂商原因归一 + 单调锁存状态机</text>
+  <text x="712" y="442" class="body">• max_tokens / max_output_tokens / MAX_TOKENS / 校验超限 → length</text>
+  <text x="712" y="468" class="body">• 命中 length 或失败态永久锁死，后续纯用量包与 stop 绝不降级清零</text>
+  <text x="712" y="494" class="body">• 零正文标 empty_truncated 可调额重跑；已吐字保留正文并透传 length</text>
+  <path d="M710 512h588v44H710Z" fill="#fffdf6" stroke="#7ea8cc" stroke-width="1.4"/>
+  <text x="722" y="540" class="tag blue"><tspan class="code blue">StreamEvent(delta="", done=True, finish_reason="length")</tspan> 禁过滤</text>
 
-  <g data-td-arrow="1068 560 1068 592" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 1068 592)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-32V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 1068 592)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <path class="wire" stroke="#1e754c" d="M1005 578v22" marker-end="url(#pen-green)"/>
 
-  <!-- Right Card 3: Downstream Gate -->
-  <g>
-    <rect x="762" y="594" width="612" height="150" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M774 595 H1362 Q1373 595 1373 606 V632 H763 V606 Q763 595 774 595Z" fill="#E9F3FF"/>
-    <text x="780" y="620" class="box-head">3. 缓存与上下文压缩准入门禁（browser-use #6808）</text>
-    <text x="780" y="656" class="body">• 仅当 saw_terminal=True 且原因属 stop 或 tool_calls 时允许写入缓存与摘要</text>
-    <text x="780" y="680" class="body">• 命中 length、client_disconnected、timeout 或异常 EOF 一律拦截并前端显式提示</text>
-    <rect x="780" y="698" width="576" height="32" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
-    <text x="794" y="719" class="mono">is_cacheable_stream_outcome(reason, saw_terminal, disconnected)</text>
-  </g>
+  <!-- Right 3: Cache & Compaction Gate -->
+  <path d="M694 604Q1006 599 1318 605L1316 774Q1006 780 692 774Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="712" y="634" class="label green">③ 缓存与上下文压缩准入门禁（browser-use #6808）</text>
+  <text x="712" y="664" class="body">• 仅 saw_terminal=True、未断连且终态为 stop / tool_calls 才允许入缓存</text>
+  <text x="712" y="690" class="body">• 命中 length、client_disconnected、timeout、显式 error 或异常 EOF 拦截</text>
+  <path d="M710 710h588v46H710Z" fill="#fffdf6" stroke="#85c4a1" stroke-width="1.4"/>
+  <text x="722" y="739" class="code green" style="font-size:13.2px">is_cacheable_stream_outcome(reason, *, saw_terminal, client_disconnected)</text>
 
   <!-- Footer -->
-  <text x="40" y="798" class="caption">上游实据：LightRAG #5196/#5251/#5252 · TanStack/ai #2492 · CowAgent #4352/#4379 · LiteLLM #51768/#58209 · browser-use #6808</text>
-  <text x="1400" y="798" class="brand" text-anchor="end">图 7-2 · AI Agent 应用开发体系大全</text>
+  <text x="50" y="810" class="body muted">配套源码：snippets/sse_cancel_and_truncation.py（含 OnceAsyncCloser 幂等关流、单调锁存与单调游标编号）</text>
 </svg>

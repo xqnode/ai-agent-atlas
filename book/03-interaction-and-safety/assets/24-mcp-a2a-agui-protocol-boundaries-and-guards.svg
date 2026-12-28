@@ -1,144 +1,143 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
-  <title id="title">MCP / A2A / AG-UI 三协议线职责边界与生产防坑闭环</title>
-  <desc id="desc">采用蓝白系统逻辑架构图拆解 MCP、A2A 与 AG-UI 三条正交协议线：顶区展示前端、宿主 Agent、工具资源服务与远端组织 Agent 之间的三线拓扑边界；中区并列拆解三条协议线各自的真实开源 PR 防坑守卫；底区给出按团队与系统规模渐进引入协议的减法决策底线。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="840" viewBox="0 0 1360 840" role="img" aria-labelledby="title desc">
+  <title id="title">MCP、A2A 与 AG-UI 怎么分工？三线边界与防坑闭环</title>
+  <desc id="desc">白板手绘笔记风拆解 MCP、A2A 与 AG-UI 三条正交协议线：顶区展示前端界面、宿主 Agent 运行时与协议网关、MCP Server、远端组织 Agent 之间的三线拓扑边界；中区并列拆解三条协议线源自真实上游 Merged PR 的鉴权、代次缓存、安全重试、挂起取消与跨度闭合守卫；底区给出按团队与系统规模渐进引入协议的减法决策底线。</desc>
+  <defs>
+    <pattern id="dots" x="8" y="8" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#8b9da9" opacity=".24"/>
+    </pattern>
+    <marker id="pen-blue" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#255b8a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-green" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#1e754c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-amber" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#9a5204" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
   <style>
-    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
-    .title { font-size: 31px; font-weight: 700; }
-    .sub { font-size: 16.5px; fill: #445971; }
-    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
-    .zone-title { font-size: 18px; font-weight: 700; fill: #15243A; }
-    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
-    .card-head { font-size: 15.5px; font-weight: 700; fill: #15243A; }
-    .card-head-blue { font-size: 15.5px; font-weight: 700; fill: #075CBD; }
-    .card-body { font-size: 13.5px; fill: #445971; }
-    .edge-tag { font-size: 12.5px; font-weight: 700; fill: #075CBD; }
-    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
-    .caption { font-size: 14.5px; fill: #445971; }
-    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #2c2a25; }
+    .hand { font-family: KaiTi, '楷体', 'STKaiti', 'Microsoft YaHei', sans-serif; }
+    .title { font-size: 40px; font-weight: 800; }
+    .sec { font-size: 23.5px; font-weight: 700; }
+    .label { font-size: 17.6px; font-weight: 700; }
+    .tag { font-size: 15px; font-weight: 700; }
+    .body { font-size: 14.8px; fill: #3f3d36; }
+    .code { font-family: Consolas, 'Cascadia Code', monospace; font-size: 13.4px; font-weight: 700; }
+    .blue { fill: #255b8a; }
+    .red { fill: #b83b28; }
+    .green { fill: #1e754c; }
+    .amber { fill: #9a5204; }
+    .muted { fill: #5e5a50; }
+    .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.5; }
+    .dashed { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.3; stroke-dasharray: 6 5; }
   </style>
 
-  <!-- Canvas -->
-  <rect width="1440" height="820" fill="#FFFFFF"/>
+  <!-- Warm dot-grid paper -->
+  <rect width="1360" height="840" fill="#fbf7eb"/>
+  <rect x="18" y="16" width="1324" height="808" rx="16" fill="url(#dots)"/>
 
-  <!-- Header -->
-  <text x="40" y="54" class="title">MCP / A2A / AG-UI 三协议线职责边界与生产防坑闭环</text>
-  <text x="40" y="86" class="sub">MCP 管模型接入工具与资源，A2A 管跨组织异步任务协同，AG-UI 管前端交互事件流；三者正交互补，按需组合</text>
-  <rect x="942" y="34" width="458" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
-  <text x="1171" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/mcp_a2a_agui_protocol_guard.py</text>
+  <!-- Highlighted title -->
+  <path d="M54 90Q355 83 680 89T1015 87" fill="none" stroke="#f5d980" stroke-width="13" stroke-linecap="round" opacity=".82"/>
+  <text x="50" y="76" class="hand title">MCP、A2A 与 AG-UI 怎么分工？三线边界与防坑闭环</text>
+  <path d="M1110 40Q1206 36 1306 41L1304 76Q1202 79 1108 75Z" fill="#e5eff6" stroke="#3d5f78" stroke-width="2"/>
+  <text x="1207" y="64" text-anchor="middle" class="hand label blue">交互协议 · 笔记</text>
 
   <!-- ==================== 顶区：三协议正交拓扑 ==================== -->
-  <rect x="40" y="112" width="1360" height="202" rx="14" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
-  <text x="66" y="142" class="zone-title">一、三条协议线的正交拓扑（各管一条通信边界，互不替代）</text>
-  <text x="1374" y="141" class="zone-note-blue" text-anchor="end">前端体验 · 工具接入 · 跨组织协同</text>
+  <path d="M46 108Q680 102 1316 108L1314 316Q680 322 44 316Z" fill="#fffdf6" stroke="#255b8a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M68 122Q386 118 708 122l-1 26q-320-2-640 2Z" fill="#dcebf8" opacity=".88"/>
+  <text x="76" y="142" class="hand sec blue">1. 三条协议线的正交拓扑（各管一条通信边界，互不替代）</text>
+  <text x="1294" y="141" text-anchor="end" class="tag blue">前端体验 · 工具接入 · 跨组织协同</text>
 
-  <!-- Left: Frontend -->
-  <g>
-    <rect x="66" y="172" width="270" height="114" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M76 173 H326 Q335 173 335 182 V204 H67 V182 Q67 173 76 173Z" fill="#E9F3FF"/>
-    <text x="82" y="195" class="card-head">前端界面（Web / App）</text>
-    <text x="82" y="228" class="card-body">对话渲染、工具进度卡、状态同步</text>
-    <text x="82" y="252" class="card-body">人工审批按钮与停止取消操作</text>
-    <text x="82" y="274" class="mono">消费 AG-UI 标准化事件流</text>
-  </g>
+  <!-- Left: Frontend (68..318) -->
+  <path d="M68 172Q193 168 318 173L316 292Q193 296 66 292Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2"/>
+  <text x="82" y="198" class="label blue">前端界面（Web / App）</text>
+  <text x="82" y="228" class="body">对话渲染、工具进度、状态同步</text>
+  <text x="82" y="252" class="body">人工审批按钮与停止取消操作</text>
+  <text x="82" y="280" class="tag green">消费 AG-UI 标准化事件流</text>
 
-  <!-- AG-UI arrows: upper = user input/cancel (dashed), lower = AG-UI SSE event stream (solid) -->
-  <g data-td-arrow="342 218 504 218" fill="#1E5AA8" data-td-size="2.2 10 8" data-td-dash="7 4"><path transform="matrix(1 0 0 1 504 218)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-17V-1.1H-7.5ZM-21 1.1H-28V-1.1H-21ZM-32 1.1H-39V-1.1H-32ZM-43 1.1H-50V-1.1H-43ZM-54 1.1H-61V-1.1H-54ZM-65 1.1H-72V-1.1H-65ZM-76 1.1H-83V-1.1H-76ZM-87 1.1H-94V-1.1H-87ZM-98 1.1H-105V-1.1H-98ZM-109 1.1H-116V-1.1H-109ZM-120 1.1H-127V-1.1H-120ZM-131 1.1H-138V-1.1H-131ZM-142 1.1H-149V-1.1H-142ZM-153 1.1H-160V-1.1H-153Z"/><path transform="matrix(1 0 0 1 504 218)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
-  <g data-td-arrow="504 246 342 246" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(-1 0 0 -1 342 246)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-162V-1.1H-7.5Z"/><path transform="matrix(-1 0 0 -1 342 246)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
-  <text x="423" y="201" class="mono" text-anchor="middle">输入 / 审批 / 取消</text>
-  <text x="423" y="272" class="edge-tag" text-anchor="middle">AG-UI 事件流</text>
+  <!-- AG-UI Corridor (322..474) -->
+  <text x="398" y="200" text-anchor="middle" class="body">输入 / 审批 / 取消</text>
+  <path class="dashed" stroke="#255b8a" d="M324 214h144" marker-end="url(#pen-blue)"/>
+  <path class="wire" stroke="#1e754c" d="M472 246H328" marker-end="url(#pen-green)"/>
+  <text x="398" y="272" text-anchor="middle" class="tag green">AG-UI 事件流</text>
 
-  <!-- Center: Host Agent Runtime -->
-  <g>
-    <rect x="510" y="160" width="376" height="138" rx="12" fill="#EDF4FD" stroke="#075CBD" stroke-width="2"/>
-    <path d="M522 161 H874 Q885 161 885 172 V196 H511 V172 Q511 161 522 161Z" fill="#D8E7FA"/>
-    <text x="698" y="185" class="card-head-blue" text-anchor="middle">宿主 Agent 运行时与协议网关</text>
-    <text x="530" y="222" class="card-body">• 编排状态机、权限主体绑定、工具子集裁剪</text>
-    <text x="530" y="246" class="card-body">• 统一维护协议版本、会话清理与幂等重试门禁</text>
-    <text x="530" y="276" class="mono">对外只暴露受控协议面，内部核心直连优先</text>
-  </g>
+  <!-- Center: Host Agent Runtime (480..856) -->
+  <path d="M480 158Q668 154 856 159L854 302Q668 306 478 302Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.5"/>
+  <text x="668" y="186" text-anchor="middle" class="label green">宿主 Agent 运行时与协议网关</text>
+  <text x="498" y="218" class="body">• 编排状态机、主体绑定、工具子集裁剪</text>
+  <text x="498" y="244" class="body">• 统一管协议版本、会话清理与重试门禁</text>
+  <text x="498" y="278" class="tag green">对外暴露受控协议面，内部核心直连优先</text>
 
-  <!-- MCP arrow (upper right) -->
-  <g data-td-arrow="892 192 1054 192" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 1054 192)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-162V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 1054 192)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
-  <text x="973" y="176" class="edge-tag" text-anchor="middle">MCP 协议线</text>
-  <text x="973" y="218" class="mono" text-anchor="middle">HTTP / stdio</text>
+  <!-- MCP / A2A Corridor (860..1008) -->
+  <text x="934" y="176" text-anchor="middle" class="tag blue">MCP 协议线</text>
+  <path class="wire" stroke="#255b8a" d="M862 190h140" marker-end="url(#pen-blue)"/>
+  <text x="934" y="212" text-anchor="middle" class="code blue">HTTP / stdio</text>
 
-  <!-- A2A arrow (lower right) -->
-  <g data-td-arrow="892 266 1054 266" fill="#1E5AA8" data-td-size="2.2 10 8" data-td-dash="7 4"><path transform="matrix(1 0 0 1 1054 266)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-17V-1.1H-7.5ZM-21 1.1H-28V-1.1H-21ZM-32 1.1H-39V-1.1H-32ZM-43 1.1H-50V-1.1H-43ZM-54 1.1H-61V-1.1H-54ZM-65 1.1H-72V-1.1H-65ZM-76 1.1H-83V-1.1H-76ZM-87 1.1H-94V-1.1H-87ZM-98 1.1H-105V-1.1H-98ZM-109 1.1H-116V-1.1H-109ZM-120 1.1H-127V-1.1H-120ZM-131 1.1H-138V-1.1H-131ZM-142 1.1H-149V-1.1H-142ZM-153 1.1H-160V-1.1H-153Z"/><path transform="matrix(1 0 0 1 1054 266)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
-  <text x="973" y="250" class="edge-tag" text-anchor="middle">A2A 协议线</text>
-  <text x="973" y="292" class="mono" text-anchor="middle">AgentCard / Task</text>
+  <text x="934" y="252" text-anchor="middle" class="tag amber">A2A 协议线</text>
+  <path class="dashed" stroke="#9a5204" d="M862 266h140" marker-end="url(#pen-amber)"/>
+  <text x="934" y="290" text-anchor="middle" class="code amber">AgentCard / Task</text>
 
-  <!-- Right Top: MCP Server -->
-  <g>
-    <rect x="1060" y="156" width="314" height="66" rx="10" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
-    <text x="1076" y="182" class="card-head-blue">MCP Server（工具 / 资源 / 提示词）</text>
-    <text x="1076" y="206" class="card-body">面向模型暴露原子能力与只读上下文资源</text>
-  </g>
+  <!-- Right Top: MCP Server (1012..1294) -->
+  <path d="M1012 156Q1153 153 1294 157L1292 222Q1153 225 1010 222Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2"/>
+  <text x="1026" y="182" class="label blue">MCP Server（工具/资源）</text>
+  <text x="1026" y="208" class="body">面向模型暴露原子能力与只读资源</text>
 
-  <!-- Right Bottom: Remote Agent -->
-  <g>
-    <rect x="1060" y="234" width="314" height="66" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <text x="1076" y="260" class="card-head">远端组织 / 异构框架 Agent</text>
-    <text x="1076" y="284" class="card-body">不透明黑盒协作，仅交换异步任务与产物</text>
-  </g>
+  <!-- Right Bottom: Remote Agent (1012..1294) -->
+  <path d="M1012 236Q1153 233 1294 237L1292 302Q1153 305 1010 302Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2"/>
+  <text x="1026" y="262" class="label amber">远端组织 / 异构 Agent</text>
+  <text x="1026" y="288" class="body">不透明黑盒协作，仅交换异步任务</text>
 
   <!-- ==================== 中区：三协议线生产防坑守卫 ==================== -->
-  <rect x="40" y="330" width="1360" height="332" rx="14" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
-  <text x="66" y="360" class="zone-title">二、三条协议线核心生产防坑守卫（均源自真实上游 Merged PR 修复）</text>
-  <text x="1374" y="359" class="zone-note-blue" text-anchor="end">覆盖鉴权 · 生命周期 · 重试 · 状态机</text>
+  <path d="M46 332Q680 326 1316 332L1314 676Q680 682 44 676Z" fill="#fffdf6" stroke="#255b8a" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M68 346Q414 342 764 346l-1 26q-348-2-696 2Z" fill="#dcebf8" opacity=".88"/>
+  <text x="76" y="366" class="hand sec blue">2. 三条协议线核心生产防坑守卫（均源自真实上游 Merged PR）</text>
+  <text x="1294" y="365" text-anchor="end" class="tag blue">覆盖鉴权 · 生命周期 · 重试 · 状态机</text>
 
-  <!-- Col 1: MCP -->
-  <g>
-    <rect x="66" y="376" width="420" height="268" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
-    <path d="M78 377 H474 Q485 377 485 388 V414 H67 V388 Q67 377 78 377Z" fill="#D8E7FA"/>
-    <text x="84" y="402" class="card-head-blue">1. MCP · 生命周期、鉴权与安全重试</text>
-    <text x="84" y="438" class="card-body">• 鉴权：OAuth token_url 强 HTTPS（#2597/#57915）；</text>
-    <text x="96" y="460" class="card-body">Bearer 校验 aud 受众且拒空 scope（#2929/#60794）</text>
-    <text x="84" y="488" class="card-body">• 缓存与体积：list_changed 代次锁防旧响应回写</text>
-    <text x="96" y="510" class="card-body">（#14563），游标自动分页且控单事件 ≤1 MiB（#4051）</text>
-    <text x="84" y="538" class="card-body">• 清理与重试：取消屏蔽发 DELETE / 关 stdio 子进程</text>
-    <text x="96" y="560" class="card-body">（#4063/#16484）；404/5xx 仅重试只读或幂等工具</text>
-    <rect x="84" y="592" width="384" height="34" rx="6" fill="#EDF4FD" stroke="#93B8E8" stroke-width="1.1"/>
-    <text x="96" y="614" class="mono">readOnlyHint / idempotentHint（#26533/#6658）</text>
-  </g>
+  <!-- Col 1: MCP (68..462) -->
+  <path d="M68 384Q265 380 462 385L460 660Q265 664 66 660Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.2"/>
+  <text x="82" y="412" class="label blue">1. MCP · 鉴权、代次缓存与安全重试</text>
+  <text x="82" y="442" class="body">• 鉴权：token_url 强 HTTPS（#2597/#57915）</text>
+  <text x="94" y="464" class="body">核 aud 受众并拒空 scope（#2929/#60794）</text>
+  <text x="82" y="494" class="body">• 缓存与体量：list_changed 代次锁防旧回写</text>
+  <text x="94" y="516" class="body">（#14563），分页（#4094）且 ≤1 MiB（#4051）</text>
+  <text x="82" y="546" class="body">• 清理与重试：屏蔽取消发 DELETE/关 stdio</text>
+  <text x="94" y="568" class="body">（#4063/#16484）；404/5xx 仅重试只读幂等</text>
+  <path d="M82 598h364v44H82Z" fill="#fffdf6" stroke="#7ea8cc" stroke-width="1.4"/>
+  <text x="92" y="625" class="code blue">readOnlyHint / idempotentHint (#26533)</text>
 
-  <!-- Col 2: A2A -->
-  <g>
-    <rect x="510" y="376" width="420" height="268" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M522 377 H918 Q929 377 929 388 V414 H511 V388 Q511 377 522 377Z" fill="#E9F3FF"/>
-    <text x="528" y="402" class="card-head">2. A2A · 跨组织异步任务状态机</text>
-    <text x="528" y="438" class="card-body">• 挂起不断流：INPUT_REQUIRED / AUTH_REQUIRED</text>
-    <text x="540" y="460" class="card-body">属中断等待态而非终态，订阅流保持开启（#625）</text>
-    <text x="528" y="488" class="card-body">• 挂起取消不挂死：执行器退出后取消挂起任务，</text>
-    <text x="540" y="510" class="card-body">由网关主动落 CANCELED 不死等（a2a-js #887）</text>
-    <text x="528" y="538" class="card-body">• 终态锁与前向兼容：终态拒收迟到产出物（#1392），</text>
-    <text x="540" y="560" class="card-body">阻塞读先排空队列（#1315），未知状态码不崩观测</text>
-    <rect x="528" y="592" width="384" height="34" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
-    <text x="540" y="614" class="mono">A2ATaskLifecycleGuard（#1704/#1315/#1392）</text>
-  </g>
+  <!-- Col 2: A2A (484..878) -->
+  <path d="M484 384Q681 380 878 385L876 660Q681 664 482 660Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2.2"/>
+  <text x="498" y="412" class="label amber">2. A2A · 跨组织异步任务状态机</text>
+  <text x="498" y="442" class="body">• 挂起不断流：INPUT_REQUIRED/AUTH_REQUIRED</text>
+  <text x="510" y="464" class="body">属中断等待态而非终态，订阅流保持开启（#625）</text>
+  <text x="498" y="494" class="body">• 挂起取消不挂死：执行器退出后取消挂起，</text>
+  <text x="510" y="516" class="body">由网关主动落 CANCELED 不死等（#887）</text>
+  <text x="498" y="546" class="body">• 终态锁与兼容：终态拒迟到产物（#1392），</text>
+  <text x="510" y="568" class="body">阻塞读先排空（#1315），未知码不崩观测</text>
+  <path d="M498 598h364v44H498Z" fill="#fffdf6" stroke="#c8ab68" stroke-width="1.4"/>
+  <text x="508" y="625" class="code amber">A2ATaskLifecycleGuard (#1704/#1392)</text>
 
-  <!-- Col 3: AG-UI -->
-  <g>
-    <rect x="954" y="376" width="420" height="268" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M966 377 H1362 Q1373 377 1373 388 V414 H955 V388 Q955 377 966 377Z" fill="#E9F3FF"/>
-    <text x="972" y="402" class="card-head">3. AG-UI · 前端事件流与不可变归约</text>
-    <text x="972" y="438" class="card-body">• 单一事件工厂：以 JSON 帧内 type 为准统一解码，</text>
-    <text x="984" y="460" class="card-body">消除批接口与 SSE 流两套校验表漂移（#3542）</text>
-    <text x="972" y="488" class="card-body">• 深拷贝隔离：RUN_STARTED 按 ID 去重并深拷贝</text>
-    <text x="984" y="510" class="card-body">input.messages，防增量污染调用方输入（#3500）</text>
-    <text x="972" y="538" class="card-body">• 跨度成对闭合：失败工具必推 TOOL_CALL_RESULT</text>
-    <text x="984" y="560" class="card-body">（#3202）；取消前先闭所有跨度再发 cancelled</text>
-    <rect x="972" y="592" width="384" height="34" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
-    <text x="984" y="614" class="mono">AGUIEventStreamGuard（#3202/#3500/#3670）</text>
-  </g>
+  <!-- Col 3: AG-UI (900..1294) -->
+  <path d="M900 384Q1097 380 1294 385L1292 660Q1097 664 898 660Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.2"/>
+  <text x="914" y="412" class="label green">3. AG-UI · 前端事件流与不可变归约</text>
+  <text x="914" y="442" class="body">• 单一工厂：以 JSON 帧内 type 统一解码，</text>
+  <text x="926" y="464" class="body">消除批接口与 SSE 两套校验漂移（#3542）</text>
+  <text x="914" y="494" class="body">• 深拷贝隔离：RUN_STARTED 深拷贝输入</text>
+  <text x="926" y="516" class="body">messages，防增量污染调用方原件（#3500）</text>
+  <text x="914" y="546" class="body">• 成对闭合：失败必推 TOOL_CALL_RESULT</text>
+  <text x="926" y="568" class="body">（#3202）；取消先闭全部跨度再发 cancelled</text>
+  <path d="M914 598h364v44H914Z" fill="#fffdf6" stroke="#85c4a1" stroke-width="1.4"/>
+  <text x="924" y="625" class="code green">AGUIEventStreamGuard (#3202/#3670)</text>
 
   <!-- ==================== 底区：协议选型减法底线 ==================== -->
-  <rect x="40" y="678" width="1360" height="86" rx="12" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.6"/>
-  <text x="66" y="706" class="zone-title">三、协议选型减法底线（按真实协作边界渐进引入，禁止未验证收益就上全家桶）</text>
-  <text x="66" y="742" class="card-body">① 单团队单应用：直连 API + 自有 SSE 即可</text>
-  <text x="488" y="742" class="card-body">② 跨宿主复用工具：引入 MCP（优先 Streamable HTTP）</text>
-  <text x="962" y="742" class="card-body">③ 跨组织委托上 A2A；多端 UI 协同再接 AG-UI</text>
+  <path d="M46 692Q680 686 1316 692L1314 780Q680 786 44 780Z" fill="#fffdf6" stroke="#1e754c" stroke-width="2.3" stroke-linejoin="round"/>
+  <path d="M68 704Q428 700 790 704l-1 24q-360-2-722 2Z" fill="#d5f0df" opacity=".88"/>
+  <text x="76" y="723" class="hand sec green" style="font-size:21px">3. 协议选型减法底线（按真实协作边界渐进引入，禁无收益上全家桶）</text>
+  <text x="76" y="758" class="tag blue">① 单团队单应用：直连 API + 自有 SSE</text>
+  <text x="456" y="758" class="tag green">② 跨宿主复用工具：引入 MCP（Streamable HTTP）</text>
+  <text x="916" y="758" class="tag amber">③ 跨组织上 A2A；多端协同再接 AG-UI</text>
 
   <!-- Footer -->
-  <text x="40" y="798" class="caption">核心定位：MCP 接能力、A2A 接远端 Agent、AG-UI 接前端体验；协议版本与鉴权边界必须在网关层单一权威收口。</text>
-  <text x="1400" y="798" class="brand" text-anchor="end">图 8-3 · AI Agent 应用开发体系大全</text>
+  <text x="50" y="810" class="body muted">配套源码：snippets/mcp_a2a_agui_protocol_guard.py（MCP 接能力、A2A 接远端 Agent、AG-UI 接前端体验，网关层单一权威收口）</text>
 </svg>

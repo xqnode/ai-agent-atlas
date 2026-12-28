@@ -1,148 +1,143 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="820" viewBox="0 0 1440 820" role="img" aria-labelledby="title desc">
-  <title id="title">流式首包前容灾切备边界与三态熔断器状态机</title>
-  <desc id="desc">采用单色岩灰蓝机制图拆解流式容灾与熔断机制：左栏以首个有效内容增量提交客户端为硬分界，对比首包前无感切备与首包后防脏拼终止策略；右栏展示 CLOSED、OPEN、HALF_OPEN 三态熔断状态机、单调延后冷却与并发槽位生命周期管理。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="840" viewBox="0 0 1360 840" role="img" aria-labelledby="title desc">
+  <title id="title">流式断流能切备吗？首包提交红线与三态熔断器</title>
+  <desc id="desc">白板手绘笔记风拆解流式容灾与三态熔断机制：左栏以首个非空 delta 或 tool_call 提交给客户端（committed=True）为不可逆硬分界，对比首包前无感切备与首包后发 PARTIAL_STREAM_ERROR 止损及按 served_endpoint_id 记账；右栏展示基于 time.perf_counter 的 CLOSED、OPEN、HALF_OPEN 三态熔断状态机、单调延后冷却与防 4xx 误伤，以及 SlotLease 并发槽位全周期持有与分组冷却作用域查询。</desc>
+  <defs>
+    <pattern id="dots" x="8" y="8" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#8b9da9" opacity=".24"/>
+    </pattern>
+    <marker id="pen-blue" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#255b8a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-green" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#1e754c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-red" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#b83b28" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
   <style>
-    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', 'PingFang SC', sans-serif; fill: #15243A; }
-    .title { font-size: 31px; font-weight: 700; }
-    .sub { font-size: 16.5px; fill: #445971; }
-    .ref-pill { font-size: 13.5px; font-weight: 600; fill: #1E4E8C; }
-    .zone-title { font-size: 18px; font-weight: 700; fill: #15243A; }
-    .zone-note-blue { font-size: 14px; font-weight: 600; fill: #075CBD; }
-    .zone-note-warn { font-size: 14px; font-weight: 600; fill: #A83232; }
-    .box-head { font-size: 15.5px; font-weight: 700; fill: #15243A; }
-    .box-head-blue { font-size: 15.5px; font-weight: 700; fill: #075CBD; }
-    .box-head-warn { font-size: 15.5px; font-weight: 700; fill: #8C2626; }
-    .state-name { font-size: 15px; font-weight: 700; fill: #15243A; }
-    .state-sub { font-size: 12.5px; fill: #445971; }
-    .edge-label { font-size: 12px; font-weight: 700; fill: #1E4E8C; }
-    .edge-warn { font-size: 12px; font-weight: 700; fill: #A83232; }
-    .body { font-size: 13.5px; fill: #445971; }
-    .mono { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #1E3A5F; }
-    .mono-warn { font-family: Consolas, 'Cascadia Code', 'Courier New', monospace; font-size: 12.5px; font-weight: 600; fill: #8C2626; }
-    .boundary-text { font-size: 13.5px; font-weight: 700; fill: #FFFFFF; }
-    .caption { font-size: 14.5px; fill: #445971; }
-    .brand { font-size: 14.5px; font-weight: 600; fill: #64748B; }
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #2c2a25; }
+    .hand { font-family: KaiTi, '楷体', 'STKaiti', 'Microsoft YaHei', sans-serif; }
+    .title { font-size: 40px; font-weight: 800; }
+    .sec { font-size: 24px; font-weight: 700; }
+    .label { font-size: 17.8px; font-weight: 700; }
+    .tag { font-size: 15.4px; font-weight: 700; }
+    .body { font-size: 15.2px; fill: #3f3d36; }
+    .code { font-family: Consolas, 'Cascadia Code', monospace; font-size: 13.8px; font-weight: 700; }
+    .white { font-size: 15.6px; font-weight: 700; fill: #fffdf6; }
+    .blue { fill: #255b8a; }
+    .red { fill: #b83b28; }
+    .green { fill: #1e754c; }
+    .amber { fill: #9a5204; }
+    .muted { fill: #5e5a50; }
+    .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.5; }
   </style>
 
-  <!-- Canvas -->
-  <rect width="1440" height="820" fill="#FFFFFF"/>
+  <!-- Warm dot-grid paper -->
+  <rect width="1360" height="840" fill="#fbf7eb"/>
+  <rect x="18" y="16" width="1324" height="808" rx="16" fill="url(#dots)"/>
 
-  <!-- Header -->
-  <text x="40" y="54" class="title">流式首包前容灾切备边界与三态熔断器状态机</text>
-  <text x="40" y="86" class="sub">以「首个有效内容是否已提交客户端」画死容灾红线，配合单调冷却与并发槽位防止雪崩重试与脏拼</text>
-  <rect x="960" y="34" width="440" height="36" rx="8" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.5"/>
-  <text x="1180" y="57" class="ref-pill" text-anchor="middle">参考实现：snippets/model_router_failover_guard.py</text>
+  <!-- Highlighted title -->
+  <path d="M54 90Q310 83 590 89T880 87" fill="none" stroke="#f5d980" stroke-width="13" stroke-linecap="round" opacity=".82"/>
+  <text x="50" y="76" class="hand title">流式断流能切备吗？首包提交红线与三态熔断器</text>
+  <path d="M1110 40Q1206 36 1306 41L1304 76Q1202 79 1108 75Z" fill="#e5eff6" stroke="#3d5f78" stroke-width="2"/>
+  <text x="1207" y="64" text-anchor="middle" class="hand label blue">流式容灾 · 笔记</text>
 
-  <!-- ==================== 左栏：流式提交分界 ==================== -->
-  <rect x="40" y="112" width="676" height="652" rx="16" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.8"/>
-  <text x="66" y="146" class="zone-title">一、流式容灾唯一分界：响应提交前切备 vs 提交后中止</text>
-  <text x="690" y="145" class="zone-note-warn" text-anchor="end">严禁首包后跨模型脏拼</text>
+  <!-- ==================== 左栏：流式首包提交分界 ==================== -->
+  <circle cx="66" cy="144" r="18" fill="#fae2de"/>
+  <path class="wire" stroke="#b83b28" d="M48 144Q50 126 66 126Q84 128 84 144Q82 162 66 162Q48 160 48 144Z"/>
+  <text x="66" y="151" text-anchor="middle" class="hand label red">1</text>
+  <text x="96" y="154" class="hand sec red">流式唯一分界：首包前切备 vs 首包后止损</text>
 
-  <!-- Entry node -->
-  <rect x="66" y="164" width="624" height="54" rx="10" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-  <text x="378" y="188" class="box-head" text-anchor="middle">入口：按路由排序占并发槽位 → 打开首选模型流并启动 TTFT 倒计时</text>
-  <text x="378" y="208" class="body" text-anchor="middle">keepalive / lifecycle 帧不计入首包、不重置 TTFT（litellm #60425）</text>
+  <!-- Entry -->
+  <path d="M46 174Q356 170 668 175L666 234Q356 238 44 234Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2"/>
+  <text x="356" y="200" text-anchor="middle" class="tag blue">入口：占并发槽位 → 开首选流并盯 TTFT 截止线</text>
+  <text x="356" y="223" text-anchor="middle" class="body">keepalive / lifecycle 与空 delta 均不提交、不重置 TTFT（litellm #60425）</text>
 
-  <g data-td-arrow="378 218 378 246" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 378 246)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-28V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 378 246)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <path class="wire" stroke="#255b8a" d="M356 238v18" marker-end="url(#pen-blue)"/>
 
   <!-- Pre-commit Zone -->
-  <g>
-    <rect x="66" y="248" width="624" height="202" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.8"/>
-    <path d="M78 249 H678 Q689 249 689 260 V288 H67 V260 Q67 249 78 249Z" fill="#D8E7FA"/>
-    <text x="84" y="275" class="box-head-blue">首包前安全区（committed = False）：允许无感切备</text>
-    <text x="84" y="312" class="body">• 触发条件：429 / 5xx / TTFT 超时 / 连接或凭证刷新失败 / 空流提前结束</text>
-    <text x="84" y="336" class="body">• 切备动作：shield(aclose) 关旧流并放槽位 → 记真实底层异常（#59438）</text>
-    <text x="84" y="360" class="body">• 防重呼：加入 attempted_ids 永不回打失败节点（litellm #61511）</text>
-    <text x="84" y="384" class="body">• 契约一致：同步备节点 resolved_output_mode（pydantic-ai #14766）</text>
-    <rect x="84" y="402" width="588" height="34" rx="6" fill="#EDF4FD" stroke="#93B8E8" stroke-width="1.1"/>
-    <text x="98" y="424" class="mono">特例：context_length_exceeded 不冷却当前节点，直切更大窗口模型</text>
-  </g>
+  <path d="M46 260Q356 255 668 261L666 462Q356 468 44 462Z" fill="#fffdf6" stroke="#255b8a" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="64" y="288" class="label blue">✓ 首包前安全区（committed = False）：允许无感切备</text>
+  <text x="64" y="318" class="body">• 触发：429 / 5xx / TTFT 超时 / 连接或凭证刷新失败 / 空流 EOF</text>
+  <text x="64" y="344" class="body">• 切备：关旧流并放槽位 → 解包记真实底层异常（litellm #59438）</text>
+  <text x="64" y="370" class="body">• 防重呼：入 attempted_ids 永不回打失败节点（litellm #61511）</text>
+  <text x="64" y="396" class="body">• 契约同步：带回备节点 resolved_output_mode（pydantic-ai #14766）</text>
+  <path d="M62 412h586v36H62Z" fill="#eef6fc" stroke="#7ea8cc" stroke-width="1.4"/>
+  <text x="74" y="436" class="tag blue">特例：<tspan class="code blue">context_length_exceeded</tspan> 不冷却当前节点，直切大窗口</text>
 
-  <!-- Commit Boundary Divider Banner -->
-  <g data-td-arrow="378 450 378 476" fill="#075CBD" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 378 476)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-26V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 378 476)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
-  <rect x="66" y="478" width="624" height="36" rx="8" fill="#15243A"/>
-  <text x="378" y="501" class="boundary-text" text-anchor="middle">不可逆提交分界：首个 delta / tool_call 发给客户端（committed = True）</text>
-  <g data-td-arrow="378 514 378 540" fill="#A83232" data-td-size="2.4 11 9"><path transform="matrix(0 1 -1 0 378 540)" style="stroke:none!important;marker:none!important" d="M-8.25 1.2H-26V-1.2H-8.25Z"/><path transform="matrix(0 1 -1 0 378 540)" style="stroke:none!important;marker:none!important" d="M0 0L-11 4.5V-4.5Z"/></g>
+  <!-- Hard Divider Banner -->
+  <path class="wire" stroke="#255b8a" d="M356 466v16" marker-end="url(#pen-blue)"/>
+  <path d="M46 486Q356 482 668 486L666 524Q356 528 44 524Z" fill="#2c2a25" stroke="#b83b28" stroke-width="2"/>
+  <text x="356" y="511" text-anchor="middle" class="white">不可逆提交分界：首个非空 delta / tool_call 发给客户端（committed=True）</text>
+  <path class="wire" stroke="#b83b28" d="M356 528v16" marker-end="url(#pen-red)"/>
 
   <!-- Post-commit Zone -->
-  <g>
-    <rect x="66" y="542" width="624" height="202" rx="12" fill="#FFFFFF" stroke="#A83232" stroke-width="1.8"/>
-    <path d="M78 543 H678 Q689 543 689 554 V582 H67 V554 Q67 543 78 543Z" fill="#FBF2F2"/>
-    <text x="84" y="569" class="box-head-warn">首包后禁切备区（committed = True）：严禁静默重放</text>
-    <text x="84" y="606" class="body">• 中段断流/超时：直接终止并发送 PARTIAL_STREAM_ERROR 终态事件</text>
-    <text x="84" y="630" class="body">• 拒绝静默从头切备，防止前半截 A 模型 + 后半截 B 模型拼出脏回答</text>
-    <text x="84" y="654" class="body">• 账单归属：断连或切备后按 served_endpoint_id 准确记账（litellm #59719）</text>
-    <text x="84" y="678" class="body">• 取消清理：客户端早退/cancel 级联 aclose 内层流并归还槽位（#20145）</text>
-    <rect x="84" y="696" width="588" height="34" rx="6" fill="#FBF2F2" stroke="#E5BEBE" stroke-width="1.1"/>
-    <text x="98" y="718" class="mono-warn">审计记录 partial_failure=True，客户端显式提示并决定是否重发起</text>
-  </g>
+  <path d="M46 548Q356 543 668 549L666 774Q356 780 44 774Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.5" stroke-linejoin="round"/>
+  <text x="64" y="576" class="label red">× 首包后禁切备区（committed = True）：严禁静默重放</text>
+  <text x="64" y="606" class="body">• 中段断流 / 超时 / 无 done 提前 EOF → 直发 PARTIAL_STREAM_ERROR</text>
+  <text x="64" y="632" class="body">• 绝不静默重放，防「A 模型前半截 + B 模型后半截」脏拼（#51953）</text>
+  <text x="64" y="658" class="body">• 账单归属：按实际吐字 served_endpoint_id 记账（litellm #59719）</text>
+  <text x="64" y="684" class="body">• 早退清理：配合 aclosing() 级联 aclose() 归还槽位（pydantic-ai #20145）</text>
+  <path d="M62 702h586v54H62Z" fill="#fffdf6" stroke="#d89288" stroke-width="1.4"/>
+  <text x="74" y="724" class="tag red">审计记 <tspan class="code red">partial_failure=True</tspan>，由客户端提示并决定是否重发起</text>
+  <text x="74" y="746" class="body">Python 3.12+ 清理禁 suppress 异常组防丢尝试记录（pydantic-ai #16465）</text>
 
-  <!-- ==================== 右栏：三态熔断器与健康治理 ==================== -->
-  <rect x="736" y="112" width="664" height="652" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1.8"/>
-  <text x="762" y="146" class="zone-title">二、三态熔断器、单调冷却与并发槽位生命周期</text>
-  <text x="1374" y="145" class="zone-note-blue" text-anchor="end">半开仅放 1 探针防惊群</text>
+  <!-- ==================== 右栏：三态熔断器与槽位治理 ==================== -->
+  <circle cx="712" cy="144" r="18" fill="#d5f0df"/>
+  <path class="wire" stroke="#1e754c" d="M694 144Q696 126 712 126Q730 128 730 144Q728 162 712 162Q694 160 694 144Z"/>
+  <text x="712" y="151" text-anchor="middle" class="hand label green">2</text>
+  <text x="742" y="154" class="hand sec green">三态熔断器、单调冷却与槽位治理</text>
 
-  <!-- State Machine Box -->
-  <rect x="762" y="164" width="612" height="248" rx="12" fill="#FFFFFF" stroke="#075CBD" stroke-width="1.6"/>
-  <path d="M774 165 H1362 Q1373 165 1373 176 V202 H763 V176 Q763 165 774 165Z" fill="#D8E7FA"/>
-  <text x="780" y="190" class="box-head-blue">三态熔断状态机（基于 time.perf_counter 单调时钟）</text>
+  <!-- State Machine Card -->
+  <path d="M694 174Q1006 169 1318 175L1316 426Q1006 432 692 426Z" fill="#fffdf6" stroke="#255b8a" stroke-width="2.4" stroke-linejoin="round"/>
+  <text x="712" y="204" class="label blue">① 三态熔断状态机（基于 time.perf_counter 单调时钟）</text>
 
-  <!-- CLOSED node -->
-  <rect x="780" y="220" width="146" height="68" rx="10" fill="#EDF4FD" stroke="#075CBD" stroke-width="1.8"/>
-  <text x="853" y="247" class="state-name" text-anchor="middle">CLOSED 正常</text>
-  <text x="853" y="270" class="state-sub" text-anchor="middle">按策略正常接流</text>
+  <!-- CLOSED (712..866) -->
+  <path d="M712 222Q789 218 866 223L864 290Q789 294 710 290Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.2"/>
+  <text x="789" y="250" text-anchor="middle" class="label green">CLOSED 正常</text>
+  <text x="789" y="276" text-anchor="middle" class="body">按策略正常接流</text>
 
-  <!-- Arrow CLOSED -> OPEN -->
-  <text x="972" y="238" class="edge-warn" text-anchor="middle">429 或连错</text>
-  <g data-td-arrow="928 254 1014 254" fill="#A83232" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 1014 254)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-86V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 1014 254)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+  <text x="908" y="242" text-anchor="middle" class="tag red" style="font-size:13.8px">429/连错</text>
+  <path class="wire" stroke="#b83b28" d="M870 256h74" marker-end="url(#pen-red)"/>
 
-  <!-- OPEN node -->
-  <rect x="1016" y="220" width="146" height="68" rx="10" fill="#FBF2F2" stroke="#A83232" stroke-width="1.8"/>
-  <text x="1089" y="247" class="box-head-warn" text-anchor="middle">OPEN 冷却</text>
-  <text x="1089" y="270" class="state-sub" text-anchor="middle">摘除路由不打流量</text>
+  <!-- OPEN (950..1104) -->
+  <path d="M950 222Q1027 218 1104 223L1102 290Q1027 294 948 290Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.2"/>
+  <text x="1027" y="250" text-anchor="middle" class="label red">OPEN 冷却</text>
+  <text x="1027" y="276" text-anchor="middle" class="body">摘除不打流量</text>
 
-  <!-- Arrow OPEN -> HALF_OPEN -->
-  <text x="1202" y="238" class="edge-label" text-anchor="middle">冷却到期</text>
-  <g data-td-arrow="1164 254 1238 254" fill="#075CBD" data-td-size="2.2 10 8"><path transform="matrix(1 0 0 1 1238 254)" style="stroke:none!important;marker:none!important" d="M-7.5 1.1H-74V-1.1H-7.5Z"/><path transform="matrix(1 0 0 1 1238 254)" style="stroke:none!important;marker:none!important" d="M0 0L-10 4V-4Z"/></g>
+  <text x="1144" y="242" text-anchor="middle" class="tag blue" style="font-size:13.8px">冷却到期</text>
+  <path class="wire" stroke="#255b8a" d="M1108 256h70" marker-end="url(#pen-blue)"/>
 
-  <!-- HALF_OPEN node -->
-  <rect x="1240" y="220" width="118" height="68" rx="10" fill="#F5F9FE" stroke="#1E5AA8" stroke-width="1.8"/>
-  <text x="1299" y="247" class="state-name" text-anchor="middle">HALF_OPEN</text>
-  <text x="1299" y="270" class="state-sub" text-anchor="middle">单探针放行</text>
+  <!-- HALF_OPEN (1184..1300) -->
+  <path d="M1184 222Q1242 218 1300 223L1298 290Q1242 294 1182 290Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2.2"/>
+  <text x="1242" y="250" text-anchor="middle" class="label amber" style="font-size:16px">HALF_OPEN</text>
+  <text x="1242" y="276" text-anchor="middle" class="body">单探针防惊群</text>
 
-  <!-- Return arrows below state nodes -->
-  <!-- HALF_OPEN -> OPEN (probe fail) -->
-  <path d="M1278 288 V340 H1089 V298" fill="none" stroke="#A83232" stroke-width="2"/>
-  <g data-td-arrow="1089 312 1089 290" fill="#A83232" data-td-size="2 9 8"><path transform="matrix(0 -1 1 0 1089 290)" style="stroke:none!important;marker:none!important" d="M-6.75 1H-22V-1H-6.75Z"/><path transform="matrix(0 -1 1 0 1089 290)" style="stroke:none!important;marker:none!important" d="M0 0L-9 4V-4Z"/></g>
-  <text x="1184" y="324" class="edge-warn" text-anchor="middle">探针失败 → 延长冷却</text>
+  <!-- Return Path 1: HALF_OPEN -> OPEN (probe fail) -->
+  <path class="wire" stroke="#b83b28" d="M1226 294V346H1024V298" marker-end="url(#pen-red)"/>
+  <text x="1125" y="334" text-anchor="middle" class="tag red" style="font-size:14.2px">探针失败 → 延长冷却</text>
 
-  <!-- HALF_OPEN -> CLOSED (probe success) -->
-  <path d="M1320 288 V392 H853 V298" fill="none" stroke="#075CBD" stroke-width="2"/>
-  <g data-td-arrow="853 312 853 290" fill="#075CBD" data-td-size="2 9 8"><path transform="matrix(0 -1 1 0 853 290)" style="stroke:none!important;marker:none!important" d="M-6.75 1H-22V-1H-6.75Z"/><path transform="matrix(0 -1 1 0 853 290)" style="stroke:none!important;marker:none!important" d="M0 0L-9 4V-4Z"/></g>
-  <text x="1086" y="376" class="edge-label" text-anchor="middle">单探针首包成功 → 归零计数恢复 CLOSED</text>
+  <!-- Return Path 2: HALF_OPEN -> CLOSED (probe success) -->
+  <path class="wire" stroke="#1e754c" d="M1262 294V402H789V298" marker-end="url(#pen-green)"/>
+  <text x="1030" y="392" text-anchor="middle" class="tag green" style="font-size:14.2px">单探针首包成功（核 circuit_epoch）→ 归零恢复 CLOSED</text>
 
-  <!-- Right Card 2: Monotonic cooldown & no false punish -->
-  <g>
-    <rect x="762" y="430" width="612" height="156" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M774 431 H1362 Q1373 431 1373 442 V468 H763 V442 Q763 431 774 431Z" fill="#E9F3FF"/>
-    <text x="780" y="456" class="box-head">单调延后冷却与防 4xx 误伤（litellm #60682 / #59713）</text>
-    <text x="780" y="492" class="body">• 重复冷却取 max(旧截止线, 新截止线)，绝不被早先短 TTL 提前放行</text>
-    <text x="780" y="516" class="body">• 解析 Retry-After（秒数或 HTTP-date）并设上限；400/401/403/404 不冷却</text>
-    <rect x="780" y="534" width="576" height="34" rx="6" fill="#F5F9FE" stroke="#CBD8E8" stroke-width="1.1"/>
-    <text x="794" y="556" class="mono">cooldown_until = max(old_until, now + min(retry_after, max_cap))</text>
-  </g>
+  <!-- Right Card 2: Monotonic Cooldown -->
+  <path d="M694 446Q1006 441 1318 447L1316 604Q1006 610 692 604Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2.3" stroke-linejoin="round"/>
+  <text x="712" y="476" class="label amber">② 单调延后冷却与防 4xx 误伤（litellm #60682/#59713）</text>
+  <text x="712" y="506" class="body">• 重复冷却只增不减，绝不被早先短 TTL 提前放行</text>
+  <text x="712" y="532" class="body">• 解析设上限的 Retry-After（秒数/日期）；400/401/403/404 不冷却</text>
+  <path d="M710 548h588v40H710Z" fill="#fffdf6" stroke="#c8ab68" stroke-width="1.4"/>
+  <text x="722" y="574" class="code amber">cooldown_until = max(old_until, now + min(dur, max_cap))</text>
 
-  <!-- Right Card 3: Concurrency slot & scoped reads -->
-  <g>
-    <rect x="762" y="604" width="612" height="140" rx="12" fill="#FFFFFF" stroke="#1E5AA8" stroke-width="1.6"/>
-    <path d="M774 605 H1362 Q1373 605 1373 616 V642 H763 V616 Q763 605 774 605Z" fill="#E9F3FF"/>
-    <text x="780" y="630" class="box-head">并发槽位全周期持有与作用域查询（litellm #58488 / #52913）</text>
-    <text x="780" y="666" class="body">• 并发名额在流结束、关闭或切备前全程持有，禁止流刚打开即提前归还</text>
-    <text x="780" y="690" class="body">• 每次路由仅查当前候选组的冷却状态，不扫全量无关部署（1810→2 键）</text>
-    <text x="780" y="722" class="mono">SlotLease 幂等释放 + 400 客户端错不重打备节点</text>
-  </g>
+  <!-- Right Card 3: Concurrency Slot & Scoped Reads -->
+  <path d="M694 622Q1006 617 1318 623L1316 774Q1006 780 692 774Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.3" stroke-linejoin="round"/>
+  <text x="712" y="652" class="label green">③ 并发槽位全周期持有与分组冷却查询（#58488/#52913）</text>
+  <text x="712" y="682" class="body">• 并发名额须持有到流彻底关完再还，卡死超时绑退场回调继续占槽</text>
+  <text x="712" y="708" class="body">• 路由仅查当前候选组冷却态，不扫全量无关部署（1810 → 2 键）</text>
+  <path d="M710 724h588v36H710Z" fill="#fffdf6" stroke="#85c4a1" stroke-width="1.4"/>
+  <text x="722" y="748" class="tag green"><tspan class="code green">SlotLease</tspan> 绑代次幂等释放 · 普通 4xx 参数/鉴权错不重打备节点</text>
 
   <!-- Footer -->
-  <text x="40" y="798" class="caption">上游实据覆盖 LiteLLM（#51953 / #52913 / #58488 / #59438 / #59713 / #59719 / #60425 / #60682 / #61511）与 PydanticAI（#14766 / #20145）。</text>
-  <text x="1400" y="798" class="brand" text-anchor="end">图 6-3 · AI Agent 应用开发体系大全</text>
+  <text x="50" y="810" class="body muted">配套源码：snippets/model_router_failover_guard.py（含单调时钟三态熔断、SlotLease 幂等释放与 PrematureEOF 拦截）</text>
 </svg>
