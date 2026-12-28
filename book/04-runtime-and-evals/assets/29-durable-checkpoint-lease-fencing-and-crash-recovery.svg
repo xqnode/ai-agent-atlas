@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="846" viewBox="0 0 1360 846" role="img" aria-labelledby="title desc">
+  <title id="title">进程崩了怎么续跑：显式状态机、围栏租约与崩溃恢复</title>
+  <desc id="desc">白板手绘笔记风解剖长任务崩溃恢复与持久化检查点：左侧列出仅靠 messages 对话历史恢复的两类高发事故与落库三条底线；中央笔记本页展示 Checkpoint v2 权威状态表（独立于 Agent 可写工作区）、Worker A 崩在 Step 2 退款调用中后由 Worker B 递增 fencing_token 接管并拦截旧 Worker 诈尸回写，以及写前预登记副作用账本的恢复三岔口（committed 直接复用、in_flight 升级 unknown_outcome 先查外部真态对账、未开始继续推进）；右侧对比盲目重跑与围栏对账恢复的结果。</desc>
+  <defs>
+    <pattern id="dots" x="8" y="8" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#8b9da9" opacity=".24"/>
+    </pattern>
+    <marker id="pen-red" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#b83b28" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-blue" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#255b8a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-green" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#1e754c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-amber" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#9a5204" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #2c2a25; }
+    .hand { font-family: KaiTi, '楷体', 'STKaiti', 'Microsoft YaHei', sans-serif; }
+    .title { font-size: 38px; font-weight: 800; }
+    .sec { font-size: 25px; font-weight: 700; }
+    .label { font-size: 18.5px; font-weight: 700; }
+    .body { font-size: 15px; fill: #46443c; }
+    .code { font-family: Consolas, 'Cascadia Code', monospace; font-size: 14.2px; font-weight: 700; }
+    .blue { fill: #255b8a; }
+    .red { fill: #b83b28; }
+    .green { fill: #176841; }
+    .amber { fill: #9a5204; }
+    .muted { fill: #69655b; }
+    .ink, .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .ink { stroke: #3d382d; stroke-width: 2.5; }
+    .echo { fill: none; stroke: #7b725e; stroke-width: 1.2; opacity: .42; }
+    .wire { stroke-width: 2.7; }
+  </style>
+
+  <!-- Warm dot-grid paper -->
+  <rect width="1360" height="846" fill="#fbf7eb"/>
+  <rect x="18" y="16" width="1324" height="814" rx="16" fill="url(#dots)"/>
+
+  <!-- Highlighted title -->
+  <path d="M54 90Q310 83 600 89T912 87" fill="none" stroke="#f5d980" stroke-width="13" stroke-linecap="round" opacity=".82"/>
+  <text x="50" y="77" class="hand title">进程崩了怎么续跑：显式状态机、围栏租约与崩溃恢复</text>
+  <path d="M1088 41Q1200 37 1312 42L1310 77Q1200 80 1086 76Z" fill="#e5eff6" stroke="#3d5f78" stroke-width="2"/>
+  <text x="1199" y="65" text-anchor="middle" class="hand label blue">断点恢复 · 现场解剖</text>
+
+  <!-- ==================== 左栏：为何绝不能把 messages 当进度真相 ==================== -->
+  <circle cx="68" cy="158" r="18" fill="#fae2de"/>
+  <path class="wire" stroke="#b83b28" d="M50 158Q52 140 68 140Q86 142 86 158Q84 176 68 176Q50 174 50 158Z"/>
+  <text x="68" y="165" text-anchor="middle" class="hand label red">1</text>
+  <text x="98" y="168" class="hand sec">别拿 messages 当真相</text>
+
+  <g transform="rotate(-1.0 186 248)">
+    <path d="M44 196Q186 191 328 197L326 300Q188 306 42 300Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="60" y="226" class="label red">× 重启预算瞬间清零</text>
+    <text x="60" y="256" class="body">拿 message_history 启新 run</text>
+    <text x="60" y="284" class="body">步数 / Token / 费用计数归零</text>
+  </g>
+
+  <g transform="rotate(0.9 186 382)">
+    <path d="M44 326Q186 321 328 327L326 436Q188 442 42 436Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="60" y="356" class="label red">× 崩在工具调用半空中</text>
+    <text x="60" y="386" class="body">聊天记录里没有 tool 回执，</text>
+    <text x="60" y="414" class="body">但远端退款可能已经扣款成功</text>
+  </g>
+
+  <path d="M44 466Q186 461 328 466L326 744Q188 751 42 744Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.4" stroke-linejoin="round"/>
+  <path class="echo" d="M40 471L330 464 328 747 41 747Z"/>
+  <text x="60" y="502" class="hand sec blue">检查点落库 3 条底线</text>
+  <text x="60" y="540" class="label blue">① 放受保护独立存储</text>
+  <text x="60" y="568" class="body">隔离在 Agent 工作区外防篡改</text>
+  <text x="60" y="610" class="label blue">② 带 schema_version</text>
+  <text x="60" y="638" class="body">v1→v2 迁移 + SHA-256 验完整</text>
+  <text x="60" y="680" class="label blue">③ 指针化 + 短事务</text>
+  <text x="60" y="708" class="body">存 transcript_head_seq 指针，</text>
+  <text x="60" y="732" class="body">绝不跨模型网络 I/O 持 DB 锁</text>
+
+  <!-- Arrow from left into center -->
+  <path class="wire" stroke="#255b8a" d="M334 554Q354 550 370 542" marker-end="url(#pen-blue)"/>
+
+  <!-- ==================== 中栏：崩溃恢复与围栏接管现场解剖页 ==================== -->
+  <g transform="rotate(-0.4 676 446)">
+    <!-- Paper shadow + sheet -->
+    <path d="M378 146Q676 139 976 148L980 752Q676 762 374 752Z" fill="#e7dbc0" stroke="#a6936c" stroke-width="1.4" transform="translate(8 9)"/>
+    <path d="M378 142Q676 137 936 142L974 178L972 746Q676 756 374 746Z" fill="#fffdf6" stroke="#473f31" stroke-width="2.8" stroke-linejoin="round"/>
+    <path class="echo" d="M374 147Q664 134 936 145L976 178 974 749 374 749Z"/>
+    <path d="M936 142q4 16 1 36l37 0Z" fill="#efe4cd" stroke="#77694d" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- Tape label (opaque soft slate-blue so paper border does not cut through text) -->
+    <path d="M402 126q166-4 334 0l1 30q-168 4-336-1Z" fill="#b7ccd6" stroke="#6f8b99" stroke-width="1.2"/>
+    <text x="569" y="147" text-anchor="middle" class="hand label">崩溃现场解剖：Step 2 退款半空宕机</text>
+
+    <!-- Block 1: Authoritative Checkpoint v2 -->
+    <path d="M398 180Q676 176 952 181L950 286Q676 291 396 286Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.2" stroke-linejoin="round"/>
+    <text x="416" y="208" class="hand label blue">① 显式权威检查点（Checkpoint v2 · 校验和保护）</text>
+    <text x="416" y="238" class="code">status="running" | step_index=1 | fencing_token=1 | head_seq=4</text>
+    <text x="416" y="267" class="code blue">budget: used_steps=2/6 · used_cost_usd=0.08 · artifact_digests</text>
+
+    <path class="wire" stroke="#9a5204" d="M675 289v18" marker-end="url(#pen-amber)"/>
+
+    <!-- Block 2: Lease Fencing & Takeover -->
+    <path d="M398 310Q676 306 952 311L950 462Q676 467 396 462Z" fill="#fff9e6" stroke="#b57a1c" stroke-width="2.2" stroke-linejoin="round"/>
+    <text x="416" y="340" class="hand label amber">② Worker A 崩于 Step 2 → 租约到期由 Worker B 接管</text>
+    <text x="416" y="370" class="body">Worker A（epoch=1）写前登记 in_flight 后失联，租约超时（+35s）</text>
+    <path d="M414 382Q676 379 936 383l-1 28q-260-2-522 2Z" fill="#d9f2df" opacity=".84"/>
+    <text x="422" y="402" class="code green">Worker B 领取租约 → fencing_token 原子递增 1 → 2</text>
+    <path d="M414 418Q676 415 936 419l-1 28q-260-2-522 2Z" fill="#ffe5e1" opacity=".84"/>
+    <text x="422" y="438" class="code red">旧 Worker A 诈尸回写：epoch=1 &lt; 2 → LeaseFencedError 拦截！</text>
+
+    <path class="wire" stroke="#1e754c" d="M675 465v18" marker-end="url(#pen-green)"/>
+
+    <!-- Block 3: WAL Side-effect ledger 3-way reconciliation -->
+    <path d="M398 486Q676 482 952 487L950 728Q676 733 396 728Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.2" stroke-linejoin="round"/>
+    <text x="416" y="516" class="hand label green">③ 副作用预写账本三岔口（run_id:step:tool_call_id）</text>
+
+    <!-- Row A -->
+    <text x="416" y="550" class="code green">[Step 1 committed] create_refund_ticket → 直接 replay，跳过重跑</text>
+
+    <!-- Row B highlighted -->
+    <path d="M412 566Q676 562 938 567L936 672Q676 677 410 672Z" fill="#fffdf6" stroke="#b83b28" stroke-width="2.0" stroke-dasharray="6 4"/>
+    <text x="426" y="594" class="code red">[Step 2 in_flight] refund_line → 强制升级为 unknown_outcome</text>
+    <text x="426" y="624" class="body">绝不盲重跑！短事务外调用 reconciler 按 idem_ORD9042_line2 查真账：</text>
+    <text x="426" y="654" class="code blue">已入账→复用 | 未落库→原键重试 | 不明→needs_reconcile</text>
+
+    <!-- Row C -->
+    <text x="416" y="706" class="code">[Step 3 未开始] 扣剩余 4/6 步数预算，按 epoch=2 继续推进</text>
+  </g>
+
+  <!-- ==================== 右栏：盲目重跑 vs 围栏对账恢复对照 ==================== -->
+  <circle cx="1024" cy="158" r="18" fill="#d5f0df"/>
+  <path class="wire" stroke="#1e754c" d="M1006 158Q1008 140 1024 140Q1042 142 1042 158Q1040 176 1024 176Q1006 174 1006 158Z"/>
+  <text x="1024" y="165" text-anchor="middle" class="hand label green">2</text>
+  <text x="1054" y="168" class="hand sec">恢复结果对照</text>
+
+  <!-- Wrong recovery card -->
+  <g transform="rotate(0.8 1166 290)">
+    <path d="M1008 196Q1166 191 1324 197L1322 388Q1166 394 1006 388Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.5" stroke-linejoin="round"/>
+    <text x="1026" y="230" class="hand sec red">× 盲目从头或重跑写工具</text>
+    <text x="1026" y="268" class="body">· 重复调用退款接口扣两次钱</text>
+    <text x="1026" y="298" class="body">· 失联旧 Worker 覆写新进度</text>
+    <text x="1026" y="328" class="body">· 新 run 预算清零再烧 6 步</text>
+    <text x="1026" y="362" class="code red">结果：资损 + 脏状态 + 死锁</text>
+  </g>
+
+  <!-- Arrow from center block 3 to right green card -->
+  <path class="wire" stroke="#1e754c" d="M980 618Q994 614 1004 606" marker-end="url(#pen-green)"/>
+
+  <!-- Right recovery card -->
+  <path d="M1008 422Q1166 417 1324 422L1322 744Q1166 751 1006 744Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.6" stroke-linejoin="round"/>
+  <path class="echo" d="M1004 427L1326 420 1324 747 1005 747Z"/>
+  <text x="1026" y="458" class="hand sec green">✓ 围栏 + 对账恢复结果</text>
+  <text x="1026" y="496" class="code green">✓ Step 1 复用回执（0 重跑）</text>
+  <text x="1026" y="528" class="code green">✓ Step 2 先查真账（0 重扣）</text>
+  <text x="1026" y="560" class="code blue">✓ epoch=2 挡掉旧 Worker</text>
+  <text x="1026" y="592" class="code blue">✓ 延续剩余预算（4/6 步）</text>
+  <path d="M1026 608h274" stroke="#9ec9ae" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text x="1026" y="638" class="label green">分支、清理与重试 3 条防线：</text>
+  <text x="1026" y="668" class="body">· fork 只继承已提交副作用</text>
+  <text x="1026" y="696" class="body">· prune 只清最新为终态旧单</text>
+  <text x="1026" y="724" class="body">· 过期句柄标不可重试拒空转</text>
+
+  <!-- Footer -->
+  <text x="50" y="814" class="body muted">对照实据：pydantic-ai #18818/#19741/#14642/#14787/#19093 · langgraph #7582/#8548/#9290 · openai-agents-python #5628/#6976 · deer-flow #7093 · OpenHands #14637</text>
+</svg>

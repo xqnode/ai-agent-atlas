@@ -274,4 +274,4 @@ Python 进程内的 `exec()` 与 AST 关键词过滤很容易被双下划线对�
 
 > 本章整理自 [AI Agent 应用开发体系大全](https://github.com/xqnode/ai-agent-atlas)（作者：**程序员青戈** · 延伸完整企业级 NL2SQL 权限沙箱、数据分析安全执行与网关脱敏实战见 [电商数据分析 Agent](https://ai.codenice.cn/courses/ecom-analysis-agent?utm_source=github&utm_medium=chapter09&utm_campaign=ai-agent-atlas) 与 [企业级 AI 网关 AegisGate](https://ai.codenice.cn/courses/ai-gateway?utm_source=github&utm_medium=chapter09&utm_campaign=ai-agent-atlas)）。
 
-继续阅读：[第三卷 · 交互、协议与执行安全层导览](README.md) · [上一章：Tools、MCP、Skills 与交互协议（A2A / AG-UI）](08-tools-mcp-skills-and-protocols.md) · [下一卷：第四卷 · 运行、治理与离线评测层](../04-runtime-and-evals/README.md) · [手机端：Security 护栏与沙箱速览](../../diagrams/system-design-12-modules/11.png) · [高频面试 20 题速答](../../interview/top-20-questions.md)
+继续阅读：[第三卷 · 交互、协议与执行安全层导览](README.md) · [上一章：Tools、MCP、Skills 与交互协议（A2A / AG-UI）](08-tools-mcp-skills-and-protocols.md) · [下一章：Harness 工程 4 层与长任务断点恢复](../04-runtime-and-evals/10-harness-engineering-and-checkpoint-recovery.md) · [手机端：Security 护栏与沙箱速览](../../diagrams/system-design-12-modules/11.png) · [高频面试 20 题速答](../../interview/top-20-questions.md)

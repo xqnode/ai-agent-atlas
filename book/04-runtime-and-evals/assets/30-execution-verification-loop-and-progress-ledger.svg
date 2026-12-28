@@ -1,0 +1,185 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="836" viewBox="0 0 1360 836" role="img" aria-labelledby="title desc">
+  <title id="title">不信模型嘴上「已完成」：真实执行校验闭环与防漂移</title>
+  <desc id="desc">白板手绘笔记风拆解长任务真实执行校验闭环与长程防漂移：左侧列出假完成与上下文漂移两大隐形故障；中央以确定性闭环串联外置 ProgressLedger 与 ArtifactManifest 硬事实卡、四类外部确定性校验器、基于产物哈希与失败签名的防误杀停滞检测，以及权威终态分流（仅全过发 verified_done，触顶发 degraded_unverified）；右侧对比正常改代码重跑单测与原地空转、A-B 震荡的判别差异。</desc>
+  <defs>
+    <pattern id="dots" x="8" y="8" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#8b9da9" opacity=".24"/>
+    </pattern>
+    <marker id="pen-red" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#b83b28" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-blue" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#255b8a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-green" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#1e754c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-amber" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#9a5204" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #2c2a25; }
+    .hand { font-family: KaiTi, '楷体', 'STKaiti', 'Microsoft YaHei', sans-serif; }
+    .title { font-size: 38px; font-weight: 800; }
+    .sec { font-size: 25px; font-weight: 700; }
+    .label { font-size: 18.5px; font-weight: 700; }
+    .body { font-size: 15px; fill: #46443c; }
+    .code { font-family: Consolas, 'Cascadia Code', monospace; font-size: 14.5px; font-weight: 700; }
+    .blue { fill: #255b8a; }
+    .red { fill: #b83b28; }
+    .green { fill: #176841; }
+    .amber { fill: #9a5204; }
+    .muted { fill: #69655b; }
+    .ink, .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .ink { stroke: #3d382d; stroke-width: 2.5; }
+    .echo { fill: none; stroke: #7b725e; stroke-width: 1.2; opacity: .42; }
+    .wire { stroke-width: 2.7; }
+  </style>
+
+  <!-- Warm dot-grid paper -->
+  <rect width="1360" height="836" fill="#fbf7eb"/>
+  <rect x="18" y="16" width="1324" height="804" rx="16" fill="url(#dots)"/>
+
+  <!-- Highlighted title -->
+  <path d="M54 90Q310 83 600 89T916 87" fill="none" stroke="#f5d980" stroke-width="13" stroke-linecap="round" opacity=".82"/>
+  <text x="50" y="77" class="hand title">不信模型嘴上「已完成」：真实执行校验闭环与防漂移</text>
+  <path d="M1088 41Q1200 37 1312 42L1310 77Q1200 80 1086 76Z" fill="#e5eff6" stroke="#3d5f78" stroke-width="2"/>
+  <text x="1199" y="65" text-anchor="middle" class="hand label blue">执行校验 · 防漂移笔记</text>
+
+  <!-- ==================== 左栏：长任务两大隐形杀手 ==================== -->
+  <circle cx="68" cy="158" r="18" fill="#fae2de"/>
+  <path class="wire" stroke="#b83b28" d="M50 158Q52 140 68 140Q86 142 86 158Q84 176 68 176Q50 174 50 158Z"/>
+  <text x="68" y="165" text-anchor="middle" class="hand label red">1</text>
+  <text x="98" y="168" class="hand sec">长程执行两大失真</text>
+
+  <g transform="rotate(-1.0 186 270)">
+    <path d="M44 196Q186 191 328 197L326 346Q188 352 42 346Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="60" y="226" class="label red">① 口头假完成</text>
+    <text x="60" y="254" class="code red">(Premature Completion)</text>
+    <text x="60" y="286" class="body">文件未落盘、库里账没对上、</text>
+    <text x="60" y="312" class="body">或后台任务刚派发就标绿成功</text>
+    <text x="60" y="336" class="body red">→ on_chain_end 却抢跑发 success</text>
+  </g>
+
+  <g transform="rotate(0.8 186 456)">
+    <path d="M44 378Q186 373 328 379L326 534Q188 540 42 534Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="60" y="408" class="label amber">② 长程上下文漂移</text>
+    <text x="60" y="436" class="code amber">(Context Drift)</text>
+    <text x="60" y="468" class="body">多轮工具日志触发历史压缩，</text>
+    <text x="60" y="494" class="body">把金额红线与已完成步骤压丢</text>
+    <text x="60" y="520" class="body amber">→ 后面按错误口径改坏产物</text>
+  </g>
+
+  <path d="M44 564Q186 559 328 564L326 732Q188 739 42 732Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.4" stroke-linejoin="round"/>
+  <path class="echo" d="M40 569L330 562 328 735 41 735Z"/>
+  <text x="60" y="598" class="hand sec blue">前置门禁：先验响应</text>
+  <text x="60" y="632" class="code blue" style="font-size:13px">after_model_checks_passed=False</text>
+  <text x="60" y="662" class="body">被取消或超预算截断的回复，</text>
+  <text x="60" y="688" class="body">绝不放进校验与交付链路：</text>
+  <text x="60" y="716" class="code blue">blocked_unchecked_response</text>
+
+  <!-- Entry arrow -->
+  <path class="wire" stroke="#b83b28" d="M334 274Q354 274 370 282" marker-end="url(#pen-red)"/>
+  <path class="wire" stroke="#9a5204" d="M334 456Q354 454 370 448" marker-end="url(#pen-amber)"/>
+
+  <!-- ==================== 中栏：确定性外部校验闭环（白板核心页） ==================== -->
+  <g transform="rotate(-0.4 676 438)">
+    <!-- Board shadow + sheet -->
+    <path d="M378 146Q676 139 976 148L980 738Q676 748 374 738Z" fill="#e7dbc0" stroke="#a6936c" stroke-width="1.4" transform="translate(8 9)"/>
+    <path d="M378 142Q676 137 936 142L974 178L972 732Q676 742 374 732Z" fill="#fffdf6" stroke="#473f31" stroke-width="2.8" stroke-linejoin="round"/>
+    <path class="echo" d="M374 147Q664 134 936 145L976 178 974 735 374 735Z"/>
+    <path d="M936 142q4 16 1 36l37 0Z" fill="#efe4cd" stroke="#77694d" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- Tape label (opaque soft slate-blue so paper border does not cut through text) -->
+    <path d="M402 126q156-4 314 0l1 30q-158 4-316-1Z" fill="#b7ccd6" stroke="#6f8b99" stroke-width="1.2"/>
+    <text x="559" y="147" text-anchor="middle" class="hand label">Execution Verification Loop 闭环</text>
+
+    <!-- Step 1: External Progress Ledger & Artifact Manifest -->
+    <path d="M398 180Q676 176 952 181L950 286Q676 291 396 286Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M412 190Q616 187 832 190l-1 26q-212-2-420 2Z" fill="#cdecd7" opacity=".88"/>
+    <text x="420" y="209" class="hand label green">① 外置真相账本：ProgressLedger + ArtifactManifest</text>
+    <text x="414" y="241" class="body">独立存目标、红线不变量、里程碑真态与产物 SHA-256（逐级拒 symlink）</text>
+    <text x="414" y="270" class="code green">每轮生成精简硬事实卡注入 L2 上下文，压缩不丢口径</text>
+
+    <path class="wire" stroke="#255b8a" d="M675 289v18" marker-end="url(#pen-blue)"/>
+
+    <!-- Step 2: 4 Deterministic External Verifiers -->
+    <path d="M398 310Q676 306 952 311L950 456Q676 461 396 456Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M412 322Q620 319 840 322l-1 26q-216-2-428 2Z" fill="#cfe4f7" opacity=".88"/>
+    <text x="420" y="341" class="hand label blue">② 四类外部确定性校验器（全过才认，异常一律 fail-closed）</text>
+    <text x="414" y="376" class="code blue">[1] 单测 / 命令退出码</text>
+    <text x="676" y="376" class="code blue">[2] Schema 必填与数值守恒</text>
+    <text x="414" y="408" class="code blue">[3] 只读 SQL 查数据库真态</text>
+    <text x="676" y="408" class="code blue">[4] 文件真实落盘与 Diff 哈希</text>
+    <text x="414" y="440" class="body">同步核对：无未结算后台任务，且进度账本里程碑全部 verified</text>
+
+    <path class="wire" stroke="#9a5204" d="M675 459v18" marker-end="url(#pen-amber)"/>
+
+    <!-- Step 3: VerificationLoopController decision & stall/oscillation classifier -->
+    <path d="M398 480Q676 476 952 481L950 594Q676 599 396 594Z" fill="#fff9e6" stroke="#b57a1c" stroke-width="2.2" stroke-linejoin="round"/>
+    <text x="414" y="510" class="hand label amber">③ VerificationLoopController：全过直放 / 未过判联合指纹</text>
+    <text x="414" y="542" class="body">全部通过直发 verified_done；未过且有进展则回注差异进入下轮修复</text>
+    <text x="414" y="574" class="body amber">仅当产物指纹与失败签名双不变，或回退历史态才判停滞 / 震荡</text>
+
+    <path class="wire" stroke="#176841" d="M486 597v22" marker-end="url(#pen-green)"/>
+    <path class="wire" stroke="#9a5204" d="M675 597v22" marker-end="url(#pen-amber)"/>
+    <path class="wire" stroke="#b83b28" d="M864 597v22" marker-end="url(#pen-red)"/>
+
+    <!-- Step 4: Three Controller Branches (verified_done / continue_repair / degraded_unverified) -->
+    <path d="M398 622Q486 619 574 623L572 714Q486 718 396 714Z" fill="#edf7f0" stroke="#176841" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="412" y="652" class="code green" style="font-size:13.8px">✓ verified_done</text>
+    <text x="412" y="680" class="body" style="font-size:14.2px">校验全过才放行</text>
+    <text x="412" y="704" class="body green" style="font-size:14.2px">发布权威终态</text>
+
+    <path d="M587 622Q675 619 763 623L761 714Q675 718 585 714Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="598" y="652" class="code amber" style="font-size:13.4px">↻ continue_repair</text>
+    <text x="598" y="680" class="body" style="font-size:14.2px">回注实测差异反馈</text>
+    <text x="598" y="704" class="body amber" style="font-size:14.2px">回流步骤 ①② 再验</text>
+
+    <path d="M776 622Q864 619 952 623L950 714Q864 718 774 714Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="786" y="652" class="code red" style="font-size:12.6px">! degraded_unverified</text>
+    <text x="786" y="680" class="body" style="font-size:14.2px">停滞震荡或耗尽收口</text>
+    <text x="786" y="704" class="body red" style="font-size:14.2px">禁伪造，交人工接手</text>
+  </g>
+
+  <!-- ==================== 右栏：真推进 vs 真卡死判别便签 ==================== -->
+  <circle cx="1024" cy="158" r="18" fill="#d5f0df"/>
+  <path class="wire" stroke="#1e754c" d="M1006 158Q1008 140 1024 140Q1042 142 1042 158Q1040 176 1024 176Q1006 174 1006 158Z"/>
+  <text x="1024" y="165" text-anchor="middle" class="hand label green">2</text>
+  <text x="1054" y="168" class="hand sec">防误杀停滞对照</text>
+
+  <!-- Productive cycle -->
+  <g transform="rotate(0.7 1166 286)">
+    <path d="M1008 196Q1166 191 1324 197L1322 378Q1166 384 1006 378Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.5" stroke-linejoin="round"/>
+    <text x="1026" y="228" class="hand sec green">✓ 正常改测循环（放行）</text>
+    <text x="1026" y="264" class="code">v1 失败 → 改 app.py → v2</text>
+    <text x="1026" y="294" class="code">v2 失败 → 改 app.py → v3</text>
+    <path d="M1026 312h274" stroke="#9ec9ae" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <text x="1026" y="340" class="body green">同名 pytest 连跑 3 次不误杀</text>
+    <text x="1026" y="366" class="body green">因为 artifact_digest 每轮都在变</text>
+  </g>
+
+  <!-- Arrow from center step 3 to right column -->
+  <path class="wire" stroke="#9a5204" d="M980 532Q994 530 1004 528" marker-end="url(#pen-amber)"/>
+
+  <!-- True stall & Oscillation -->
+  <path d="M1008 408Q1166 403 1324 408L1322 732Q1166 739 1006 732Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.5" stroke-linejoin="round"/>
+  <path class="echo" d="M1004 413L1326 406 1324 735 1005 735Z"/>
+  <text x="1026" y="444" class="hand sec red">× 真停滞与震荡（熔断）</text>
+
+  <text x="1026" y="482" class="label red">场景 A · 原地空转（Stalled）</text>
+  <text x="1026" y="510" class="code red">digest 未变 + 错因签名未变</text>
+  <text x="1026" y="536" class="body">连续 2 次无变化立即降级</text>
+
+  <path d="M1026 558h274" stroke="#d8a196" stroke-width="1.5" stroke-dasharray="5 5"/>
+
+  <text x="1026" y="592" class="label red">场景 B · A-B-A 震荡</text>
+  <text x="1026" y="620" class="code red">v1 错 → 改 v2 错 → 回退 v1</text>
+  <text x="1026" y="648" class="body">命中历史失败态，直接停机交接</text>
+
+  <path d="M1022 672Q1166 668 1308 672l-2 42q-144-2-286 2Z" fill="#f5db88" opacity=".84"/>
+  <text x="1165" y="699" text-anchor="middle" class="label" style="font-size:15.5px">触顶统一发 degraded_unverified</text>
+
+  <!-- Footer -->
+  <text x="50" y="802" class="body muted">对照实据：pydantic-ai #13733 (GoalVerifier) / #15601 / #16472 / #18985 · deer-flow #9413 · snippets/execution_verification_loop_guard.py</text>
+</svg>

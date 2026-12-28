@@ -27,6 +27,7 @@
 - [第 08 章：Tools、MCP、Skills 与交互协议（A2A / AG-UI）](https://atlas.codenice.cn/book/03-interaction-and-safety/08-tools-mcp-skills-and-protocols/) (`book/03-interaction-and-safety/08-tools-mcp-skills-and-protocols.md`)
 - [第 09 章：Security 纵深防御、NL2SQL 安全与代码沙箱](https://atlas.codenice.cn/book/03-interaction-and-safety/09-security-nl2sql-and-sandbox/) (`book/03-interaction-and-safety/09-security-nl2sql-and-sandbox.md`)
 - [第三卷 · 交互、协议与执行安全层（Streaming · Tools & MCP · Security）](https://atlas.codenice.cn/book/03-interaction-and-safety/) (`book/03-interaction-and-safety/README.md`)
+- [第 10 章：Harness 工程 4 层与长任务断点恢复](https://atlas.codenice.cn/book/04-runtime-and-evals/10-harness-engineering-and-checkpoint-recovery/) (`book/04-runtime-and-evals/10-harness-engineering-and-checkpoint-recovery.md`)
 - [第四卷 · 运行、治理与离线评测层（Harness · Observability · Evals）](https://atlas.codenice.cn/book/04-runtime-and-evals/) (`book/04-runtime-and-evals/README.md`)
 - [第五卷 · 生产排障与前沿导读](https://atlas.codenice.cn/book/05-troubleshooting-and-reading/) (`book/05-troubleshooting-and-reading/README.md`)
 - [第六卷 · 求职、简历与大厂面试通关](https://atlas.codenice.cn/book/06-career-and-interview/) (`book/06-career-and-interview/README.md`)
@@ -56,10 +57,12 @@
 
 ## 可直接复制的生产防坑代码
 
-- [19 段可直接复制的生产防坑代码](https://atlas.codenice.cn/snippets/) (`snippets/README.md`)
+- [21 段可直接复制的生产防坑代码](https://atlas.codenice.cn/snippets/) (`snippets/README.md`)
 - [`agent_loop_circuit_breaker.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/agent_loop_circuit_breaker.py) (`snippets/agent_loop_circuit_breaker.py`)
 - [`code_sandbox_boundary_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/code_sandbox_boundary_guard.py) (`snippets/code_sandbox_boundary_guard.py`)
 - [`context_hysteresis_compact.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/context_hysteresis_compact.py) (`snippets/context_hysteresis_compact.py`)
+- [`execution_verification_loop_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/execution_verification_loop_guard.py) (`snippets/execution_verification_loop_guard.py`)
+- [`harness_durable_checkpoint_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/harness_durable_checkpoint_guard.py) (`snippets/harness_durable_checkpoint_guard.py`)
 - [`hitl_approval_checkpoint_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/hitl_approval_checkpoint_guard.py) (`snippets/hitl_approval_checkpoint_guard.py`)
 - [`mcp_a2a_agui_protocol_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/mcp_a2a_agui_protocol_guard.py) (`snippets/mcp_a2a_agui_protocol_guard.py`)
 - [`memory_consolidation_cas.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/memory_consolidation_cas.py) (`snippets/memory_consolidation_cas.py`)

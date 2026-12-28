@@ -26,10 +26,11 @@
 
 * 第四卷 · 运行、治理与离线评测层
   * [卷览 · Harness / 观测成本 / Eval](/book/04-runtime-and-evals/README.md)
+  * [第 10 章 · Harness 工程 4 层与长任务断点恢复](/book/04-runtime-and-evals/10-harness-engineering-and-checkpoint-recovery.md)
 
 * 第五卷 · 生产排障与前沿导读
   * [卷览 · 上线底线清单与排障索引](/book/05-troubleshooting-and-reading/README.md)
-  * [19 段可直接复制的生产防坑代码](/snippets/README.md)
+  * [21 段可直接复制的生产防坑代码](/snippets/README.md)
 
 * 第六卷 · 求职、简历与面试通关
   * [卷览 · 求职闭环指南](/book/06-career-and-interview/README.md)

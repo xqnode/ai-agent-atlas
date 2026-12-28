@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="836" viewBox="0 0 1360 836" role="img" aria-labelledby="title desc">
+  <title id="title">换更强模型为何仍失控：Harness 4 层把运行时兜在哪？</title>
+  <desc id="desc">白板手绘笔记风拆解 Agent Harness 工程 4 层底座全景：左侧说明为何仅升级更强模型无法解决无状态失忆、重启预算归零与口头假完成；中央以四层确定性工程底座串联 L1 执行循环与跨重启硬预算、L2 上下文分层压缩与硬事实外置、L3 权限门禁与持久化检查点、L4 真实执行校验与权威终态；右侧对照 Harness 与 Prompt、Workflow 及过度封装的三组高频面试边界。</desc>
+  <defs>
+    <pattern id="dots" x="8" y="8" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#8b9da9" opacity=".24"/>
+    </pattern>
+    <marker id="pen-red" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#b83b28" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-blue" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#255b8a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-green" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#1e754c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-amber" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#9a5204" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #2c2a25; }
+    .hand { font-family: KaiTi, '楷体', 'STKaiti', 'Microsoft YaHei', sans-serif; }
+    .title { font-size: 38px; font-weight: 800; }
+    .sec { font-size: 25px; font-weight: 700; }
+    .label { font-size: 19px; font-weight: 700; }
+    .body { font-size: 15.2px; fill: #46443c; }
+    .code { font-family: Consolas, 'Cascadia Code', monospace; font-size: 14.5px; font-weight: 700; }
+    .blue { fill: #255b8a; }
+    .red { fill: #b83b28; }
+    .green { fill: #176841; }
+    .amber { fill: #9a5204; }
+    .muted { fill: #69655b; }
+    .ink, .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .ink { stroke: #3d382d; stroke-width: 2.5; }
+    .echo { fill: none; stroke: #7b725e; stroke-width: 1.2; opacity: .42; }
+    .wire { stroke-width: 2.7; }
+  </style>
+
+  <!-- Warm dot-grid paper -->
+  <rect width="1360" height="836" fill="#fbf7eb"/>
+  <rect x="18" y="16" width="1324" height="804" rx="16" fill="url(#dots)"/>
+
+  <!-- Highlighted title -->
+  <path d="M54 90Q330 83 620 89T948 87" fill="none" stroke="#f5d980" stroke-width="13" stroke-linecap="round" opacity=".82"/>
+  <text x="50" y="77" class="hand title">换更强模型为何仍失控：Harness 4 层把运行时兜在哪？</text>
+  <path d="M1066 41Q1192 37 1318 42L1316 77Q1192 80 1064 76Z" fill="#e5eff6" stroke="#3d5f78" stroke-width="2"/>
+  <text x="1191" y="65" text-anchor="middle" class="hand label blue">Harness 4 层 · 全景笔记</text>
+
+  <!-- ==================== 左栏：换更强模型也治不了的三大硬伤 ==================== -->
+  <circle cx="68" cy="158" r="18" fill="#fae2de"/>
+  <path class="wire" stroke="#b83b28" d="M50 158Q52 140 68 140Q86 142 86 158Q84 176 68 176Q50 174 50 158Z"/>
+  <text x="68" y="165" text-anchor="middle" class="hand label red">1</text>
+  <text x="98" y="168" class="hand sec">裸跑强模型的两道硬伤</text>
+
+  <g transform="rotate(-1.0 190 250)">
+    <path d="M44 196Q190 191 336 197L334 306Q192 312 42 306Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="62" y="226" class="label red">① 无状态：崩了就失忆</text>
+    <text x="62" y="256" class="body">进程重启丢进度，只靠聊天历史</text>
+    <text x="62" y="284" class="body">重启恢复后步数与费用计数归零</text>
+  </g>
+
+  <g transform="rotate(0.9 190 388)">
+    <path d="M44 330Q190 325 336 331L334 446Q192 452 42 446Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="62" y="360" class="label red">② 碰不到真库：口头假完成</text>
+    <text x="62" y="390" class="body">模型只能看上下文里的文本片段</text>
+    <text x="62" y="418" class="body">单测未过、库里未入账也喊 Done</text>
+  </g>
+
+  <path d="M44 476Q190 471 336 476L334 730Q192 737 42 730Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2.4" stroke-linejoin="round"/>
+  <path class="echo" d="M40 481L338 474 336 733 41 733Z"/>
+  <path d="M60 500Q154 496 248 499l-1 30q-94-2-188 2Z" fill="#f5db88" opacity=".84"/>
+  <text x="68" y="522" class="hand sec amber">核心公式定锚</text>
+  <text x="62" y="562" class="label">Agent = 大模型（推理）</text>
+  <text x="92" y="592" class="label blue">+ Harness（确定性底座）</text>
+  <path d="M60 614h256" stroke="#c8ab68" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text x="62" y="644" class="body">前面三卷分散的循环、压缩、审批</text>
+  <text x="62" y="672" class="body">与安全守卫，在这里收束成一条</text>
+  <text x="62" y="700" class="label amber">模型绕不过去的运行时框架</text>
+
+  <!-- Entry arrows from left into center board -->
+  <path class="wire" stroke="#b83b28" d="M342 252Q360 250 374 246" marker-end="url(#pen-red)"/>
+  <path class="wire" stroke="#b83b28" d="M342 388Q360 388 374 392" marker-end="url(#pen-red)"/>
+
+  <!-- ==================== 中栏：Harness 4 层确定性底座（白板核心页） ==================== -->
+  <g transform="rotate(-0.4 676 438)">
+    <!-- Board shadow + sheet -->
+    <path d="M384 146Q676 139 972 148L976 738Q676 748 380 738Z" fill="#e7dbc0" stroke="#a6936c" stroke-width="1.4" transform="translate(8 9)"/>
+    <path d="M384 142Q676 137 932 142L970 178L968 732Q676 742 380 732Z" fill="#fffdf6" stroke="#473f31" stroke-width="2.8" stroke-linejoin="round"/>
+    <path class="echo" d="M380 147Q664 134 932 145L972 178 970 735 380 735Z"/>
+    <path d="M932 142q4 16 1 36l37 0Z" fill="#efe4cd" stroke="#77694d" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- Tape label (opaque soft slate-blue so paper border does not cut through text) -->
+    <path d="M412 126q146-4 294 0l1 30q-148 4-296-1Z" fill="#b7ccd6" stroke="#6f8b99" stroke-width="1.2"/>
+    <text x="559" y="147" text-anchor="middle" class="hand label">Harness 工程 4 层生产底座</text>
+
+    <!-- L1 -->
+    <path d="M404 178Q676 174 946 179L944 292Q676 297 402 292Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M418 190Q616 187 824 190l-1 26q-204-2-406 2Z" fill="#cfe4f7" opacity=".88"/>
+    <text x="426" y="209" class="hand label blue">L1 · 执行循环与跨重启硬预算（跑稳不烧穿）</text>
+    <text x="420" y="242" class="body">四维硬上限跨重启累积 · 仅只读重试 · 触顶留最后一轮无工具收尾</text>
+    <text x="420" y="274" class="code blue">PersistentBudgetState.should_wrap_up() (衔接第 04 章熔断)</text>
+
+    <path class="wire" stroke="#255b8a" d="M675 295v18" marker-end="url(#pen-blue)"/>
+
+    <!-- L2 -->
+    <path d="M404 316Q676 312 946 317L944 430Q676 435 402 430Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M418 328Q622 325 836 328l-1 26q-210-2-418 2Z" fill="#cdecd7" opacity=".88"/>
+    <text x="426" y="347" class="hand label green">L2 · 上下文分层压缩与硬事实外置（省钱不漂移）</text>
+    <text x="420" y="380" class="body">静态前缀守 KV Cache · 滞回折叠防碎配对 · 硬红线放外置进度账本</text>
+    <text x="420" y="412" class="code green">ProgressLedger 硬事实卡 + context_hysteresis_compact (第 01 章)</text>
+
+    <path class="wire" stroke="#9a5204" d="M675 433v18" marker-end="url(#pen-amber)"/>
+
+    <!-- L3 -->
+    <path d="M404 454Q676 450 946 455L944 574Q676 579 402 574Z" fill="#fff9e6" stroke="#b57a1c" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M418 466Q626 463 842 466l-1 26q-212-2-424 2Z" fill="#f5db88" opacity=".84"/>
+    <text x="426" y="485" class="hand label amber">L3 · 权限门禁与持久化检查点（崩了可续不重扣）</text>
+    <text x="420" y="518" class="body">代码鉴权 / HITL / 沙箱 + 显式权威状态机 + 围栏租约 + 写前预登记账本</text>
+    <text x="420" y="550" class="code amber">DurableHarnessStore (SQLite 隔离库 · 衔接第 07 / 09 章守卫)</text>
+
+    <path class="wire" stroke="#1e754c" d="M675 577v18" marker-end="url(#pen-green)"/>
+
+    <!-- L4 -->
+    <path d="M404 598Q676 594 946 599L944 714Q676 719 402 714Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M418 610Q628 607 846 610l-1 26q-214-2-428 2Z" fill="#cfe4f7" opacity=".88"/>
+    <text x="426" y="629" class="hand label blue">L4 · 真实执行校验闭环与权威终态（不信嘴上汇报）</text>
+    <text x="420" y="662" class="body">外部单测 / Schema / 真库查询 / 产物哈希全过，才发 verified_done</text>
+    <text x="420" y="694" class="code blue">ExecutionVerificationGate + VerificationLoopController</text>
+  </g>
+
+  <!-- ==================== 右栏：3 组高频面试边界辨析 ==================== -->
+  <circle cx="1020" cy="158" r="18" fill="#d5f0df"/>
+  <path class="wire" stroke="#1e754c" d="M1002 158Q1004 140 1020 140Q1038 142 1038 158Q1036 176 1020 176Q1002 174 1002 158Z"/>
+  <text x="1020" y="165" text-anchor="middle" class="hand label green">2</text>
+  <text x="1050" y="168" class="hand sec">面试必辨 3 组边界</text>
+
+  <!-- Arrow from center board to right column -->
+  <path class="wire" stroke="#1e754c" d="M976 460Q990 458 1000 456" marker-end="url(#pen-green)"/>
+
+  <!-- Boundary 1 -->
+  <g transform="rotate(0.7 1164 266)">
+    <path d="M1006 196Q1164 191 1322 197L1320 340Q1164 346 1004 340Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="1024" y="228" class="hand sec blue">Harness ≠ Prompt</text>
+    <text x="1024" y="264" class="body">Prompt 是给模型的软建议，</text>
+    <text x="1024" y="292" class="body">长对话或注入随时会绕过；</text>
+    <text x="1024" y="320" class="label blue">Harness 是绕不过的代码硬闸</text>
+  </g>
+
+  <!-- Boundary 2 -->
+  <g transform="rotate(-0.7 1164 446)">
+    <path d="M1006 372Q1164 367 1322 373L1320 520Q1164 526 1004 520Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="1024" y="404" class="hand sec green">Harness ≠ Workflow</text>
+    <text x="1024" y="440" class="body">Workflow 固定了每一步路径；</text>
+    <text x="1024" y="468" class="body">Harness 既能包住固定流程，</text>
+    <text x="1024" y="496" class="label green">也能给自主 ReAct 兜底续跑</text>
+  </g>
+
+  <!-- Boundary 3 -->
+  <path d="M1006 550Q1164 545 1322 550L1320 730Q1164 737 1004 730Z" fill="#fff8df" stroke="#b57a1c" stroke-width="2.5" stroke-linejoin="round"/>
+  <path class="echo" d="M1002 555L1324 548 1322 733 1003 733Z"/>
+  <text x="1024" y="584" class="hand sec amber">Harness ≠ 越重越好</text>
+  <text x="1024" y="620" class="body">硬边界必须用代码锁死：</text>
+  <text x="1024" y="648" class="code amber">预算 · 鉴权 · 幂等 · 验真</text>
+  <path d="M1024 666h274" stroke="#c8ab68" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text x="1024" y="694" class="body">推理步骤少写死，否则模型</text>
+  <text x="1024" y="718" class="body amber">变强后反而被厚壳捆笨</text>
+
+  <!-- Footer -->
+  <text x="50" y="802" class="body muted" style="font-size:13.5px">实据：pydantic-ai #13670/#16459/#16826/#17874 · langgraph #7582/#10097 · deer-flow #7093/#9413 · harness_durable_checkpoint_guard.py / execution_verification_loop_guard.py</text>
+</svg>

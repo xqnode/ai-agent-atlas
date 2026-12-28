@@ -1,4 +1,4 @@
-"""全仓零依赖自动化回归测试（覆盖 2 个 Starter、在线客户端与 19 个防坑 Snippet 的真实反例）。
+"""全仓零依赖自动化回归测试（覆盖 2 个 Starter、在线客户端与 21 个防坑 Snippet 的真实反例）。
 
 运行方式：
     python -m unittest discover -s tests -v
@@ -208,6 +208,37 @@ from code_sandbox_boundary_guard import (
     is_forbidden_egress_ip,
     preflight_scan_python_code,
     validate_sandbox_runtime_spec,
+)
+from harness_durable_checkpoint_guard import (
+    CHECKPOINT_SCHEMA_VERSION,
+    CheckpointIntegrityError,
+    DurableCheckpointError,
+    DurableHarnessStore,
+    LeaseFencedError,
+    NonRetryableRunError,
+    PersistentBudgetState,
+    ReconcileDecision,
+    assert_protected_checkpoint_path,
+    build_deterministic_effect_key,
+    derive_deterministic_run_id,
+    is_error_retryable,
+    load_harness_runtime_config_from_env,
+    migrate_checkpoint_payload,
+)
+from execution_verification_loop_guard import (
+    ArtifactEntry,
+    CandidateCompletion,
+    ExecutionVerificationGate,
+    FatalVerificationError,
+    ProgressLedger,
+    VerificationCheckResult,
+    VerificationLoopController,
+    make_artifact_presence_verifier,
+    make_json_artifact_verifier,
+    make_required_fields_verifier,
+    make_sqlite_state_verifier,
+    manifest_fingerprint,
+    snapshot_artifact_manifest,
 )
 from workflow import IdempotentApprovalWorkflow
 
@@ -7216,6 +7247,763 @@ class TestSecurityNl2SqlAndSandbox(unittest.TestCase):
                 with self.subTest(bad_art=bad_art):
                     with self.assertRaises(SandboxPolicyError):
                         collect_safe_artifacts(root, (bad_art,))
+
+
+class TestHarnessDurableCheckpointGuard(unittest.TestCase):
+    """验证第 10 章长任务持久化检查点、围栏租约、跨重启预算与崩溃副作用对账恢复（含全部盲审反例）。"""
+
+    def test_env_config_protected_path_and_collision_free_keys(self) -> None:
+        cfg = load_harness_runtime_config_from_env(
+            {
+                "LLM_BASE_URL": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+                "LLM_MODEL": "qwen3.7-flash",
+                "LLM_API_KEY": "sk-demo",
+                "HARNESS_LEASE_TTL_SECONDS": "45",
+                "HARNESS_MAX_STEPS": "12",
+            }
+        )
+        self.assertTrue(cfg.llm_api_key_present)
+        self.assertEqual(cfg.lease_ttl_seconds, 45.0)
+        self.assertEqual(cfg.max_steps, 12)
+
+        with self.assertRaises(ValueError):
+            load_harness_runtime_config_from_env({"HARNESS_MAX_STEPS": "0"})
+        with self.assertRaises(ValueError):
+            load_harness_runtime_config_from_env({"HARNESS_MAX_COST_USD": "nan"})
+
+        # 检查点数据库禁止落在 Agent 可写工作区内（pydantic-ai #17874）
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "workspace"
+            ws.mkdir()
+            inside_db = ws / "checkpoints.db"
+            outside_db = Path(tmp) / "runtime" / "checkpoints.db"
+            with self.assertRaises(CheckpointIntegrityError):
+                assert_protected_checkpoint_path(inside_db, agent_writable_workspace=ws)
+            self.assertEqual(
+                assert_protected_checkpoint_path(outside_db, agent_writable_workspace=ws),
+                outside_db.resolve(),
+            )
+
+        # 无分隔符碰撞的确定性 run_id 与并行乱序无关的副作用键（pydantic-ai #14642 / #19741）
+        self.assertNotEqual(
+            derive_deterministic_run_id("a:b", "c", 0),
+            derive_deterministic_run_id("a", "b:c", 0),
+        )
+        self.assertNotEqual(
+            build_deterministic_effect_key("r", 1, "a:step1:b"),
+            build_deterministic_effect_key("r:step1:a", 1, "b"),
+        )
+        # 并行乱序完成两组工具调用：集合相等且键与完成顺序完全无关
+        order_ab = {
+            build_deterministic_effect_key("r1", 2, cid) for cid in ("call_fast", "call_slow")
+        }
+        order_ba = {
+            build_deterministic_effect_key("r1", 2, cid) for cid in ("call_slow", "call_fast")
+        }
+        self.assertEqual(order_ab, order_ba)
+        self.assertFalse(is_error_retryable("suspended_response_expired"))
+        self.assertTrue(is_error_retryable("upstream_503"))
+
+    def test_v1_migration_integrity_and_wrap_up_budget_with_tokens(self) -> None:
+        v1_raw = {
+            "schema_version": 1,
+            "step_index": 2,
+            "status": "running",
+            "budget": {"max_steps": 6, "used_steps": 4, "max_cost_usd": 1.0, "used_cost_usd": 0.4},
+            "messages": [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "ok"}],
+            "completed_steps": ["s1", "s2"],
+        }
+        migrated = migrate_checkpoint_payload(v1_raw)
+        self.assertEqual(migrated["schema_version"], CHECKPOINT_SCHEMA_VERSION)
+        self.assertEqual(migrated["transcript_head_seq"], 2)
+        self.assertEqual(migrated["budget"]["used_steps"], 4)
+
+        # 缺失必要字段或非法版本一律包装为 CheckpointIntegrityError，不泄漏 KeyError/TypeError
+        for bad_payload in (
+            {"schema_version": 99, "step_index": 0, "status": "running"},
+            {"schema_version": 1, "budget": {"max_steps": 5}},
+            {"schema_version": 2, "step_index": 0, "status": "running", "budget": {}},
+        ):
+            with self.assertRaises(CheckpointIntegrityError):
+                migrate_checkpoint_payload(bad_payload)
+
+        # should_wrap_up 先检 is_exhausted，再检步数/压缩/Token/费用/耗时
+        b = PersistentBudgetState(
+            max_steps=6, max_tool_calls=6, max_tokens=10000, max_cost_usd=0.5, max_wall_seconds=60.0
+        ).charge(steps=4, tool_calls=2, tokens=8500, cost_usd=0.35, wall_seconds=20.0)
+        self.assertEqual(b.should_wrap_up(), (False, None))
+        self.assertEqual(b.should_wrap_up(compaction_steps_already_charged=1), (True, "step_limit"))
+        self.assertEqual(b.should_wrap_up(projected_step_tokens=2000), (True, "token_limit"))
+        self.assertEqual(b.should_wrap_up(projected_step_cost_usd=0.2), (True, "cost_limit"))
+        b_over = b.charge(cost_usd=0.2)
+        self.assertEqual(b_over.should_wrap_up(), (True, "cost_limit"))
+
+    def test_file_wal_reopen_hitl_guard_aba_fencing_and_reconcile_rules(self) -> None:
+        now = [2000.0]
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "agent_ws"
+            db = Path(tmp) / "runtime" / "durable.db"
+            ws.mkdir()
+            db.parent.mkdir()
+            rid = derive_deterministic_run_id("ord-9042", "refund_agent")
+            budget = PersistentBudgetState(
+                max_steps=6, max_tool_calls=8, max_tokens=16000, max_cost_usd=1.0, max_wall_seconds=120.0
+            )
+
+            # 1. 文件型 WAL：审批挂起态绝不能被 resume_after_crash 或 fork_from_checkpoint 绕过（P0-1）
+            with DurableHarnessStore(db, agent_writable_workspace=ws, clock=lambda: now[0]) as s1:
+                ckpt0, lease_a = s1.create_run(
+                    run_id=rid, tenant_id="t-a", budget=budget, worker_id="worker-a", lease_ttl_seconds=30.0
+                )
+                b1 = ckpt0.budget.charge(steps=2, tool_calls=1, tokens=2000, cost_usd=0.1, wall_seconds=5.0)
+                ckpt_paused = s1.save_checkpoint(
+                    lease=lease_a,
+                    step_index=1,
+                    status="paused_hitl",
+                    budget=b1,
+                    transcript_head_seq=2,
+                    transcript_sha256="sha-hitl",
+                    pending_hitl_id="appr-9042",
+                )
+                # 崩溃恢复遇到 paused_hitl 必须原样保持挂起且不发租约
+                plan_hitl = s1.resume_after_crash(rid, worker_id="worker-b", lease_ttl_seconds=30.0)
+                self.assertFalse(plan_hitl.can_continue_immediately)
+                self.assertIsNone(plan_hitl.lease)
+                self.assertEqual(plan_hitl.awaiting_hitl_id, "appr-9042")
+                self.assertEqual(plan_hitl.checkpoint.status, "paused_hitl")
+                # 禁止从未审批检查点分叉绕过审批
+                with self.assertRaises(CheckpointIntegrityError):
+                    s1.fork_from_checkpoint(
+                        source_checkpoint_id=ckpt_paused.checkpoint_id,
+                        new_run_id="fork-bypass-hitl",
+                        tenant_id="t-a",
+                        worker_id="worker-b",
+                    )
+                # 错误审批单号拒绝解锁，正确审批单号才解锁转 running
+                with self.assertRaises(CheckpointIntegrityError):
+                    s1.resume_after_hitl_approval(rid, expected_hitl_id="wrong-id", worker_id="worker-b")
+                ckpt_resumed, lease_b = s1.resume_after_hitl_approval(
+                    rid, expected_hitl_id="appr-9042", worker_id="worker-b", lease_ttl_seconds=30.0
+                )
+                self.assertEqual(ckpt_resumed.status, "running")
+                self.assertEqual(lease_b.fencing_token, 2)
+
+                # 预算回退与上限篡改必须被拒绝（P1-9）
+                with self.assertRaises(CheckpointIntegrityError):
+                    s1.save_checkpoint(
+                        lease=lease_b,
+                        step_index=1,
+                        status="running",
+                        budget=budget,  # used_steps=0 < 2
+                        transcript_head_seq=2,
+                        transcript_sha256="sha-rollback",
+                    )
+
+                # Step 2 预写副作用后模拟崩溃：存在 in_flight 时禁止直接宣告 verified_done（P0-2）
+                act, eff = s1.begin_side_effect(
+                    lease=lease_b,
+                    step_index=2,
+                    tool_call_id="call_refund",
+                    tool_name="refund_line",
+                    idempotency_key="idem-refund-80",
+                    args={"order_id": "ORD-9042", "amount": 80},
+                )
+                self.assertEqual(act, "execute")
+                with self.assertRaises(CheckpointIntegrityError):
+                    s1.save_checkpoint(
+                        lease=lease_b,
+                        step_index=2,
+                        status="verified_done",
+                        budget=b1,
+                        transcript_head_seq=3,
+                        transcript_sha256="sha-premature-done",
+                    )
+                # 允许先保存 failed_retryable 后再经 resume_after_crash 安全进入 needs_reconcile（P1-12）
+                s1.save_checkpoint(
+                    lease=lease_b,
+                    step_index=2,
+                    status="failed_retryable",
+                    budget=b1,
+                    transcript_head_seq=3,
+                    transcript_sha256="sha-retryable",
+                    last_error_kind="upstream_503",
+                )
+
+            # 2. 关闭并重新打开同一文件型 WAL 数据库验证跨进程恢复与防绕过
+            now[0] += 35.0
+            with DurableHarnessStore(db, agent_writable_workspace=ws, clock=lambda: now[0]) as s2:
+                plan_rec = s2.resume_after_crash(rid, worker_id="worker-c", lease_ttl_seconds=30.0)
+                self.assertFalse(plan_rec.can_continue_immediately)
+                self.assertIsNone(plan_rec.lease)  # 停在 needs_reconcile 不返回死租约（P1-7）
+                self.assertEqual(plan_rec.checkpoint.status, "needs_reconcile")
+
+                # 领取 needs_reconcile 租约后仍禁止派发新业务写入、禁止抢占未过期有效租约（P0-2 / P1-7）
+                lease_rec = s2.claim_or_steal_lease(rid, worker_id="worker-d", lease_ttl_seconds=30.0)
+                with self.assertRaises(LeaseFencedError):
+                    s2.claim_or_steal_lease(rid, worker_id="worker-e", lease_ttl_seconds=30.0)
+                with self.assertRaises(CheckpointIntegrityError):
+                    s2.begin_side_effect(
+                        lease=lease_rec,
+                        step_index=3,
+                        tool_call_id="call_other",
+                        tool_name="send_email",
+                        idempotency_key="idem-email",
+                        args={"to": "ops"},
+                    )
+                with self.assertRaises(CheckpointIntegrityError):
+                    s2.save_checkpoint(
+                        lease=lease_rec,
+                        step_index=2,
+                        status="running",
+                        budget=b1,
+                        transcript_head_seq=3,
+                        transcript_sha256="sha-skip-reconcile",
+                    )
+
+                # 租约过期后提供外部对账结论 already_committed → 补记不可变回执并恢复 running
+                now[0] += 35.0
+                plan_ok = s2.resume_after_crash(
+                    rid,
+                    worker_id="worker-f",
+                    lease_ttl_seconds=30.0,
+                    reconciler=lambda _r: ReconcileDecision(
+                        outcome="already_committed", receipt={"refund_id": "RF-80"}
+                    ),
+                )
+                self.assertTrue(plan_ok.can_continue_immediately)
+                assert plan_ok.lease is not None
+                # 已提交副作用回执不可篡改，同载荷幂等返回（P1-11）
+                same = s2.commit_side_effect(
+                    lease=plan_ok.lease, effect_key=eff.effect_key, result_payload={"refund_id": "RF-80"}
+                )
+                self.assertEqual(same.result_payload, {"refund_id": "RF-80"})
+                with self.assertRaises(CheckpointIntegrityError):
+                    s2.commit_side_effect(
+                        lease=plan_ok.lease, effect_key=eff.effect_key, result_payload={"refund_id": "RF-FAKE"}
+                    )
+
+                # 收口为 verified_done 后裁剪并复用原 run_id + 同 worker_id：旧租约绝不能 ABA 复活（P0-3）
+                s2.save_checkpoint(
+                    lease=plan_ok.lease,
+                    step_index=2,
+                    status="verified_done",
+                    budget=b1.charge(steps=1),
+                    transcript_head_seq=4,
+                    transcript_sha256="sha-done",
+                )
+                self.assertEqual(s2.prune_terminal_runs(finished_before=now[0] + 10.0), 1)
+                _, lease_recreated = s2.create_run(
+                    run_id=rid, tenant_id="t-a", budget=budget, worker_id="worker-a", lease_ttl_seconds=30.0
+                )
+                self.assertGreater(lease_recreated.fencing_token, plan_ok.lease.fencing_token)
+                with self.assertRaises(LeaseFencedError):
+                    s2.renew_lease(lease_a)
+
+    def test_cross_run_effect_isolation_same_step_fork_tenant_guard_and_metadata_integrity(self) -> None:
+        now = [3000.0]
+        with DurableHarnessStore(":memory:", clock=lambda: now[0]) as store:
+            budget = PersistentBudgetState(
+                max_steps=6, max_tool_calls=8, max_tokens=16000, max_cost_usd=1.0, max_wall_seconds=120.0
+            )
+            # 1. 跨运行分隔符碰撞隔离 + 同事件键异幂等键拒绝（P0-4）
+            _, l1 = store.create_run(run_id="r", tenant_id="t-a", budget=budget, worker_id="w1")
+            _, l2 = store.create_run(run_id="r:step1:a", tenant_id="t-a", budget=budget, worker_id="w2")
+            a1, e1 = store.begin_side_effect(
+                lease=l1, step_index=1, tool_call_id="a:step1:b", tool_name="pay", idempotency_key="k1", args={"x": 1}
+            )
+            self.assertEqual(a1, "execute")
+            store.commit_side_effect(lease=l1, effect_key=e1.effect_key, result_payload={"paid": "run-r"})
+
+            a2, e2 = store.begin_side_effect(
+                lease=l2, step_index=1, tool_call_id="b", tool_name="pay", idempotency_key="k2", args={"x": 1}
+            )
+            self.assertEqual(a2, "execute")
+            self.assertEqual(e2.run_id, "r:step1:a")
+            with self.assertRaises(CheckpointIntegrityError):
+                store.begin_side_effect(
+                    lease=l1, step_index=1, tool_call_id="a:step1:b", tool_name="pay", idempotency_key="k_diff", args={"x": 1}
+                )
+
+            # 2. 同一步内不同提交时刻的分叉精确隔离 + 禁止跨租户分叉（P0-5 / P1-10）
+            c1 = store.save_checkpoint(
+                lease=l1, step_index=1, status="running", budget=budget.charge(steps=1), transcript_head_seq=1, transcript_sha256="s1"
+            )
+            # C1 保存之后，仍在 step_index=1 提交第二笔副作用
+            _, e1_late = store.begin_side_effect(
+                lease=l1, step_index=1, tool_call_id="late_call", tool_name="notify", idempotency_key="k_late", args={"m": 1}
+            )
+            store.commit_side_effect(lease=l1, effect_key=e1_late.effect_key, result_payload={"sent": True})
+
+            with self.assertRaises(CheckpointIntegrityError):
+                store.fork_from_checkpoint(
+                    source_checkpoint_id=c1.checkpoint_id,
+                    new_run_id="cross-tenant-fork",
+                    tenant_id="t-b",
+                    worker_id="wf",
+                )
+
+            _, fork_lease = store.fork_from_checkpoint(
+                source_checkpoint_id=c1.checkpoint_id,
+                new_run_id="same-step-fork",
+                tenant_id="t-a",
+                worker_id="wf",
+            )
+            # C1 之前提交的 e1 应 replay；C1 之后同一步提交的 e1_late 绝不能泄漏进分叉
+            fa1, _ = store.begin_side_effect(
+                lease=fork_lease, step_index=1, tool_call_id="a:step1:b", tool_name="pay", idempotency_key="k1", args={"x": 1}
+            )
+            fa_late, _ = store.begin_side_effect(
+                lease=fork_lease, step_index=1, tool_call_id="late_call", tool_name="notify", idempotency_key="k_late", args={"m": 1}
+            )
+            self.assertEqual(fa1, "replay")
+            self.assertEqual(fa_late, "execute")
+
+            # 3. 检查点跨运行指针错指与行元数据不一致立即报警（P1-13）
+            store._conn.execute(
+                "UPDATE runs SET latest_checkpoint_id = ? WHERE run_id = ?",
+                (c1.checkpoint_id, "r:step1:a"),
+            )
+            with self.assertRaises(CheckpointIntegrityError):
+                store.load_latest_checkpoint("r:step1:a")
+
+    def test_round2_hardening_direct_steal_terminal_prune_hitl_desync_slow_reconcile_and_same_run_rollback(
+        self,
+    ) -> None:
+        now = [4000.0]
+        budget = PersistentBudgetState(
+            max_steps=6, max_tool_calls=8, max_tokens=16000, max_cost_usd=1.0, max_wall_seconds=120.0
+        )
+        with DurableHarnessStore(":memory:", clock=lambda: now[0]) as store:
+            # 1. 同有效租约允许并行派发；租约过期后直接 claim_or_steal_lease 必须把旧 in_flight 原子转 unknown_outcome
+            _, la = store.create_run(run_id="r-steal", tenant_id="t-a", budget=budget, worker_id="wa", lease_ttl_seconds=30.0)
+            a1, e1 = store.begin_side_effect(
+                lease=la, step_index=1, tool_call_id="c1", tool_name="refund", idempotency_key="k-c1", args={"amt": 50}
+            )
+            a2, _ = store.begin_side_effect(
+                lease=la, step_index=1, tool_call_id="c2", tool_name="audit", idempotency_key="k-c2", args={"amt": 50}
+            )
+            self.assertEqual((a1, a2), ("execute", "execute"))
+
+            # 2. 未决副作用存在时禁止进入任意终态（含 cancelled/failed_terminal/degraded_unverified/limit_wrapped_up）
+            for term_status in ("cancelled", "failed_terminal", "degraded_unverified", "limit_wrapped_up"):
+                with self.assertRaises(CheckpointIntegrityError):
+                    store.save_checkpoint(
+                        lease=la,
+                        step_index=1,
+                        status=term_status,  # type: ignore[arg-type]
+                        budget=budget.charge(steps=1),
+                        transcript_head_seq=1,
+                        transcript_sha256=f"sha-{term_status}",
+                    )
+            # 先按原意图落入 needs_reconcile 合法
+            store.save_checkpoint(
+                lease=la,
+                step_index=1,
+                status="needs_reconcile",
+                budget=budget.charge(steps=1),
+                transcript_head_seq=1,
+                transcript_sha256="sha-rec-intent",
+                last_error_kind="cancel_pending_reconcile",
+            )
+
+            # 直接接管租约后，旧代次 in_flight 已转为 unknown_outcome，不可再绕过对账继续派发或切回 running
+            now[0] += 35.0
+            lb = store.claim_or_steal_lease("r-steal", worker_id="wb", lease_ttl_seconds=30.0)
+            with self.assertRaises(CheckpointIntegrityError):
+                store.begin_side_effect(
+                    lease=lb, step_index=2, tool_call_id="c3", tool_name="refund", idempotency_key="k-c3", args={"amt": 10}
+                )
+            with self.assertRaises(CheckpointIntegrityError):
+                store.save_checkpoint(
+                    lease=lb,
+                    step_index=1,
+                    status="running",
+                    budget=budget.charge(steps=1),
+                    transcript_head_seq=1,
+                    transcript_sha256="sha-bypass-run",
+                )
+            # 即便外部越权把 runs.status 改为 cancelled，prune_terminal_runs 仍因存在未决副作用拒绝级联删除
+            store._conn.execute("UPDATE runs SET status = 'cancelled' WHERE run_id = 'r-steal'")
+            self.assertEqual(store.prune_terminal_runs(finished_before=now[0] + 100.0), 0)
+
+            # 1b. failed_retryable 带未决副作用 -> 直接 claim_or_steal_lease + save_checkpoint(running) 亦被拦截
+            _, lr = store.create_run(run_id="r-retry", tenant_id="t-a", budget=budget, worker_id="wa", lease_ttl_seconds=30.0)
+            store.begin_side_effect(
+                lease=lr, step_index=1, tool_call_id="cr1", tool_name="pay", idempotency_key="k-cr1", args={"x": 1}
+            )
+            store.save_checkpoint(
+                lease=lr,
+                step_index=1,
+                status="failed_retryable",
+                budget=budget.charge(steps=1),
+                transcript_head_seq=1,
+                transcript_sha256="sha-fr",
+                last_error_kind="upstream_503",
+            )
+            lr2 = store.claim_or_steal_lease("r-retry", worker_id="wb", lease_ttl_seconds=30.0)
+            with self.assertRaises(CheckpointIntegrityError):
+                store.save_checkpoint(
+                    lease=lr2,
+                    step_index=1,
+                    status="running",
+                    budget=budget.charge(steps=1),
+                    transcript_head_seq=1,
+                    transcript_sha256="sha-fr-bypass",
+                )
+
+            # 3. 审批单号首尾空白拦截 + runs.pending_hitl_id 与检查点载荷不一致时双重拒绝
+            _, lh = store.create_run(run_id="r-hitl", tenant_id="t-a", budget=budget, worker_id="wa")
+            with self.assertRaises(CheckpointIntegrityError):
+                store.save_checkpoint(
+                    lease=lh,
+                    step_index=1,
+                    status="paused_hitl",
+                    budget=budget.charge(steps=1),
+                    transcript_head_seq=1,
+                    transcript_sha256="sha-ws-hitl",
+                    pending_hitl_id=" appr-ws ",
+                )
+            store.save_checkpoint(
+                lease=lh,
+                step_index=1,
+                status="paused_hitl",
+                budget=budget.charge(steps=1),
+                transcript_head_seq=1,
+                transcript_sha256="sha-hitl-a",
+                pending_hitl_id="appr-A",
+            )
+            store._conn.execute("UPDATE runs SET pending_hitl_id = 'appr-B' WHERE run_id = 'r-hitl'")
+            with self.assertRaises(CheckpointIntegrityError):
+                store.load_latest_checkpoint("r-hitl")
+            with self.assertRaises(CheckpointIntegrityError):
+                store.resume_after_hitl_approval("r-hitl", expected_hitl_id="appr-B", worker_id="wb")
+
+            # 4. 慢对账期间租约被 Worker C 接管并完成对账，失联 Worker B 必须报 LeaseFencedError 而非返回可执行计划
+            _, ls = store.create_run(run_id="r-slow", tenant_id="t-a", budget=budget, worker_id="wa", lease_ttl_seconds=30.0)
+            store.begin_side_effect(
+                lease=ls, step_index=1, tool_call_id="cs1", tool_name="refund", idempotency_key="k-cs1", args={"amt": 20}
+            )
+            now[0] += 35.0
+            worker_c_plan: list[Any] = []
+
+            def _slow_reconciler(_rec: Any) -> ReconcileDecision:
+                now[0] += 35.0  # Worker B 对账过慢导致租约过期，Worker C 接管并完成对账
+                plan_c = store.resume_after_crash(
+                    "r-slow",
+                    worker_id="wc",
+                    lease_ttl_seconds=30.0,
+                    reconciler=lambda _r: ReconcileDecision(outcome="already_committed", receipt={"ok": True}),
+                )
+                worker_c_plan.append(plan_c)
+                return ReconcileDecision(outcome="still_uncertain")
+
+            with self.assertRaises(LeaseFencedError):
+                store.resume_after_crash(
+                    "r-slow", worker_id="wb", lease_ttl_seconds=30.0, reconciler=_slow_reconciler
+                )
+            self.assertEqual(len(worker_c_plan), 1)
+            self.assertTrue(worker_c_plan[0].can_continue_immediately)
+
+            # 5. 同运行同步骤历史检查点指针错指不得回退预算
+            c_init, lrb = store.create_run(run_id="r-rb", tenant_id="t-a", budget=budget, worker_id="wa")
+            store.save_checkpoint(
+                lease=lrb,
+                step_index=0,
+                status="running",
+                budget=budget.charge(steps=4),
+                transcript_head_seq=2,
+                transcript_sha256="sha-step0-spent4",
+            )
+            store._conn.execute(
+                "UPDATE runs SET latest_checkpoint_id = ? WHERE run_id = 'r-rb'",
+                (c_init.checkpoint_id,),
+            )
+            with self.assertRaises(CheckpointIntegrityError):
+                store.load_latest_checkpoint("r-rb")
+            with self.assertRaises(CheckpointIntegrityError):
+                store.save_checkpoint(
+                    lease=lrb,
+                    step_index=0,
+                    status="running",
+                    budget=budget,  # 企图把已用步数回退为 0
+                    transcript_head_seq=2,
+                    transcript_sha256="sha-reset0",
+                )
+
+
+class TestExecutionVerificationLoopGuard(unittest.TestCase):
+    """验证第 10 章真实执行校验闭环、单项故障反例、NaN 拦截、终态锁定与双守卫联动。"""
+
+    def test_isolated_single_factor_failures_nan_gate_check_and_json_content(self) -> None:
+        conn = sqlite3.connect(":memory:")
+        self.addCleanup(conn.close)
+        conn.execute("CREATE TABLE refunds (order_id TEXT, amount REAL, status TEXT)")
+        conn.execute("INSERT INTO refunds VALUES ('ORD-9042', 80.0, 'accepted')")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp)
+            valid_json = {"order_id": "ORD-9042", "accepted_amount": 80.0, "pending_approval_amount": 180.0}
+            (ws / "receipt.json").write_text(json.dumps(valid_json), encoding="utf-8")
+
+            ledger = ProgressLedger(
+                goal="完成 ORD-9042 退款核账",
+                invariants=("实退 <= 100", "总额守恒 260"),
+                milestones=(("m1", "核对库表"), ("m2", "落盘回执")),
+            )
+            ledger.update_milestone("m1", "verified", evidence_note="ok")
+            ledger.update_milestone("m2", "verified", evidence_note="ok")
+
+            gate = ExecutionVerificationGate(
+                [
+                    (
+                        "db_agg",
+                        make_sqlite_state_verifier(
+                            "db_agg",
+                            conn,
+                            "SELECT COUNT(*), COALESCE(SUM(amount), 0.0) FROM refunds WHERE order_id = ? AND status = ?",
+                            params=("ORD-9042", "accepted"),
+                            expect_row=(1, 80.0),
+                        ),
+                    ),
+                    (
+                        "schema",
+                        make_required_fields_verifier(
+                            "schema",
+                            ("order_id", "accepted_amount", "pending_approval_amount"),
+                            exact_values={"order_id": "ORD-9042"},
+                            numeric_invariants={"accepted_amount": 80.0, "pending_approval_amount": 180.0},
+                        ),
+                    ),
+                    (
+                        "receipt_json",
+                        make_json_artifact_verifier(
+                            "receipt_json",
+                            ws,
+                            "receipt.json",
+                            exact_values={"order_id": "ORD-9042"},
+                            numeric_invariants={"accepted_amount": 80.0, "pending_approval_amount": 180.0},
+                            must_match_candidate_keys=("order_id", "accepted_amount", "pending_approval_amount"),
+                        ),
+                    ),
+                ]
+            )
+            arts_ok = snapshot_artifact_manifest(ws, ("receipt.json",))
+
+            # 基线：全部条件满足时直接通过
+            base = gate.evaluate(
+                CandidateCompletion("ok", valid_json, after_model_checks_passed=True),
+                artifacts=arts_ok,
+                ledger=ledger,
+            )
+            self.assertTrue(base.all_passed)
+
+            # 反例 A（仅一项缺陷）：直接调 Gate 时 after_model_checks_passed 默认 False 即拒绝（P1-16）
+            self.assertFalse(
+                gate.evaluate(CandidateCompletion("ok", valid_json), artifacts=arts_ok, ledger=ledger).all_passed
+            )
+
+            # 反例 B（仅一项缺陷）：NaN 数值绝不能绕过金额守恒（P1-14）
+            nan_payload = dict(valid_json, accepted_amount=float("nan"))
+            self.assertFalse(
+                gate.evaluate(
+                    CandidateCompletion("ok", nan_payload, after_model_checks_passed=True),
+                    artifacts=arts_ok,
+                    ledger=ledger,
+                ).all_passed
+            )
+
+            # 反例 C（仅一项缺陷）：候选订单号错误但金额碰巧相等，必须拦截（P0-6）
+            wrong_ord = dict(valid_json, order_id="ORD-OTHER")
+            self.assertFalse(
+                gate.evaluate(
+                    CandidateCompletion("ok", wrong_ord, after_model_checks_passed=True),
+                    artifacts=arts_ok,
+                    ledger=ledger,
+                ).all_passed
+            )
+
+            # 反例 D（仅一项缺陷）：1 字节空壳 receipt.json 必须拦截（P0-6）
+            (ws / "receipt.json").write_text("x", encoding="utf-8")
+            self.assertFalse(
+                gate.evaluate(
+                    CandidateCompletion("ok", valid_json, after_model_checks_passed=True),
+                    artifacts=snapshot_artifact_manifest(ws, ("receipt.json",)),
+                    ledger=ledger,
+                ).all_passed
+            )
+            (ws / "receipt.json").write_text(json.dumps(valid_json), encoding="utf-8")
+
+            # 反例 E（仅一项缺陷）：数据库存在重复 80 元退款流水，聚合查询必须拦截（P0-6）
+            conn.execute("INSERT INTO refunds VALUES ('ORD-9042', 80.0, 'accepted')")
+            self.assertFalse(
+                gate.evaluate(
+                    CandidateCompletion("ok", valid_json, after_model_checks_passed=True),
+                    artifacts=snapshot_artifact_manifest(ws, ("receipt.json",)),
+                    ledger=ledger,
+                ).all_passed
+            )
+
+            # 路径穿越与动态拼装的盘符路径（零盘符字面量）拦截（P1-20）
+            with self.assertRaises(ValueError):
+                snapshot_artifact_manifest(ws, ("../escape.txt",))
+            dyn_drive_path = chr(67) + chr(58) + chr(47) + "win.ini"
+            with self.assertRaises(ValueError):
+                snapshot_artifact_manifest(ws, (dyn_drive_path,))
+
+            # 反例 F：JSON 产物磁盘内容与 Manifest 哈希/字节数漂移必须拦截；must_match_candidate_keys 双方同缺失亦拒绝
+            stale_manifest = {
+                "receipt.json": ArtifactEntry(relative_path="receipt.json", sha256="0" * 64, size_bytes=1)
+            }
+            json_v = make_json_artifact_verifier(
+                "json_v",
+                ws,
+                "receipt.json",
+                exact_values={"order_id": "ORD-9042"},
+                must_match_candidate_keys=("order_id", "must_exist_both"),
+            )
+            res_drift = json_v(CandidateCompletion("ok", valid_json, after_model_checks_passed=True), stale_manifest)
+            self.assertFalse(res_drift.passed)
+            self.assertEqual(res_drift.error_code, "artifact_manifest_drift")
+
+            fresh_manifest = snapshot_artifact_manifest(ws, ("receipt.json",))
+            res_both_missing = json_v(
+                CandidateCompletion("ok", valid_json, after_model_checks_passed=True), fresh_manifest
+            )
+            self.assertFalse(res_both_missing.passed)
+            self.assertEqual(res_both_missing.error_code, "artifact_match_key_missing")
+
+            # 反例 G：非布尔 after_model_checks_passed（如字符串 "false"）构造即拒，底层亦严格 is True
+            with self.assertRaises(TypeError):
+                CandidateCompletion("ok", valid_json, after_model_checks_passed="false")  # type: ignore[arg-type]
+            forged_cand = CandidateCompletion("ok", valid_json, after_model_checks_passed=False)
+            object.__setattr__(forged_cand, "after_model_checks_passed", "false")
+            self.assertFalse(gate.evaluate(forged_cand, artifacts=fresh_manifest, ledger=ledger).all_passed)
+            self.assertEqual(
+                VerificationLoopController(gate).evaluate_candidate(
+                    forged_cand, artifacts=fresh_manifest, ledger=ledger
+                ).status,
+                "blocked_unchecked_response",
+            )
+
+    def test_terminal_lock_fatal_exception_stable_stall_and_e2e_store_integration(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp) / "ws"
+            db = Path(tmp) / "rt" / "e2e.db"
+            ws.mkdir()
+            db.parent.mkdir()
+            target = ws / "app.py"
+            target.write_text("v1\n", encoding="utf-8")
+
+            # 1. 致命异常直抛不吞（含自定义 fatal_exception_types 追加时仍保留 FatalVerificationError），非法返回值 fail-closed
+            fatal_gate = ExecutionVerificationGate(
+                [("policy", lambda _c, _a: (_ for _ in ()).throw(FatalVerificationError("budget_exceeded")))],
+                fatal_exception_types=(TimeoutError,),
+            )
+            with self.assertRaises(FatalVerificationError):
+                fatal_gate.evaluate(CandidateCompletion("done", after_model_checks_passed=True), artifacts={})
+            timeout_gate = ExecutionVerificationGate(
+                [("timeout", lambda _c, _a: (_ for _ in ()).throw(TimeoutError("rpc_timeout")))],
+                fatal_exception_types=(TimeoutError,),
+            )
+            with self.assertRaises(TimeoutError):
+                timeout_gate.evaluate(CandidateCompletion("done", after_model_checks_passed=True), artifacts={})
+
+            bad_ret_gate = ExecutionVerificationGate([("bad", lambda _c, _a: None)])  # type: ignore[arg-type, return-value]
+            rep_bad = bad_ret_gate.evaluate(CandidateCompletion("done", after_model_checks_passed=True), artifacts={})
+            self.assertFalse(rep_bad.all_passed)
+            self.assertTrue(any(r.error_code == "invalid_verifier_return" for r in rep_bad.results))
+
+            # 2. 动态错误文本（请求 ID 每轮不同）仍靠稳定失败签名命中真停滞，且降级终态永久锁定（P1-15 / P1-18）
+            req_seq = [0]
+
+            def _flaky_with_dynamic_id(_c: CandidateCompletion, _a: Mapping[str, Any]) -> VerificationCheckResult:
+                req_seq[0] += 1
+                if req_seq[0] >= 4:
+                    return VerificationCheckResult("svc", True, "passed")
+                return VerificationCheckResult(
+                    check_name="svc",
+                    passed=False,
+                    error_code="db_timeout",
+                    stable_key="svc:db_timeout",
+                    summary=f"req-{req_seq[0]} timed out at ts={req_seq[0]}",
+                )
+
+            ctrl_stall = VerificationLoopController(
+                ExecutionVerificationGate([("svc", _flaky_with_dynamic_id)]),
+                max_verify_rounds=5,
+                max_no_progress_rounds=2,
+            )
+            arts = snapshot_artifact_manifest(ws, ("app.py",))
+            d1 = ctrl_stall.evaluate_candidate(CandidateCompletion("1", after_model_checks_passed=True), artifacts=arts, remaining_steps_budget=5)
+            d2 = ctrl_stall.evaluate_candidate(CandidateCompletion("2", after_model_checks_passed=True), artifacts=arts, remaining_steps_budget=4)
+            d3 = ctrl_stall.evaluate_candidate(CandidateCompletion("3", after_model_checks_passed=True), artifacts=arts, remaining_steps_budget=3)
+            self.assertEqual((d1.status, d2.status, d3.status), ("continue_repair", "continue_repair", "degraded_unverified"))
+            self.assertTrue(d3.stalled)
+            # 第 4 次即便校验器返回 True，锁定终态后仍返回 degraded_unverified（绝不翻盘）
+            d4 = ctrl_stall.evaluate_candidate(CandidateCompletion("4", after_model_checks_passed=True), artifacts=arts, remaining_steps_budget=2)
+            self.assertEqual(d4.status, "degraded_unverified")
+
+            # 已锁定终态的控制器禁止通过 restore_state() 覆写翻盘为 verified_done
+            with self.assertRaises(RuntimeError):
+                ctrl_stall.restore_state({"rounds": 1, "terminal_status": "verified_done", "terminal_reason": "forged"})
+
+            # 3. 端到端联动：ProgressLedger 与 VerificationLoopController 状态随 DurableHarnessStore 跨重启完整恢复
+            now = [5000.0]
+            rid = derive_deterministic_run_id("task-e2e", "coder")
+            ledger = ProgressLedger(
+                goal="修复 app.py 单测",
+                invariants=("不得跳过测试",),
+                milestones=(("m1", "单测通过"),),
+            )
+            with DurableHarnessStore(db, agent_writable_workspace=ws, clock=lambda: now[0]) as store_a:
+                budget = PersistentBudgetState(max_steps=4, max_tool_calls=6, max_tokens=8000, max_cost_usd=0.5, max_wall_seconds=60.0)
+                _, lease_a = store_a.create_run(
+                    run_id=rid,
+                    tenant_id="t-a",
+                    budget=budget,
+                    worker_id="wa",
+                    ledger_state={"ledger": ledger.to_dict(), "controller": ctrl_stall.export_state()},
+                )
+                store_a.save_checkpoint(
+                    lease=lease_a,
+                    step_index=1,
+                    status="running",
+                    budget=budget.charge(steps=2),
+                    transcript_head_seq=2,
+                    transcript_sha256="sha-e2e-1",
+                    ledger_state={"ledger": ledger.to_dict(), "controller": ctrl_stall.export_state()},
+                )
+            now[0] += 35.0
+            with DurableHarnessStore(db, agent_writable_workspace=ws, clock=lambda: now[0]) as store_b:
+                plan = store_b.resume_after_crash(rid, worker_id="wb", lease_ttl_seconds=30.0)
+                assert plan.lease is not None and plan.checkpoint.ledger_state is not None
+                restored_ledger = ProgressLedger.from_dict(plan.checkpoint.ledger_state["ledger"])
+                self.assertEqual(restored_ledger.goal, "修复 app.py 单测")
+                restored_ctrl = VerificationLoopController(
+                    ExecutionVerificationGate([("svc", lambda _c, _a: VerificationCheckResult("svc", True, "ok"))]),
+                    max_verify_rounds=5,
+                    max_no_progress_rounds=2,
+                )
+                restored_ctrl.restore_state(plan.checkpoint.ledger_state["controller"])
+                # 跨重启恢复后锁定降级终态仍不可翻盘，且禁止再次 restore_state 覆写
+                resumed_decision = restored_ctrl.evaluate_candidate(
+                    CandidateCompletion("after-restart", after_model_checks_passed=True),
+                    artifacts=arts,
+                    remaining_steps_budget=2,
+                )
+                self.assertEqual(resumed_decision.status, "degraded_unverified")
+                with self.assertRaises(RuntimeError):
+                    restored_ctrl.restore_state({"rounds": 0, "terminal_status": "verified_done"})
+                final_ckpt = store_b.save_checkpoint(
+                    lease=plan.lease,
+                    step_index=2,
+                    status=resumed_decision.status,  # "degraded_unverified" 由调用方写入持久化状态机
+                    budget=plan.checkpoint.budget.charge(steps=1),
+                    transcript_head_seq=3,
+                    transcript_sha256="sha-e2e-degraded",
+                    ledger_state={"ledger": restored_ledger.to_dict(), "controller": restored_ctrl.export_state()},
+                )
+                self.assertEqual(final_ckpt.status, "degraded_unverified")
 
 
 if __name__ == "__main__":
