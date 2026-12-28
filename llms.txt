@@ -25,6 +25,7 @@
 - [第二卷 · 编排、协作与模型层（Orchestration · Multi-Agent · Model Router）](https://atlas.codenice.cn/book/02-orchestration-and-model/) (`book/02-orchestration-and-model/README.md`)
 - [第 07 章：Streaming 流式断连止损与人工审批（HITL）](https://atlas.codenice.cn/book/03-interaction-and-safety/07-streaming-disconnect-and-hitl/) (`book/03-interaction-and-safety/07-streaming-disconnect-and-hitl.md`)
 - [第 08 章：Tools、MCP、Skills 与交互协议（A2A / AG-UI）](https://atlas.codenice.cn/book/03-interaction-and-safety/08-tools-mcp-skills-and-protocols/) (`book/03-interaction-and-safety/08-tools-mcp-skills-and-protocols.md`)
+- [第 09 章：Security 纵深防御、NL2SQL 安全与代码沙箱](https://atlas.codenice.cn/book/03-interaction-and-safety/09-security-nl2sql-and-sandbox/) (`book/03-interaction-and-safety/09-security-nl2sql-and-sandbox.md`)
 - [第三卷 · 交互、协议与执行安全层（Streaming · Tools & MCP · Security）](https://atlas.codenice.cn/book/03-interaction-and-safety/) (`book/03-interaction-and-safety/README.md`)
 - [第四卷 · 运行、治理与离线评测层（Harness · Observability · Evals）](https://atlas.codenice.cn/book/04-runtime-and-evals/) (`book/04-runtime-and-evals/README.md`)
 - [第五卷 · 生产排障与前沿导读](https://atlas.codenice.cn/book/05-troubleshooting-and-reading/) (`book/05-troubleshooting-and-reading/README.md`)
@@ -55,8 +56,9 @@
 
 ## 可直接复制的生产防坑代码
 
-- [17 段可直接复制的生产防坑代码](https://atlas.codenice.cn/snippets/) (`snippets/README.md`)
+- [19 段可直接复制的生产防坑代码](https://atlas.codenice.cn/snippets/) (`snippets/README.md`)
 - [`agent_loop_circuit_breaker.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/agent_loop_circuit_breaker.py) (`snippets/agent_loop_circuit_breaker.py`)
+- [`code_sandbox_boundary_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/code_sandbox_boundary_guard.py) (`snippets/code_sandbox_boundary_guard.py`)
 - [`context_hysteresis_compact.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/context_hysteresis_compact.py) (`snippets/context_hysteresis_compact.py`)
 - [`hitl_approval_checkpoint_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/hitl_approval_checkpoint_guard.py) (`snippets/hitl_approval_checkpoint_guard.py`)
 - [`mcp_a2a_agui_protocol_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/mcp_a2a_agui_protocol_guard.py) (`snippets/mcp_a2a_agui_protocol_guard.py`)
@@ -69,6 +71,7 @@
 - [`prompt_cache_budget.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/prompt_cache_budget.py) (`snippets/prompt_cache_budget.py`)
 - [`rag_citation_verifier.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/rag_citation_verifier.py) (`snippets/rag_citation_verifier.py`)
 - [`rag_rrf_rerank_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/rag_rrf_rerank_guard.py) (`snippets/rag_rrf_rerank_guard.py`)
+- [`security_defense_and_nl2sql_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/security_defense_and_nl2sql_guard.py) (`snippets/security_defense_and_nl2sql_guard.py`)
 - [`sse_cancel_and_truncation.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/sse_cancel_and_truncation.py) (`snippets/sse_cancel_and_truncation.py`)
 - [`structured_output_schema_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/structured_output_schema_guard.py) (`snippets/structured_output_schema_guard.py`)
 - [`tool_catalog_acl_and_skills_guard.py`](https://github.com/xqnode/ai-agent-atlas/blob/main/snippets/tool_catalog_acl_and_skills_guard.py) (`snippets/tool_catalog_acl_and_skills_guard.py`)

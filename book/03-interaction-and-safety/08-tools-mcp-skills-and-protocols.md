@@ -250,4 +250,4 @@ asyncio.run(run_protocol_guards_demo())
 
 > 本章整理自 [AI Agent 应用开发体系大全](https://github.com/xqnode/ai-agent-atlas)（作者：**程序员青戈** · 延伸完整企业级多工具权限隔离、MCP 接入与 AI 网关治理实战见 [企业级 AI 网关 AegisGate](https://ai.codenice.cn/courses/ai-gateway?utm_source=github&utm_medium=chapter08&utm_campaign=ai-agent-atlas) 与 [智能供应链协同 Agent 平台](https://ai.codenice.cn/courses/supply-chain-agent?utm_source=github&utm_medium=chapter08&utm_campaign=ai-agent-atlas)）。
 
-继续阅读：[第三卷 · 交互、协议与执行安全层导览](README.md) · [上一章：Streaming 流式断连止损与人工审批（HITL）](07-streaming-disconnect-and-hitl.md) · [图鉴：4 组架构选型](../../diagrams/interview-4-tradeoffs/README.md) · [手机端：Tools & MCP 架构速览](../../diagrams/system-design-12-modules/10.png) · [高频面试 20 题速答](../../interview/top-20-questions.md)
+继续阅读：[第三卷 · 交互、协议与执行安全层导览](README.md) · [上一章：Streaming 流式断连止损与人工审批（HITL）](07-streaming-disconnect-and-hitl.md) · [下一章：Security 纵深防御、NL2SQL 安全与代码沙箱](09-security-nl2sql-and-sandbox.md) · [图鉴：4 组架构选型](../../diagrams/interview-4-tradeoffs/README.md) · [手机端：Tools & MCP 架构速览](../../diagrams/system-design-12-modules/10.png) · [高频面试 20 题速答](../../interview/top-20-questions.md)

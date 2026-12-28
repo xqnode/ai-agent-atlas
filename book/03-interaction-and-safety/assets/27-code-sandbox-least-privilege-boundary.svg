@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="836" viewBox="0 0 1360 836" role="img" aria-labelledby="title desc">
+  <title id="title">绝不在宿主机 exec()：代码沙箱怎么切出四道硬边界？</title>
+  <desc id="desc">白板手绘笔记风拆解代码执行沙箱最小权限边界：左侧展示为什么宿主机直接运行 exec() 会被对象内省链打穿以及按租户等级选择微虚拟机、加固容器或 OS 沙箱的规则；中央以一次性隔离箱拆解文件与内核加固、默认断网防云元数据 SSRF、环境变量零入箱占位符以及产物回传核验四面硬墙；右侧展示外部出站密钥代理替换机制和最终产物安检结果。</desc>
+  <defs>
+    <pattern id="dots" x="8" y="8" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#8b9da9" opacity=".24"/>
+    </pattern>
+    <marker id="pen-blue" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#255b8a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-green" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#1e754c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #2c2a25; }
+    .hand { font-family: KaiTi, '楷体', 'STKaiti', 'Microsoft YaHei', sans-serif; }
+    .title { font-size: 42px; font-weight: 800; }
+    .sec { font-size: 25px; font-weight: 700; }
+    .label { font-size: 19px; font-weight: 700; }
+    .body { font-size: 15.2px; fill: #46443c; }
+    .code { font-family: Consolas, 'Cascadia Code', monospace; font-size: 15px; font-weight: 700; }
+    .blue { fill: #255b8a; }
+    .red { fill: #b83b28; }
+    .green { fill: #1e754c; }
+    .amber { fill: #9a5204; }
+    .muted { fill: #69655b; }
+    .ink, .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .ink { stroke: #3d382d; stroke-width: 2.5; }
+    .echo { fill: none; stroke: #7b725e; stroke-width: 1.2; opacity: .42; }
+    .wire { stroke-width: 2.7; }
+  </style>
+
+  <!-- Warm dot-grid paper -->
+  <rect width="1360" height="836" fill="#fbf7eb"/>
+  <rect x="18" y="16" width="1324" height="804" rx="16" fill="url(#dots)"/>
+
+  <!-- Highlighted title -->
+  <path d="M54 91Q320 84 640 90T975 88" fill="none" stroke="#f5d980" stroke-width="13" stroke-linecap="round" opacity=".82"/>
+  <text x="50" y="77" class="hand title">绝不在宿主机 exec()：代码沙箱怎么切出四道硬边界？</text>
+  <path d="M1094 41Q1200 37 1310 42L1308 77Q1200 80 1092 76Z" fill="#e5eff6" stroke="#3d5f78" stroke-width="2"/>
+  <text x="1201" y="65" text-anchor="middle" class="hand label blue">代码沙箱 · 隔离笔记</text>
+
+  <!-- ==================== 左栏：宿主机陷阱 + 隔离分档 ==================== -->
+  <circle cx="68" cy="158" r="18" fill="#fae2de"/>
+  <path class="wire" stroke="#b83b28" d="M50 158Q52 140 68 140Q86 142 86 158Q84 176 68 176Q50 174 50 158Z"/>
+  <text x="68" y="165" text-anchor="middle" class="hand label red">1</text>
+  <text x="98" y="168" class="hand sec">为什么不能宿主机直跑</text>
+
+  <!-- Host exec danger card (single X stamp, explicit indented x="80") -->
+  <g transform="rotate(-1.0 186 266)">
+    <path d="M44 196Q186 191 330 197L328 338Q188 344 42 338Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.5" stroke-linejoin="round"/>
+    <text x="60" y="228" class="label red">exec() / 裸 subprocess</text>
+    <path d="M294 208l20 20m0-20l-20 20" stroke="#b83b28" stroke-width="3.2" stroke-linecap="round"/>
+    <text x="60" y="262" class="code red">().__class__.__bases__[0]</text>
+    <text x="80" y="288" class="code red">.__subclasses__()</text>
+    <text x="60" y="320" class="body red">绕过 AST 黑名单直拿宿主机</text>
+  </g>
+
+  <!-- Isolation tier cheat card -->
+  <path d="M44 374Q186 369 330 374L328 730Q188 737 42 730Z" fill="#eef6fc" stroke="#255b8a" stroke-width="2.4" stroke-linejoin="round"/>
+  <path class="echo" d="M40 379L332 372 330 733 41 733Z"/>
+  <text x="62" y="410" class="hand sec blue">按场景选物理隔离档</text>
+
+  <text x="62" y="452" class="label green">① 公网多租户 SaaS（首选）</text>
+  <text x="62" y="480" class="body">Firecracker / E2B 独立内核微虚机</text>
+
+  <text x="62" y="524" class="label blue">② 企业内网私有化部署</text>
+  <text x="62" y="552" class="body">gVisor / Kata 用户态内核加固容器</text>
+
+  <text x="62" y="596" class="label amber">③ 仅限本机单用户 CLI</text>
+  <text x="62" y="624" class="body">Linux Landlock / macOS Seatbelt</text>
+
+  <path d="M56 660Q186 655 316 659l-2 48q-130-3-260 3Z" fill="#f5db88" opacity=".84"/>
+  <text x="186" y="690" text-anchor="middle" class="label" style="font-size:16.5px">铁律：单任务新建销毁，绝不复用</text>
+
+  <path class="wire" stroke="#255b8a" d="M336 490Q356 488 372 486" marker-end="url(#pen-blue)"/>
+
+  <!-- ==================== 中栏：一次性沙箱四面物理墙解剖 ==================== -->
+  <g transform="rotate(-0.4 674 436)">
+    <!-- Outer box shadow + vault frame (widened to 590px for generous 15px text fit) -->
+    <path d="M382 144Q676 137 972 146L976 738Q676 748 378 738Z" fill="#e7dbc0" stroke="#a6936c" stroke-width="1.4" transform="translate(8 9)"/>
+    <path d="M382 140Q676 135 970 140L968 732Q676 742 378 732Z" fill="#fffdf6" stroke="#3d5f78" stroke-width="3.0" stroke-linejoin="round"/>
+    <path class="echo" d="M378 145L973 138 971 735 378 735Z"/>
+    <!-- Tape label -->
+    <path d="M404 124q172-4 352 0l1 30q-174 4-354-1Z" fill="#92b2c0" opacity=".78"/>
+    <text x="580" y="145" text-anchor="middle" class="hand label">一次性微虚机 / 加固容器（四面硬墙）</text>
+
+    <!-- Inside top banner: runtime quotas -->
+    <path d="M402 170Q674 166 948 171L946 212Q674 216 400 212Z" fill="#f2efe6" stroke="#8b7d60" stroke-width="1.6" stroke-dasharray="6 4"/>
+    <text x="674" y="197" text-anchor="middle" class="code">非 root · drop ALL · 只读根 · CPU/内存/PID/超时/stdout 配额</text>
+
+    <!-- Wall 1: Kernel & FS -->
+    <path d="M402 228Q674 224 948 229L946 338Q674 343 400 338Z" fill="#fffdf9" stroke="#255b8a" stroke-width="2.2" stroke-linejoin="round"/>
+    <text x="420" y="258" class="hand label blue">边界 ① 文件挂载与内核加固</text>
+    <path d="M418 271Q674 268 932 272l-1 26q-256-2-514 2Z" fill="#ffe5e1" opacity=".82"/>
+    <text x="426" y="290" class="code red">× 挡掉：挂 docker.sock / .ssh / 读 /proc 偷守护内存</text>
+    <text x="420" y="324" class="body green">✓ 仅挂任务临时目录 · 禁提权与 SA Token · PR_SET_DUMPABLE=0</text>
+
+    <!-- Wall 2: Network & SSRF -->
+    <path d="M402 354Q674 350 948 355L946 464Q674 469 400 464Z" fill="#fffdf9" stroke="#b83b28" stroke-width="2.2" stroke-linejoin="round"/>
+    <text x="420" y="384" class="hand label red">边界 ② 默认断网 + 反云元数据 SSRF</text>
+    <path d="M418 397Q674 394 932 398l-1 26q-256-2-514 2Z" fill="#ffe5e1" opacity=".82"/>
+    <text x="426" y="416" class="code red">× 挡掉：169.254.169.254 / 100.100.100.200 / IPv6 元数据</text>
+    <text x="420" y="450" class="body green">✓ 默认 network=none；联网仅放 HTTPS 白名单 + IP 钉死 + 30x 复检</text>
+
+    <!-- Wall 3: Secret isolation (exact SandboxSecretBroker placeholder) -->
+    <path d="M402 480Q674 476 948 481L946 590Q674 595 400 590Z" fill="#fffdf9" stroke="#b57a1c" stroke-width="2.2" stroke-linejoin="round"/>
+    <text x="420" y="510" class="hand label amber">边界 ③ 环境变量剥离 + 密钥零入箱</text>
+    <path d="M418 523Q674 520 932 524l-1 26q-256-2-514 2Z" fill="#ffe5e1" opacity=".82"/>
+    <text x="426" y="542" class="code red">× 挡掉：宿主机 LLM_API_KEY 进 env，被 print(os.environ) 拖走</text>
+    <text x="420" y="576" class="body green">✓ 箱内只放绑定域名的随机占位符 ${sandbox.secret.v2.…}</text>
+
+    <!-- Wall 4: Artifact egress (accurate magic/UTF-8/CRC-32 check & airy bottom padding) -->
+    <path d="M402 606Q674 602 948 607L946 716Q674 721 400 716Z" fill="#fffdf9" stroke="#1e754c" stroke-width="2.2" stroke-linejoin="round"/>
+    <text x="420" y="636" class="hand label green">边界 ④ 产物回传出口安检</text>
+    <path d="M418 649Q674 646 932 650l-1 26q-256-2-514 2Z" fill="#ffe5e1" opacity=".82"/>
+    <text x="426" y="668" class="code red">× 挡掉：symlink 逃逸 / .html .svg XSS / 坏 ZIP 炸弹</text>
+    <text x="420" y="700" class="body green">✓ 逐级拒 symlink 与 URL · 白名单验魔数 / UTF-8 / ZIP CRC-32</text>
+  </g>
+
+  <!-- ==================== 右栏：密钥代理与产物安检 ==================== -->
+  <circle cx="1018" cy="158" r="18" fill="#d5f0df"/>
+  <path class="wire" stroke="#1e754c" d="M1000 158Q1002 140 1018 140Q1036 142 1036 158Q1034 176 1018 176Q1000 174 1000 158Z"/>
+  <text x="1018" y="165" text-anchor="middle" class="hand label green">2</text>
+  <text x="1048" y="168" class="hand sec">箱外代理与安检</text>
+
+  <!-- Arrow from Wall 3 cleanly landing at Secret Broker mid-left waist (y=362) -->
+  <path class="wire" stroke="#255b8a" d="M972 536Q994 468 1004 368" marker-end="url(#pen-blue)"/>
+
+  <!-- Secret Broker card -->
+  <path d="M1008 202Q1164 197 1320 202L1318 468Q1162 475 1006 468Z" fill="#fffdf6" stroke="#3d5f78" stroke-width="2.6" stroke-linejoin="round"/>
+  <path class="echo" d="M1004 207L1322 200 1320 471 1005 471Z"/>
+
+  <!-- Hand-drawn padlock icon -->
+  <g transform="translate(1026 222)" class="ink" stroke="#b57a1c">
+    <rect x="6" y="18" width="26" height="20" rx="4"/>
+    <path d="M12 18v-6a7 7 0 0 1 14 0v6"/>
+    <circle cx="19" cy="28" r="2" fill="#b57a1c"/>
+  </g>
+  <text x="1074" y="246" class="label amber">出站密钥代理</text>
+  <text x="1074" y="272" class="body">SandboxSecretBroker</text>
+
+  <path d="M1024 294h272" stroke="#c0b392" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text x="1026" y="326" class="body">① 沙箱带占位符发起 HTTPS 请求</text>
+  <text x="1026" y="356" class="code blue">Host == api.example.com ?</text>
+  <text x="1026" y="388" class="body">② 域名完全匹配才在箱外替换真密钥</text>
+  <path d="M1024 410Q1162 406 1298 410l-2 40q-136-3-274 3Z" fill="#f5db88" opacity=".82"/>
+  <text x="1036" y="436" class="label">箱内泄露 env 也只是废令牌！</text>
+
+  <!-- Arrow from Wall 4 to Artifact Result waist -->
+  <path class="wire" stroke="#1e754c" d="M972 658Q990 652 1002 642" marker-end="url(#pen-green)"/>
+
+  <!-- Bottom deliverable check card -->
+  <path d="M1008 506Q1164 501 1320 506L1318 730Q1162 737 1006 730Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.5" stroke-linejoin="round"/>
+  <text x="1028" y="544" class="hand sec green">出口交付与回收</text>
+  <text x="1028" y="586" class="code blue">✓ summary.csv（UTF-8 合规）</text>
+  <text x="1028" y="618" class="code blue">✓ chart.png（魔数校验通过）</text>
+  <text x="1028" y="650" class="code red">× evil.html / symlink（拦截）</text>
+  <path d="M1028 670h268" stroke="#9ec9ae" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text x="1028" y="702" class="body green">任务结束同步销毁微虚机与挂载卷</text>
+
+  <!-- Footer -->
+  <text x="50" y="806" class="body muted">对照实据：dify #48709/#46489 · deer-flow #9358/#9723 · pydantic-ai #18536 · E2B #2237 · snippets/code_sandbox_boundary_guard.py</text>
+</svg>

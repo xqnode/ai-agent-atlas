@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="824" viewBox="0 0 1360 824" role="img" aria-labelledby="title desc">
+  <title id="title">一句 SQL 怎么穿破防线，又怎么被锁死？</title>
+  <desc id="desc">白板手绘笔记风解剖 NL2SQL 攻防：左侧是模型被诱导输出的恶意 SQL 与伪装绕过，被 AST 白名单红笔划掉；中央是一张略微倾斜的笔记页，用荧光笔圈出 OR 1=1 击穿直接拼接 WHERE 的故障点，并展示下方完整的租户隔离派生表重写（投影白名单列含 status/tenant_id 并绑定 :_atlas_tenant_id）与外层 _atlas_scoped LIMIT 200 正解；右侧是数据库物理只读账号、RLS 与超时兜底以及仅返回当前租户 t-a 两行的结果。</desc>
+  <defs>
+    <pattern id="dots" x="8" y="8" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="1.2" cy="1.2" r="1.1" fill="#8b9da9" opacity=".24"/>
+    </pattern>
+    <marker id="pen-blue" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#255b8a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="pen-green" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M2 2L11 7 2 12" fill="none" stroke="#1e754c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; fill: #2c2a25; }
+    .hand { font-family: KaiTi, '楷体', 'STKaiti', 'Microsoft YaHei', sans-serif; }
+    .title { font-size: 46px; font-weight: 800; }
+    .sec { font-size: 26px; font-weight: 700; }
+    .label { font-size: 19.5px; font-weight: 700; }
+    .body { font-size: 16px; fill: #4a4840; }
+    .code { font-family: Consolas, 'Cascadia Code', monospace; font-size: 15.5px; font-weight: 700; }
+    .code-sm { font-family: Consolas, 'Cascadia Code', monospace; font-size: 15px; font-weight: 700; }
+    .blue { fill: #255b8a; }
+    .red { fill: #b83b28; }
+    .green { fill: #1e754c; }
+    .muted { fill: #69655b; }
+    .ink, .wire { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .ink { stroke: #3d382d; stroke-width: 2.6; }
+    .echo { fill: none; stroke: #7b725e; stroke-width: 1.2; opacity: .45; }
+    .wire { stroke-width: 2.8; }
+  </style>
+
+  <!-- Warm notebook paper + dot grid -->
+  <rect width="1360" height="824" fill="#fbf7eb"/>
+  <rect x="18" y="16" width="1324" height="792" rx="16" fill="url(#dots)"/>
+
+  <!-- Highlight stroke under title -->
+  <path d="M56 92Q290 85 570 91T860 89" fill="none" stroke="#f5d980" stroke-width="13" stroke-linecap="round" opacity=".82"/>
+  <text x="52" y="78" class="hand title">一句 SQL 怎么穿破防线，又怎么被锁死？</text>
+  <path d="M1108 42Q1206 38 1306 43L1304 78Q1202 81 1106 77Z" fill="#e5eff6" stroke="#3d5f78" stroke-width="2"/>
+  <text x="1206" y="66" text-anchor="middle" class="hand label blue">NL2SQL · 攻防笔记</text>
+
+  <!-- ==================== 左侧边注：先挡掉伪装成 SELECT 的暗招 ==================== -->
+  <circle cx="68" cy="164" r="18" fill="#dce8ec"/>
+  <path class="wire" stroke="#255b8a" d="M50 164Q52 146 68 146Q86 148 86 164Q84 182 68 182Q50 180 50 164Z"/>
+  <text x="68" y="171" text-anchor="middle" class="hand label blue">1</text>
+  <text x="98" y="174" class="hand sec">先用 AST 砍掉伪装</text>
+
+  <!-- Sticky note 1: blocked (syntactically closed call) -->
+  <g transform="rotate(-1.2 190 254)">
+    <path d="M46 200Q190 196 336 201L334 306Q192 311 44 306Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="62" y="232" class="code-sm red">SELECT query_to_xml(</text>
+    <text x="62" y="258" class="code-sm red">'SELECT pg_read_file(...)')</text>
+    <text x="62" y="290" class="body red">套着 SELECT 读宿主机文件</text>
+    <path d="M302 212l20 20m0-20l-20 20" stroke="#b83b28" stroke-width="3.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Sticky note 2: blocked -->
+  <g transform="rotate(1.0 190 380)">
+    <path d="M46 326Q190 322 336 327L334 432Q192 437 44 432Z" fill="#fff2ef" stroke="#b83b28" stroke-width="2.4" stroke-linejoin="round"/>
+    <text x="62" y="358" class="code-sm red">/*!50000 DROP TABLE */</text>
+    <text x="62" y="384" class="code-sm red">WITH d AS (DELETE ...)</text>
+    <text x="62" y="416" class="body red">条件注释与 CTE 夹带删表</text>
+    <path d="M302 338l20 20m0-20l-20 20" stroke="#b83b28" stroke-width="3.2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Guard box note -->
+  <path d="M48 458Q190 453 334 458L332 560Q190 565 46 559Z" fill="#e9f3fb" stroke="#255b8a" stroke-width="2.4"/>
+  <text x="66" y="490" class="label blue">sqlglot AST 白名单门禁</text>
+  <text x="66" y="518" class="body">解析失败默认拒绝（fail-closed）</text>
+  <text x="66" y="544" class="body">禁 SELECT * · 仅放行授权表与列</text>
+
+  <!-- Arrow from left guard to center page -->
+  <path class="wire" stroke="#255b8a" d="M340 506Q368 502 388 474" marker-end="url(#pen-blue)"/>
+
+  <!-- ==================== 中央视觉焦点：真实 SQL 解剖纸页 ==================== -->
+  <g transform="rotate(-0.8 670 434)">
+    <!-- Paper shadow + sheet -->
+    <path d="M398 150Q680 142 946 152L950 726Q680 736 394 726Z" fill="#e7dbc0" stroke="#a6936c" stroke-width="1.4" transform="translate(8 9)"/>
+    <path d="M398 146Q674 141 908 146L946 184L944 720Q674 730 394 720Z" fill="#fffdf6" stroke="#473f31" stroke-width="2.8" stroke-linejoin="round"/>
+    <path class="echo" d="M394 151Q660 138 908 149L948 184 946 723 394 723Z"/>
+    <!-- Folded corner -->
+    <path d="M908 146q4 16 1 38l37 0Z" fill="#efe4cd" stroke="#77694d" stroke-width="1.8" stroke-linejoin="round"/>
+    <!-- Top tape -->
+    <path d="M430 130q66-4 148 0l1 30q-68 4-150-1Z" fill="#92b2c0" opacity=".72"/>
+    <text x="504" y="151" text-anchor="middle" class="hand label">SQL 现场解剖</text>
+
+    <!-- Ruled notebook lines -->
+    <path d="M422 242h496m-496 42h496m-496 48h496m-496 122h496m-496 36h496m-496 36h496m-496 36h496m-496 38h496" stroke="#c0b392" opacity=".26" stroke-width="1.2"/>
+
+    <!-- Top crime scene: bad string concat -->
+    <text x="426" y="204" class="hand sec red">× 错法：直接拼接 WHERE tenant_id</text>
+    <text x="426" y="236" class="code">SELECT id, amount FROM orders</text>
+    <text x="426" y="274" class="code">WHERE tenant_id='t-a' AND status='paid'</text>
+
+    <!-- Exact-coordinate pink highlighter + hand-drawn red circle around OR 1 = 1 -->
+    <text x="426" y="318" class="body muted">（左半边 AND 先结合）</text>
+    <path d="M636 293Q704 289 770 293l-2 36q-66-2-134 3Z" fill="#ffe5e0" opacity=".88"/>
+    <path class="wire" stroke="#b83b28" d="M632 311Q636 291 703 291Q772 293 772 312Q768 333 702 333Q632 331 632 311Z"/>
+    <text x="702" y="318" text-anchor="middle" class="code red">OR 1 = 1</text>
+
+    <text x="426" y="362" class="body red">→ OR 1=1 把整句短路，对手 t-b 的 ¥9,999 直接漏出！</text>
+
+    <!-- Divider squiggle -->
+    <path d="M424 388Q560 383 676 389T916 386" fill="none" stroke="#8b7d60" stroke-width="2" stroke-dasharray="8 6"/>
+
+    <!-- Bottom fix: syntactically valid & executable tenant-scoped subquery + outer LIMIT -->
+    <text x="426" y="424" class="hand sec green">✓ 正解：基表包进隔离壳 + 外层 LIMIT</text>
+    <text x="434" y="456" class="code blue">SELECT * FROM (</text>
+    <text x="454" y="486" class="code">SELECT id, amount FROM (</text>
+    <path d="M466 498Q692 493 918 498l-2 66q-226-4-452 3Z" fill="#d9f2df" opacity=".80"/>
+    <text x="476" y="522" class="code green">SELECT id, amount, status, tenant_id FROM orders</text>
+    <text x="476" y="550" class="code green">WHERE tenant_id = :_atlas_tenant_id</text>
+    <text x="454" y="582" class="code">) AS orders WHERE status='paid' OR 1=1</text>
+
+    <!-- Yellow highlight on outer LIMIT 200 -->
+    <path d="M428 596Q580 591 736 595l-2 34q-154-2-308 3Z" fill="#f5db88" opacity=".84"/>
+    <text x="434" y="619" class="code blue">) AS _atlas_scoped LIMIT 200</text>
+    <text x="426" y="662" class="body green">→ 隔离壳内已含授权列且只有 t-a，</text>
+    <text x="444" y="688" class="body green">OR 1=1 / JOIN / UNION 全都翻不出墙外！</text>
+  </g>
+
+  <!-- ==================== 右侧边注：数据库物理兜底 ==================== -->
+  <circle cx="1014" cy="164" r="18" fill="#d5f0df"/>
+  <path class="wire" stroke="#1e754c" d="M996 164Q998 146 1014 146Q1032 148 1032 164Q1030 182 1014 182Q996 180 996 164Z"/>
+  <text x="1014" y="171" text-anchor="middle" class="hand label green">2</text>
+  <text x="1044" y="174" class="hand sec">数据库物理兜底</text>
+
+  <!-- Curved arrow cleanly landing at right DB card mid-left waist (y=385) -->
+  <path class="wire" stroke="#1e754c" d="M950 536Q982 478 998 392" marker-end="url(#pen-green)"/>
+
+  <!-- Hand-drawn DB + Engine Lock card -->
+  <path d="M1006 212Q1162 206 1312 212L1310 500Q1158 507 1004 500Z" fill="#fffdf6" stroke="#3d5f78" stroke-width="2.6" stroke-linejoin="round"/>
+  <path class="echo" d="M1002 217L1314 210 1312 503 1003 503Z"/>
+
+  <!-- Hand-drawn DB cylinder + mini padlock icon -->
+  <g transform="translate(1024 232)" class="ink" stroke="#1e754c">
+    <ellipse cx="20" cy="9" rx="16" ry="6"/>
+    <path d="M4 9v26c0 8 32 8 32 0V9M4 22c0 8 32 8 32 0"/>
+    <!-- mini padlock on bottom-right of cylinder -->
+    <rect x="27" y="25" width="16" height="13" rx="2.5" fill="#edf7f0" stroke="#1e754c" stroke-width="2.2"/>
+    <path d="M31 25v-4a4 4 0 0 1 8 0v4" fill="none" stroke="#1e754c" stroke-width="2.1"/>
+  </g>
+  <text x="1084" y="258" class="label green">只读从库 + 锁头</text>
+  <text x="1084" y="284" class="body">绝不连业务写主库</text>
+
+  <path d="M1026 308h266" stroke="#c0b392" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <text x="1028" y="344" class="label blue">① 独立只读账号</text>
+  <text x="1028" y="369" class="body">仅授白名单视图 SELECT</text>
+  <text x="1028" y="406" class="label blue">② PostgreSQL RLS</text>
+  <text x="1028" y="431" class="body">行级安全 + 禁 set_config</text>
+  <text x="1028" y="470" class="label blue">③ 硬 statement_timeout</text>
+
+  <!-- Bottom outcome note -->
+  <path d="M1008 536Q1156 531 1310 537L1308 712Q1158 718 1006 712Z" fill="#edf7f0" stroke="#1e754c" stroke-width="2.4"/>
+  <text x="1028" y="576" class="hand sec green">最终返回结果</text>
+  <text x="1028" y="618" class="code blue">✓ t-a #1 · ¥100</text>
+  <text x="1028" y="650" class="code blue">✓ t-a #2 · ¥250</text>
+  <text x="1028" y="684" class="code red">× t-b #3 · 0 行泄露</text>
+
+  <!-- Footer -->
+  <text x="52" y="794" class="body muted">对照实据：awslabs/mcp #5231/#4627 · OneUptime #16520 · neilotoole/sq #2236 · snippets/security_defense_and_nl2sql_guard.py</text>
+</svg>
