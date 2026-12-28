@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>日常查配置和复杂排障，分别用哪一档？ · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>RAG 召回近 100% 为何仍答错</div>
+  <span class="folio">06 / 06</span>
+</header>
+<main class="dense compact tight">
+<div><div class="kicker">生产选型　 /　 AnchorKB v1.0.2</div><h1>日常查配置和复杂排障，分别用哪一档？</h1><p class="lead">先按问题类型选入口，再看召回、拒答和延迟能否同时满足要求。</p></div>
+<section class="stage"><h2>同一快照下的四档消融</h2>
+<table>
+<tr><th>检索档位</th><th>可答 52 题</th><th>困难 35 题</th><th>平均耗时</th><th>每题 Token</th></tr>
+<tr><td>纯向量 Naive</td><td>91.35%</td><td>92.86%</td><td>2.64 s</td><td>1,206</td></tr>
+<tr><td>混合 Hybrid</td><td>95.51%</td><td>99.05%</td><td>3.33 s</td><td>1,404</td></tr>
+<tr><td>图谱 + Wiki</td><td>96.15%</td><td>100.00%</td><td>3.61 s</td><td>—</td></tr>
+<tr><td>智能体 Agentic</td><td>99.36%</td><td>99.05%</td><td>3.98 s</td><td>1,517</td></tr>
+</table><p>两列百分比均为 Recall@5。图谱 + Wiki 档的 Token 数原表未列。</p></section>
+<section class="steps"><h2>按查询形态分流</h2><article><h3><span class="num">01</span>纯向量用作基线，混合检索接日常配置和报错</h3><p>纯向量最快，但易漏报错码和跨文档关联。混合档实答 49 题，忠实度 92.04%，拒答准确率 78.57%，两项均为四档最高。</p></article>
+<article><h3><span class="num">02</span>两跳关系用图谱 + Wiki</h3><p>15 道两跳题正确性最高，达 72.93%。10 道综合题忠实度只有 72.5%，要核对冲突条款和原文引用。</p></article>
+<article><h3><span class="num">03</span>复杂排障按需开智能体</h3><p>精确事实正确性 93.24%，可保留完整的 8 步排障轨迹。比混合档多 0.65 秒和约 8% Token，实答 59 题的忠实度为 84.49%，需单查应拒题。</p></article></section>
+<section class="stage"><h2>这组数字能说明什么？</h2>
+<table>
+<tr><th>实验边界</th><th>适用范围</th></tr>
+<tr><td>版本</td><td>v1.2.0 加强标题召回与严格核引，未重跑 280 组实网问答。</td></tr>
+<tr><td>规模</td><td>PostgreSQL 18 单库，75 篇中文研发文档，1,297 个活跃切片，未测万级规模。</td></tr>
+<tr><td>抽提</td><td>离线模板切片按规则抽提，覆盖困难题 31/35。新上传走真实模型。</td></tr>
+<tr><td>题集</td><td>70 题曾多次复测，只做同快照横向比较，不能视为一次性盲测。</td></tr>
+</table></section>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · 企业级 RAG 消融与防错治理</span><span>程序员青戈 · 第 06 / 06 张</span></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>用固定流程还是自主循环？先定停机条件 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>生产级 12 模块系统设计</div>
+  <span class="folio">06 / 15</span>
+</header>
+<main>
+<div><div class="kicker">编排与模型 · 模块 04 / Orchestration 编排循环</div><h1>用固定流程还是自主循环？先定停机条件</h1></div>
+<section class="stage"><div class="row"><h2>按任务需要选择编排方式</h2><small>从简单到复杂，按需升级</small></div>
+<svg class="flow" width="780" height="124" viewBox="0 0 780 124">
+<rect x="2" y="2" width="164" height="120" rx="9" class="node"/>
+<text x="84" y="42" class="">单次调用</text>
+<text x="84" y="68" class="sub">一次就能完成</text>
+<text x="84" y="94" class="sub">无需额外编排</text>
+<rect x="206" y="2" width="164" height="120" rx="9" class="node"/>
+<text x="288" y="42" class="">链式与路由</text>
+<text x="288" y="68" class="sub">步骤固定或</text>
+<text x="288" y="94" class="sub">任务类型明确</text>
+<rect x="410" y="2" width="164" height="120" rx="9" class="decision"/>
+<text x="492" y="42" class="">有界状态图</text>
+<text x="492" y="68" class="sub">业务分支可控</text>
+<text x="492" y="94" class="sub">可暂停与恢复</text>
+<rect x="614" y="2" width="164" height="120" rx="9" class="node"/>
+<text x="696" y="42" class="">自由循环</text>
+<text x="696" y="68" class="sub">探索任务根据</text>
+<text x="696" y="94" class="sub">结果调整下一步</text>
+</svg>
+</section>
+<div class="line note"><strong>业务选型</strong><div>企业业务优先考虑有界状态图。已有案例的节点数如下。<br>知识库 6 个，数据分析 9 个，长任务协作 11 个。</div></div>
+<section class="stage"><div class="row"><h2>一次循环如何继续或退出</h2><small></small></div>
+<svg class="flow" width="780" height="326" viewBox="0 0 780 326">
+<rect x="2" y="2" width="164" height="84" rx="9" class="node"/>
+<text x="84" y="37" class="">Context</text>
+<text x="84" y="63" class="sub">读取当前状态</text>
+<path class="wire" d="M171 44H201m-6 -5l6 5 -6 5"/>
+<rect x="206" y="2" width="164" height="84" rx="9" class="node"/>
+<text x="288" y="37" class="">LLM</text>
+<text x="288" y="63" class="sub">决定下一步</text>
+<path class="wire" d="M375 44H405m-6 -5l6 5 -6 5"/>
+<rect x="410" y="2" width="164" height="84" rx="9" class="node"/>
+<text x="492" y="37" class="">Tools</text>
+<text x="492" y="63" class="sub">受控执行</text>
+<path class="wire" d="M579 44H609m-6 -5l6 5 -6 5"/>
+<rect x="614" y="2" width="164" height="84" rx="9" class="decision"/>
+<text x="696" y="37" class="">Verify</text>
+<text x="696" y="63" class="sub">代码验真</text>
+<path class="wire" d="M696 92V154H84V92m-5 6l5-6 5 6"/>
+<text x="390" y="132" class="sub">未达标且可继续 · 写回状态，进入下一轮</text>
+<text x="390" y="202" class="">满足退出条件时，按原因返回以下状态</text>
+<rect x="2" y="226" width="234.66666666666666" height="96" rx="9" class="pass"/>
+<text x="119.33333333333333" y="267" class="">Done · 完成</text>
+<text x="119.33333333333333" y="293" class="sub">测试或规则验证通过</text>
+<rect x="272.66666666666663" y="226" width="234.66666666666666" height="96" rx="9" class="node"/>
+<text x="389.99999999999994" y="267" class="">Blocked · 暂停</text>
+<text x="389.99999999999994" y="293" class="sub">缺少依据，向人提问</text>
+<rect x="543.3333333333333" y="226" width="234.66666666666666" height="96" rx="9" class="stop"/>
+<text x="660.6666666666666" y="267" class="">Limit · 强停</text>
+<text x="660.6666666666666" y="293" class="sub">步数、耗时或费用触顶</text>
+</svg>
+</section>
+<div class="line bad"><strong>重复报错</strong><div>同一操作连续出现相同错误时立即停机，避免反复调用工具消耗预算。</div></div>
+<div class="cols rules"><div><b>步数有上限</b><small>把最大步数写进代码，防止循环无限执行。</small></div><div><b>耗时和费用分别计数</b><small>任一上限触发就停机，无需等待其他条件。</small></div><div><b>完成要有证据</b><small>用单测或业务规则验收，不能只凭模型自述。</small></div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 四层 12 模块生产级架构体系</span><span>程序员青戈 · 第 06 / 15 张</span></footer>
+</div>
+</body>
+</html>

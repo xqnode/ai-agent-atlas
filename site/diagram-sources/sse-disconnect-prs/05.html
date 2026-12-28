@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>回答被截断，为什么下游却收到 stop？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>SSE 断连与流式静默截断 PR 拆解</div>
+  <span class="folio">05 / 06</span>
+</header>
+<main class="dense">
+<div><div class="kicker">流式结束态 · HKUDS/LightRAG #5251 / #5252</div><h1>回答被截断，为什么下游却收到 stop？</h1><p class="lead">上游给出了长度限制信号。适配层漏掉它，下游就可能把半截回答当成完整结果。</p></div>
+<section class="stage"><h2>#5251 · OpenAI Responses 只记警告，丢了截断状态</h2><svg width="770" height="112" viewBox="0 0 770 112"><g transform="translate(0 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">已输出部分文本</text><text class="sub" x="113.66666666666667" y="78">delta</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(271.33333333333337 0)"><rect class="stop" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">response.incomplete</text><text class="sub" x="113.66666666666667" y="78">max_output_tokens</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(542.6666666666667 0)"><rect class="pass" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">补发截断尾标</text><text class="sub" x="113.66666666666667" y="78">TruncatedResponse("")</text></g></svg><p class="lead">尾标是 str 的子类。拼接时不增加文字，下游仍能用 is_truncated_response(chunk) 识别截断。普通空串缺少这层类型信息。</p></section>
+<section class="stage"><h2>#5252 · Gemini 在内容帧后还可能发纯用量包</h2><svg width="770" height="112" viewBox="0 0 770 112"><g transform="translate(0 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">内容帧</text><text class="sub" x="113.66666666666667" y="78">思考或正文</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(271.33333333333337 0)"><rect class="decision" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">末条内容帧</text><text class="sub" x="113.66666666666667" y="78">MAX_TOKENS</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(542.6666666666667 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">尾随用量包</text><text class="sub" x="113.66666666666667" y="78">candidates = None</text></g></svg><div class="compact"><article><h3><span class="num">01</span>记住已经发生的截断</h3><p>旧逻辑漏判 MAX_TOKENS。命中后将 length_limited 置为 True，后续帧不能清零。</p></article>
+<article><h3><span class="num">02</span>先处理剩余内容</h3><p>刷出跨帧解码缓冲，若思考标签仍打开，先补齐 &lt;/think&gt;。</p></article>
+<article><h3><span class="num">03</span>最后发出截断尾标</h3><p>yield TruncatedResponse("")，下游传递 done_reason="length"，跳过完整答案缓存。</p></article></div></section>
+<div class="cols"><div><h3>为什么不直接抛异常？</h3><p>已输出正文或思考时要保留部分结果。仅在 OpenAI Responses 零输出截断分支抛出 EmptyTruncatedResponseError。</p></div><div><h3>故意改错，检查测试能否发现</h3><p>把尾标换成普通空串，2 项测试失败。把 Gemini 状态改为逐帧覆盖，尾随用量包用例立即失败。</p></div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第三卷 · 流式断连止损与真实开源 PR</span><span>程序员青戈 · 第 05 / 06 张</span></footer>
+</div>
+</body>
+</html>
+

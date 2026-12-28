@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>建好 LLM Wiki，还需要搜原文吗？ · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 长期记忆 4 层架构与防投毒</div>
+  <span class="folio">04 / 08</span>
+</header>
+<main class="dense compact tight">
+<div><div class="kicker">建库取舍　 /　 Wiki、原文搜索与成本</div><h1>建好 LLM Wiki，还需要搜原文吗？</h1><p class="lead">Anthropic 的 Stainless 企业库评测覆盖约 35 万个文件、4.2 亿 Token 和 25 道题。</p></div>
+<section class="stage"><h2>大库先用 Wiki 缩小范围，再查原文</h2>
+<table>
+<tr><th>检索方式</th><th>得分</th><th>实际取舍</th></tr>
+<tr><td>仅离线 Wiki</td><td>13% → 48%</td><td>投入 128M Token，编出 222 页、12,893 条链接，仍漏长尾原话。</td></tr>
+<tr><td>仅搜索</td><td>稳定在 53%</td><td>局部查证直接，跨文档反复搜索消耗较大。</td></tr>
+<tr><td>Wiki + 搜索</td><td>54% → 61%</td><td>先导航再核实，每题节省约 20,000 Token。</td></tr>
+</table></section>
+<div class="line ask"><strong>独立样本</strong><div>24 道并购题中，超半数需跨文档整合、计算或判断，该子集参考 Wiki 得 87%，纯搜索得 73%。Harvey LAB 的 57 条评分标准多可单文直查，建 Wiki 无明显增益。</div></div>
+<section class="stage"><h2>Quickstart　·　为什么回本要 240 问或 19,000 问？</h2>
+<p>8 份披露文件共 2.8 MB。单次实录约 23 分钟、16 美元，基准平均建库成本约 19 美元。</p><div class="cols"><div><b>约 240 问　·　同时换模型</b>Haiku 5.5 读 Wiki 每问 0.0056 美元，<br>Sonnet 5.5 搜原文每问 0.086 美元。</div><div><b>约 19,000 问　·　同用 Haiku 5.5</b>前一组约 15 倍单次成本差包含换模型收益。固定模型后，只靠预编纂省得少。</div></div></section>
+<section class="steps"><h2>三类编纂事故，分别怎么处理？</h2><article><h3><span class="num">01</span>体积膨胀　·　115 KB 变成 203 KB</h3><p>Harvey LAB 的 10 份原文编成 68 页、255 链，体积增至 1.77 倍。设膨胀告警与单文件上限（如 100 KB），仅抽实体关系和指针。</p></article>
+<article><h3><span class="num">02</span>并发覆盖　·　57 条事实只剩 41 条</h3><p>4 个 Agent 同写 provisions.md 丢了 16 条。按源分区独写、逐字引用，单写者汇总后恢复 57/57。</p></article>
+<article><h3><span class="num">03</span>先引用后建页　·　38 页留下 9 条断链</h3><p>脚本扫描全图断链和孤立页，再做二次巩固。补上 3 个导航页后，共 41 页、278 条链接。</p></article></section>
+<div class="line note"><strong>建库前</strong><div>估算查询频次和重编成本。频繁大改会抵消收益，小型集中语料要单独评估。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · Agent 记忆分层与安全边界</span><span>程序员青戈 · 第 04 / 08 张</span></footer>
+</div>
+</body>
+</html>

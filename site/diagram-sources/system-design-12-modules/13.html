@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>一次任务慢在哪、贵在哪、错在哪？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>生产级 12 模块系统设计</div>
+  <span class="folio">13 / 15</span>
+</header>
+<main>
+<div><div class="kicker">运行与治理 · 模块 11 / Observability 观测与成本</div><h1>一次任务慢在哪、贵在哪、错在哪？</h1></div>
+<section class="stage"><div class="row"><h2>按任务号串联每一步</h2><small>Trace ID 贯穿全程</small></div>
+<svg class="flow" width="780" height="86" viewBox="0 0 780 86">
+<rect x="2" y="2" width="164" height="82" rx="9" class="node"/>
+<text x="84" y="36" class="">检索召回</text>
+<text x="84" y="62" class="sub">耗时与命中 ID</text>
+<path class="wire" d="M171 43H201m-6 -5l6 5 -6 5"/>
+<rect x="206" y="2" width="164" height="82" rx="9" class="decision"/>
+<text x="288" y="36" class="">模型推理</text>
+<text x="288" y="62" class="sub">Token 与费用</text>
+<path class="wire" d="M375 43H405m-6 -5l6 5 -6 5"/>
+<rect x="410" y="2" width="164" height="82" rx="9" class="node"/>
+<text x="492" y="36" class="">工具执行</text>
+<text x="492" y="62" class="sub">入参与错误码</text>
+<path class="wire" d="M579 43H609m-6 -5l6 5 -6 5"/>
+<rect x="614" y="2" width="164" height="82" rx="9" class="node"/>
+<text x="696" y="36" class="">核引输出</text>
+<text x="696" y="62" class="sub">总耗时与状态</text>
+</svg>
+<p>用独立事务写入 model_calls、query_traces 或 agent_run_steps，业务回滚仍保留失败轨迹与用量。</p></section>
+<section class="stage"><div class="row"><h2>每次调用要记录什么？</h2><small></small></div>
+<table><tr><th>字段</th><th>记录与控制</th></tr><tr><td>Latency · 延迟</td><td>首字耗时、各节点耗时与任务总耗时</td></tr><tr><td>Tokens · 用量</td><td>输入、缓存命中与输出 Token，估算调用费用</td></tr><tr><td>Errors · 错误</td><td>区分超时、校验失败与越权</td></tr><tr><td>Budget · 预算</td><td>按任务和账号设单次与每日上限，触顶熔断</td></tr></table></section>
+<section class="stage"><div class="row"><h2>文档与图片缓存 · 本机仿真对照</h2><small>2 笔询价 × 3 份附件 × 9 个字段</small></div>
+<svg class="flow" width="780" height="96" viewBox="0 0 780 96">
+<rect x="2" y="2" width="234.66666666666666" height="92" rx="9" class="node"/>
+<text x="119.33333333333333" y="41" class="">无缓存基线</text>
+<text x="119.33333333333333" y="67" class="sub">6 次调用，19.173 秒</text>
+<path class="wire" d="M241.66666666666666 48H267.66666666666663m-6 -5l6 5 -6 5"/>
+<rect x="272.66666666666663" y="2" width="234.66666666666666" height="92" rx="9" class="decision"/>
+<text x="389.99999999999994" y="41" class="">按哈希复用抽取结果</text>
+<text x="389.99999999999994" y="67" class="sub">命中 3 份附件缓存</text>
+<path class="wire" d="M512.3333333333333 48H538.3333333333333m-6 -5l6 5 -6 5"/>
+<rect x="543.3333333333333" y="2" width="234.66666666666666" height="92" rx="9" class="pass"/>
+<text x="660.6666666666666" y="41" class="">缓存命中后</text>
+<text x="660.6666666666666" y="67" class="sub">3 次调用，3.594 秒</text>
+</svg>
+<p>模型调用减半，处理耗时下降约 81%，不含外部等待。</p></section>
+<div class="line note"><strong>字段核对</strong><div>固定规则与多模态 Agent 的字段正确数分别为 18 / 54 和 54 / 54。</div></div>
+<div class="line ask"><strong>费用控制</strong><div>按任务和账号限制 Token 与费用，异常循环触及预算上限时立即停止。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 四层 12 模块生产级架构体系</span><span>程序员青戈 · 第 13 / 15 张</span></footer>
+</div>
+</body>
+</html>

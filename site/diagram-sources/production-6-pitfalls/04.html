@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>用户只批了一次，服务重启后会写两份吗？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 上线必防 6 大事故流程图</div>
+  <span class="folio">04 / 08</span>
+</header>
+<main class="">
+<div><div class="kicker">事故 03 · 高危写入</div><h1>用户只批了一次，服务重启后会写两份吗？</h1></div>
+<div class="line ask"><strong>审批前</strong><div>MCP 仅开放只读工具，禁改价格和库存。interrupt() 暂停并持久化待批状态，用户取消就跳过整组动作。</div></div>
+<section class="stage"><h2>两段短事务管理确认状态，业务写入单独提交</h2>
+<svg class="flow" width="780" height="250" viewBox="0 0 780 250">
+<rect class="node" x="2" y="4" width="224" height="80" rx="9"/>
+<text x="114" y="37.5" class="">行锁抢占确认</text>
+<text x="114" y="62.5" class="sub">confirming，租期 120 秒</text>
+<path class="wire" d="M236 44H264m-7 -6l7 6-7 6"/>
+<rect class="decision" x="274" y="4" width="232" height="80" rx="9"/>
+<text x="390" y="37.5" class="">放锁后恢复流程</text>
+<text x="390" y="62.5" class="sub">按 action_key 唯一写入</text>
+<path class="wire" d="M516 44H544m-7 -6l7 6-7 6"/>
+<rect class="node" x="554" y="4" width="224" height="80" rx="9"/>
+<text x="666" y="37.5" class="">核对租期与持有者</text>
+<text x="666" y="62.5" class="sub">写终态后再删检查点</text>
+<path class="wire" d="M114 95V149m-6 -7l6 7 6-7"/>
+<path class="wire" d="M390 95V149m-6 -7l6 7 6-7"/>
+<path class="wire" d="M666 95V149m-6 -7l6 7 6-7"/>
+<rect class="stop" x="2" y="159" width="224" height="86" rx="9"/>
+<text x="114" y="195.5" class="">他人确认返 403</text>
+<text x="114" y="220.5" class="sub">本人并发连点返 409</text>
+<rect class="stop" x="274" y="159" width="232" height="86" rx="9"/>
+<text x="390" y="195.5" class="">同组后续步骤失败</text>
+<text x="390" y="220.5" class="sub">外层事务整组回滚</text>
+<rect class="stop" x="554" y="159" width="224" height="86" rx="9"/>
+<text x="666" y="195.5" class="">旧实例迟到</text>
+<text x="666" y="220.5" class="sub">禁止覆盖新实例的状态</text>
+</svg>
+</section>
+<div><h2>进程在哪一步崩溃，决定恢复时从哪里接手</h2><div class="entry"><b>批准后尚未执行</b><p>租期到期回收，传 None 按已落盘的决定恢复。界面进入 recovery_only，只提供恢复入口，避免误导用户重新选择。</p></div>
+<div class="entry"><b>已提交但未存档</b><p>唯一键冲突用 SAVEPOINT 隔离。在 MySQL 可重复读下，用 SELECT FOR UPDATE 做当前读，复用原记录。</p></div>
+<div class="entry"><b>终态回写失败</b><p>先查业务表，已提交的动作不能标成回滚。补写终态成功后才清理检查点。全程持锁等待模型会占满连接池，增加死锁风险。</p></div>
+</div><div class="line good"><strong>MySQL 8.0</strong><div>电商项目用两表检查点恢复。5 路并发确认，1 次 200、4 次 409，报告和预警各写入 1 条，检查点清零。</div></div>
+<div class="line note"><strong>采购草稿</strong><div>PostgreSQL 条件更新抢占 ordering，此后取消返 409。用 idempotency_key 和 SHA-256 摘要防重，崩溃后按键找回草稿。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第五卷 · 生产事故防线与排障手册</span><span>程序员青戈 · 第 04 / 08 张</span></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>4 项上线检查，怎么用回归测试守住？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>SSE 断连与流式静默截断 PR 拆解</div>
+  <span class="folio">06 / 06</span>
+</header>
+<main>
+<div><div class="kicker">上线自查 · 流式接口 Code Review</div><h1>4 项上线检查，怎么用回归测试守住？</h1><p class="lead">用离线异常流验证资源是否释放、销毁能否结束、下游能否识别不完整的答案。</p></div>
+<section class="grid"><div><h3>01　服务端断连</h3><b class="accent">LightRAG #5196</b><p>模拟发送背压、响应头失败和等待上游时断连。保护清理，隔离取消，补关未消费的流。</p></div><div><h3>02　客户端销毁</h3><b class="accent">TanStack/ai #2492</b><p>每次订阅透传 AbortSignal。销毁时先标记 disposed，再 abort()，最后等 return()。用超时测试暴露挂起。</p></div><div><h3>03　调用层退出</h3><b class="accent">CowAgent #4352 / #4379</b><p>逐条覆盖 6 种退出路径。重试先关旧响应，提前退出关内层生成器。遇到 [DONE] 立即 break，不能再读心跳。</p></div><div><h3>04　长度截断</h3><b class="accent">LightRAG #5251 / #5252</b><p>识别 max_output_tokens 和 MAX_TOKENS。保留截断状态，刷完缓冲再发尾标，透传 length 并跳过完整答案缓存。</p></div></section>
+<section class="stage"><h2>离线回归 · 不需要调用真实模型</h2><article><h3><span class="num">01</span>改前先复现</h3><p>模拟背压断连、挂起读取、[DONE] 后的心跳和尾随用量包，确认旧代码测试失败。</p></article>
+<article><h3><span class="num">02</span>做最小修复，检查关键断言</h3><p>关闭恰好 1 次，销毁在 200 ms 测试窗口内完成，截断尾标类型正确。</p></article>
+<article><h3><span class="num">03</span>故意撤掉保护</h3><p>删掉 abort()、让尾包覆盖状态或用普通空串替换尾标。若测试仍通过，复查输入和断言。</p></article></section>
+<div class="line note"><strong>工程边界</strong><div>及时关闭上游响应能减少本机连接句柄和并发槽位被占用的风险。远端是否立即停止推理和计费，取决于服务商实现。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第三卷 · 流式断连止损与真实开源 PR</span><span>程序员青戈 · 第 06 / 06 张</span></footer>
+</div>
+</body>
+</html>

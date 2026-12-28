@@ -88,7 +88,7 @@ const heroDemos = [
     id: 'rag-acl',
     label: 'RAG 租户隔离',
     tone: 'orchestration',
-    cmd: 'python starters/01-rag-hybrid-acl/run_demo.py',
+    cmd: 'python starters/01-rag-hybrid-acl/demo.py --offline',
     badge: 'L1 · 检索防越权',
     traces: [
       { tag: 'SQL', text: 'WHERE tenant_id = :ctx 前置过滤，跨租户泄露 = 0', status: 'ok' },
@@ -104,7 +104,7 @@ const heroDemos = [
     id: 'hitl',
     label: 'HITL 审批幂等',
     tone: 'safety',
-    cmd: 'python starters/02-agent-hitl-idempotent/run_demo.py',
+    cmd: 'python starters/02-agent-hitl-idempotent/demo.py',
     badge: 'L3 · 写操作防重',
     traces: [
       { tag: 'PAUSE', text: '高危退款写库触发代码级暂停，绝不靠 Prompt 软约束', status: 'guard' },
@@ -198,23 +198,23 @@ const starters = [
   {
     id: 's1',
     label: '模板 01 · RAG 隔离',
-    file: 'starters/01-rag-hybrid-acl/run_demo.py',
-    cmd: 'python starters/01-rag-hybrid-acl/run_demo.py',
-    code: `# 查询层前置租户隔离 + BM25/向量 RRF 融合 + 句级引用校验
-results = hybrid_search(query="ORD-9042 退款规则", tenant_id="tenant_a", top_k=3)
+    file: 'starters/01-rag-hybrid-acl/demo.py',
+    cmd: 'python starters/01-rag-hybrid-acl/demo.py --offline',
+    code: `# 查询层前置租户隔离 + BM25/向量 RRF 融合 + 10 题分组离线评测
+results = hybrid_search(query="ERR-4092 报错处理", tenant_id="tenant_a", top_k=3)
 assert all(doc.tenant_id == "tenant_a" for doc in results)
-# Output: Hit@3 = 100.0% | cross_tenant_leaks = 0 | ungrounded_claims = 0`,
+# Output: Hit@3 = 5/5 (MRR=1.0) | cross_tenant_leaks = 0 | empty_recall = 2/2`,
     route: '/starters/01-rag-hybrid-acl/',
   },
   {
     id: 's2',
     label: '模板 02 · HITL 幂等',
-    file: 'starters/02-agent-hitl-idempotent/run_demo.py',
-    cmd: 'python starters/02-agent-hitl-idempotent/run_demo.py',
-    code: `# 代码层审批暂停 + 单事务幂等锁（8 线程并发压测仅执行 1 次写库）
-decision = gate.submit_write(idempotency_key="refund:ORD-9042", amount=260)
-assert ledger.committed_count("refund:ORD-9042") == 1
-# Output: threads=8 | executed=1 | deduplicated=7 | stale_evidence_blocked=1`,
+    file: 'starters/02-agent-hitl-idempotent/demo.py',
+    cmd: 'python starters/02-agent-hitl-idempotent/demo.py',
+    code: `# 代码层审批暂停 + 单事务幂等锁（8 线程并发压测仅落单 1 次）
+decision = gate.submit_write(idempotency_key="req-0001", quantity=2)
+assert ledger.committed_count("req-0001") == 1
+# Output: threads=8 | committed=1 | replayed=7 | stale_evidence=aborted_stale`,
     route: '/starters/02-agent-hitl-idempotent/',
   },
   {

@@ -1,0 +1,36 @@
+.plate {
+  --plate-accent: #8E4E30;
+  --plate-wash: #E6C7B3;
+  --plate-tint: #F9F1EC;
+  --plate-tint-border: #E5CFC0;
+}
+.lead { margin-top: 10px; font-size: 20px; color: var(--secondary) }
+.stage .row { margin-bottom: 12px }
+.stage .row h2 { margin: 0 }
+svg .decision { stroke-width: 1 }
+svg .label { fill: var(--plate-accent); font-size: 16px; font-weight: 500 }
+svg .sub { font-size: 16px }
+.boundary { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; padding: 0 4px }
+.boundary h3 { margin-bottom: 6px }
+.boundary p { color: var(--secondary); text-wrap: pretty }
+.line strong { min-width: 82px; text-align: center }
+.line div { text-wrap: pretty }
+.cover h1 { font-size: 40px }
+.cover .stage { padding: 20px 24px }
+.cover .row small { font-size: 17px }
+.cover section + section { margin-top: 16px; padding-top: 16px }
+.cover article { display: grid; grid-template-columns: 275px 1fr; align-items: center; min-height: 68px }
+.cover article b, .cover article small { display: block }
+.cover article b { font-size: 19px }
+.cover article small { font-size: 15px }
+.cover .stage h2 { color: var(--plate-accent) }
+.cover .stage .row { margin-bottom: 4px }
+.cover article span { display: grid; grid-template-columns: 1fr 40px 1fr 40px 1fr; align-items: center; justify-items: center }
+.cover article i { font-style: normal; font-size: 17px; background: white; width: 100%; text-align: center; padding: 7px 0; border: 1px solid var(--rule); border-radius: 8px }
+.cover article i:nth-of-type(2) { background: var(--plate-tint); border-color: var(--plate-tint-border); color: var(--plate-accent) }
+.cover article svg { color: var(--plate-accent) }
+main:not(.cover) .line { padding-block: 11px }
+main:not(.cover) .stage { padding-block: 14px }
+main:not(.cover) .stage > svg { width: 718px; height: 448px }
+.cover article { min-height: 64px }
+.cover .stage { padding-block: 16px }

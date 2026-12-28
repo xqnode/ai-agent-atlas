@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>「卖得最好」到底怎么算？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 运行全流程与 3 道工程闸门</div>
+  <span class="folio">02 / 08</span>
+</header>
+<main>
+<div><div class="kicker">拆解需求 · 第一关 / 先定口径</div><h1>「卖得最好」到底怎么算？</h1><p class="lead">上海店昨天只卖了这两款商品。用不同的指标排名，第一名就会变。</p></div>
+<section class="stage"><h2>上海店 · 昨日销售明细</h2><table><tr><th>商品</th><th>支付件数</th><th>实收金额</th></tr>
+<tr><td>白色杯子</td><td>128 件</td><td>2,400 元</td></tr>
+<tr><td>黑色水壶</td><td>125 件</td><td>3,600 元</td></tr></table></section>
+<div class="cols"><div><h3>按支付件数排名</h3><p>白色杯子领先<div class="big">128 件 &gt; 125 件</div></p></div><div><h3>按实收金额排名</h3><p>黑色水壶领先<div class="big">3,600 元 &gt; 2,400 元</div></p></div></div>
+<div class="line ask"><strong>先追问</strong><div>「你想按哪种指标算？要扣掉退款吗？」</div></div>
+<section class="stage"><h2>模型能读懂一句话，为什么还要问？</h2><article><h3><span class="num">01</span>Prompt · 给模型的指令</h3><p>「查昨天卖得最好的商品」交代了任务，没说该按哪个指标排。</p></article>
+<article><h3><span class="num">02</span>Token · 模型处理文本的单位</h3><p>一句指令可以拆成多个词元。数清词元，也无法替用户选统计口径。</p></article></section>
+<div class="line note"><strong>用户确认</strong><div>按净销量算，查上海店。只写草稿。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第二卷 · Agent 全链路执行与工程闸门</span><span>程序员青戈 · 第 02 / 08 张</span></footer>
+</div>
+</body>
+</html>

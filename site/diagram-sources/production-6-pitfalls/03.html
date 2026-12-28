@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>挡住跨库读取，也要找得到小库里的资料 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 上线必防 6 大事故流程图</div>
+  <span class="folio">03 / 08</span>
+</header>
+<main class="">
+<div><div class="kicker">事故 02 · 多租户 RAG</div><h1>挡住跨库读取，也要找得到小库里的资料</h1></div>
+<div class="line bad"><strong>事故现场</strong><div>先把机密切片交给模型，再用提示词要求保密，数据已经越界。共享索引只取一批近邻再过滤，又可能漏掉有权看的文档。</div></div>
+<section class="stage"><h2>五处查询带权限条件，两处耗时操作后重新核权</h2>
+<svg class="flow" width="780" height="250" viewBox="0 0 780 250">
+<rect class="node" x="2" y="4" width="224" height="80" rx="9"/>
+<text x="114" y="37.5" class="">短只读事务</text>
+<text x="114" y="62.5" class="sub">取 allowed_kb_ids</text>
+<path class="wire" d="M236 44H264m-7 -6l7 6-7 6"/>
+<rect class="decision" x="274" y="4" width="232" height="80" rx="9"/>
+<text x="390" y="37.5" class="">远端重排返回</text>
+<text x="390" y="62.5" class="sub">新快照重新加载切片</text>
+<path class="wire" d="M516 44H544m-7 -6l7 6-7 6"/>
+<rect class="node" x="554" y="4" width="224" height="80" rx="9"/>
+<text x="666" y="37.5" class="">SSE 内容帧发送前</text>
+<text x="666" y="62.5" class="sub">guard() 复核权限</text>
+<path class="wire" d="M114 95V149m-6 -7l6 7 6-7"/>
+<path class="wire" d="M390 95V149m-6 -7l6 7 6-7"/>
+<path class="wire" d="M666 95V149m-6 -7l6 7 6-7"/>
+<rect class="stop" x="2" y="159" width="224" height="86" rx="9"/>
+<text x="114" y="195.5" class="">库不存在或无权</text>
+<text x="114" y="220.5" class="sub">统一返回 403</text>
+<rect class="stop" x="274" y="159" width="232" height="86" rx="9"/>
+<text x="390" y="195.5" class="">撤权或删档</text>
+<text x="390" y="220.5" class="sub">撤权返 403，失效片剔除</text>
+<rect class="stop" x="554" y="159" width="224" height="86" rx="9"/>
+<text x="666" y="195.5" class="">流中发现撤权</text>
+<text x="666" y="220.5" class="sub">报错，拦后续内容和 done</text>
+</svg>
+<div class="entry"><b>SQL 读侧过滤</b><p>向量、全文、图谱、Wiki 和轨迹查询都限定 kb_id，只取 live_chunks。删档或切版在同一事务生效，回读轨迹也复核原切片。</p></div>
+<div class="entry"><b>检查点边界</b><p>仅用仍有效的授权切片作答。撤权在下一个检查点被发现，citations 与 done 之间没有独立检查。</p></div>
+</section>
+<div class="cols"><div><h3>28 组越权题，泄露 0 组</h3><p>7 道题各跑 4 档。检查越权切片、越权库和 3 枚金丝雀令牌，模型仅 11 次明确拒答。</p><p>各档拒答次数分别为纯向量 2、混合 5、图谱加 Wiki 3、智能体 1，每档共 7 次。</p></div><div><h3>小库 Top-5 召回从 0.08 到 0.96</h3><p>共享 HNSW 的 ef_search 为 40，候选可能都来自无权库。短事务内开启迭代扫描，继续寻找授权近邻。</p><p>专项基准共 4,000 条向量，目标库占 1%，取 5 次查询的均值。</p></div></div><div class="line note"><strong>仅当前事务</strong><div><code>SET LOCAL hnsw.iterative_scan = relaxed_order</code></div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第五卷 · 生产事故防线与排障手册</span><span>程序员青戈 · 第 03 / 08 张</span></footer>
+</div>
+</body>
+</html>

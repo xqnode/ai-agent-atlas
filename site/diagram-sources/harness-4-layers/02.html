@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>查物流超时了，重试几次就该停？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent Harness 工程 4 层架构</div>
+  <span class="folio">02 / 07</span>
+</header>
+<main class="compact">
+<div><div class="kicker">第 1 层 · 执行循环与预算</div><h1>查物流超时了，重试几次就该停？</h1>
+<p class="lead">工单 ORD-9042 用了 4 步。第 2 步遇到一次 504，底座在这一步内部重试。</p></div>
+<section class="stage"><h2>任务开始时，先给代码设 4 个上限</h2><div class="cols"><div><h3>模型决策</h3><span class='metric'>6 步</span></div><div><h3>总耗时</h3><span class='metric'>30 s</span></div><div><h3>Token 预算</h3><span class='metric'>16,000</span></div><div><h3>只读重试</h3><span class='metric'>2 次</span></div></div></section>
+<section class="stage"><h2>每轮先检查剩余预算，再让模型提出动作</h2><div class="route"><div class=""><b>模型提议</b><small>选工具、填参数</small></div><svg width="22" height="16" viewBox="0 0 22 16"><path class="wire" d="M1 8H20M14 2L20 8L14 14"/></svg><div class="focus"><b>底座检查</b><small>验权、执行或拒绝</small></div><svg width="22" height="16" viewBox="0 0 22 16"><path class="wire" d="M1 8H20M14 2L20 8L14 14"/></svg><div class=""><b>回写结果</b><small>返回数据或拒绝原因</small></div></div><p>任务未完成且预算充足时，带着结果进入下一轮。工具重试也要计入总耗时。</p></section>
+<section><h2>模拟执行记录</h2><table><tr><th>步数</th><th>模型提出的动作</th><th>底座的处理结果</th></tr>
+<tr><td>01 / 06</td><td>查订单 ORD-9042</td><td>取回键盘 180 元、数据线 80 元，合计 260 元。</td></tr>
+<tr><td>02 / 06</td><td>查两件商品的物流</td><td>遇到 504，退避后重试 1 次，取回物流状态。</td></tr>
+<tr><td>03 / 06</td><td>调用 <code>refund(260)</code></td><td>权限门禁拒绝整单退款，记录原因并返回模型。</td></tr>
+<tr><td>04 / 06</td><td>改为按子单处理</td><td>80 元提交受理，180 元建审批单并挂起。</td></tr></table></section>
+<div class="line note"><strong>提前停止</strong><div>连续用相同参数调用且没有进展，就换策略或转人工。任一预算耗尽时，停止调用，列出已确认的事实和仍缺的信息。</div></div>
+<div class="line bad"><strong>写入超时</strong><div>退款可能已经受理。先按幂等键查流水，不能沿用只读查询的重试策略。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第四卷 · Agent Harness 确定性运行底座</span><span>程序员青戈 · 第 02 / 07 张</span></footer>
+</div>
+</body>
+</html>

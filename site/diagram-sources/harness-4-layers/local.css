@@ -1,0 +1,48 @@
+.plate {
+  --plate-accent: #524482;
+  --plate-wash: #C8C1DE;
+  --plate-tint: #F2EFFA;
+  --plate-tint-border: #D1CBE6;
+}
+main { text-wrap: pretty }
+h1 { text-wrap: balance }
+.lead { margin-top: 9px; font-size: 20px; color: var(--secondary) }
+.hero h1 { font-size: 41px; margin: 0 }
+.stage { padding: 21px 22px }
+.stage h2 { margin-bottom: 16px }
+.route { display: flex; align-items: center; gap: 9px; color: var(--plate-accent) }
+.route > div { flex: 1; padding: 17px 2px; text-align: center; border: 1px solid var(--strong-rule); border-radius: 9px; background: white; color: var(--ink) }
+.route .focus { background: var(--plate-tint); border-color: var(--plate-tint-border); color: var(--plate-accent) }
+.route small, .cols small { display: block; margin-top: 5px }
+.stage > p { margin-top: 15px; color: var(--secondary) }
+table { width: 100%; border-collapse: collapse; font-size: 18px }
+td, th { padding: 15px 12px; border-bottom: 1px solid var(--rule); text-align: left }
+th { background: var(--stone); color: var(--secondary); font-size: 16px }
+td:first-child { color: var(--plate-accent); font-weight: 600; white-space: nowrap }
+section > h2 + table { margin-top: 15px }
+.cols > div:first-child { padding-left: 0 }
+.cols > div:last-child { padding-right: 0 }
+.cols h3 { color: var(--plate-accent); margin-bottom: 7px }
+.steps article { padding: 17px 0 }
+.steps p { font-size: 18px }
+.dual { display: grid; grid-template-columns: 1fr 1fr; gap: 24px }
+.dual h2 { color: var(--plate-accent) }
+.dual article { padding: 15px 0; border-top: 1px solid var(--rule) }
+.dual p { margin-top: 5px; color: var(--secondary) }
+code { font-size: 17px }
+.red { color: #9E3E30 }
+.green { color: #245540 }
+.metric { font: 600 28px/1.4 var(--mono); color: var(--plate-accent) }
+.bar { display: grid; grid-template-columns: 115px 1fr 155px; align-items: center; gap: 17px; margin: 12px 0 }
+.bar i { background: #E7E5DE; border-radius: 4px; overflow: hidden }
+.bar i:before { content: ""; display: block; width: var(--value); height: 16px; background: var(--plate-accent) }
+.bar.old i:before { background: var(--plate-wash) }
+.bar b { text-align: right; font-family: var(--mono) }
+.matrix td { font-size: 17px; padding: 13px 10px }
+.matrix b { display:block; margin-bottom: 3px }
+.audit { display:grid; grid-template-columns: 1fr 1fr; gap: 20px 26px }
+.audit b { display:block; color:var(--plate-accent); margin-bottom:4px }
+.compact td, .compact th { padding: 9px 10px; font-size: 17px }
+.compact .steps article { padding: 10px 0 }
+.steps article:last-child { border: 0; padding-bottom: 0 }
+.stage .steps article:first-child { padding-top: 0 }

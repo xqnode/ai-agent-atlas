@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>上下文窗口怎么分，才能给回答留足空间？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>生产级 12 模块系统设计</div>
+  <span class="folio">03 / 15</span>
+</header>
+<main>
+<div><div class="kicker">输入与知识 · 模块 01 / Context 上下文工程</div><h1>上下文窗口怎么分，才能给回答留足空间？</h1></div>
+<div class="line ask"><strong>每轮输入</strong><div>固定指令与工具定义放在最前面，保持前缀字节不变。<br>把当前时间等动态信息放在后面，提高 KV 缓存命中率。</div></div>
+<section class="stage"><div class="row"><h2>单轮窗口从左到右排布</h2><small>位置示意，宽度不代表配额</small></div>
+<svg class="flow" width="780" height="153" viewBox="0 0 780 153">
+<rect x="2" y="2" width="164" height="88" rx="9" class="decision"/>
+<text x="84" y="39" class="">固定指令与工具</text>
+<text x="84" y="65" class="sub">稳定前缀</text>
+<rect x="206" y="2" width="164" height="88" rx="9" class="node"/>
+<text x="288" y="39" class="">任务锚点</text>
+<text x="288" y="65" class="sub">目标与待办</text>
+<rect x="410" y="2" width="164" height="88" rx="9" class="node"/>
+<text x="492" y="39" class="">动态输入</text>
+<text x="492" y="65" class="sub">摘要、证据与引用</text>
+<rect x="614" y="2" width="164" height="88" rx="9" class="decision"/>
+<text x="696" y="39" class="">输出预留</text>
+<text x="696" y="65" class="sub">降低截断风险</text>
+<path class="wire" d="M3 100v10h161v-10M208 100v10h364v-10M616 100v10h161v-10"/>
+<text x="84" y="140" class="sub">尽量保持不变</text>
+<text x="390" y="140" class="sub">按窗口占比触发压缩，保留任务目标</text>
+<text x="695" y="140" class="sub">不被输入挤占</text>
+</svg>
+</section>
+<section class="stage"><div class="row"><h2>三类动态输入，分别处理后再入窗</h2><small></small></div>
+<svg class="flow" width="780" height="326" viewBox="0 0 780 326">
+<rect x="2" y="2" width="234.66666666666666" height="60" rx="9" class="node"/>
+<text x="119.33333333333333" y="38" class="">长对话历史</text>
+<rect x="272.66666666666663" y="2" width="234.66666666666666" height="60" rx="9" class="node"/>
+<text x="389.99999999999994" y="38" class="">知识与记忆</text>
+<rect x="543.3333333333333" y="2" width="234.66666666666666" height="60" rx="9" class="node"/>
+<text x="660.6666666666666" y="38" class="">长工具返回</text>
+<path class="wire" d="M119 68V102m-5 -6l5 6 5-6"/>
+<path class="wire" d="M119 203V237m-5 -6l5 6 5-6"/>
+<path class="wire" d="M390 68V102m-5 -6l5 6 5-6"/>
+<path class="wire" d="M390 203V237m-5 -6l5 6 5-6"/>
+<path class="wire" d="M661 68V102m-5 -6l5 6 5-6"/>
+<path class="wire" d="M661 203V237m-5 -6l5 6 5-6"/>
+<rect x="2" y="109" width="234.66666666666666" height="88" rx="9" class="decision"/>
+<text x="119.33333333333333" y="146" class="">Compact · 滚动压缩</text>
+<text x="119.33333333333333" y="172" class="sub">压缩早期闲聊</text>
+<rect x="272.66666666666663" y="109" width="234.66666666666666" height="88" rx="9" class="decision"/>
+<text x="389.99999999999994" y="146" class="">Select · 按需筛选</text>
+<text x="389.99999999999994" y="172" class="sub">只取相关片段</text>
+<rect x="543.3333333333333" y="109" width="234.66666666666666" height="88" rx="9" class="decision"/>
+<text x="660.6666666666666" y="146" class="">Offload · 外部转存</text>
+<text x="660.6666666666666" y="172" class="sub">原始大表写到外部</text>
+<rect x="2" y="244" width="234.66666666666666" height="80" rx="9" class="node"/>
+<text x="119.33333333333333" y="277" class="">滚动摘要 + 近几轮</text>
+<text x="119.33333333333333" y="303" class="sub">保留关键决策</text>
+<rect x="272.66666666666663" y="244" width="234.66666666666666" height="80" rx="9" class="node"/>
+<text x="389.99999999999994" y="277" class="">命中片段 + 原出处</text>
+<text x="389.99999999999994" y="303" class="sub">按来源回查</text>
+<rect x="543.3333333333333" y="244" width="234.66666666666666" height="80" rx="9" class="node"/>
+<text x="660.6666666666666" y="277" class="">简短摘要 + 引用 ID</text>
+<text x="660.6666666666666" y="303" class="sub">需要时再读原表</text>
+</svg>
+</section>
+<div class="line note"><strong>压缩边界</strong><div>压缩前后核对目标、已做的决定和未完成项，避免下一轮丢失进度。</div></div>
+<div class="line bad"><strong>常见失误</strong><div>把整篇文档或整张工具结果表塞进窗口，挤掉生成回答所需的预算。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 四层 12 模块生产级架构体系</span><span>程序员青戈 · 第 03 / 15 张</span></footer>
+</div>
+</body>
+</html>

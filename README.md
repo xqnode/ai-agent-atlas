@@ -9,20 +9,21 @@
 <p>面向 AI 应用开发学习、求职（校招 / 实习 / 后端转岗）与企业级业务落地的常青中文工程手册。<br>不讲空泛概念科普，只放<strong>一读就懂、拿来即抄、克隆 3 分钟跑通</strong>的体系资料与经过验证的代码模板。</p>
 
 <p>
-  <a href="https://atlas.codenice.cn/"><img src="https://img.shields.io/badge/在线阅读站-atlas.codenice.cn-144334?style=flat-square&logo=bookstack&logoColor=white" alt="在线阅读站"></a>
-  <a href="https://github.com/xqnode/ai-agent-atlas/stargazers"><img src="https://img.shields.io/github/stars/xqnode/ai-agent-atlas?style=flat-square&logo=github&color=215946" alt="GitHub Stars"></a>
+  <a href="https://atlas.codenice.cn/"><img src="https://img.shields.io/badge/在线阅读站-atlas.codenice.cn-3B5588?style=flat-square&logo=bookstack&logoColor=white" alt="在线阅读站"></a>
+  <a href="https://github.com/xqnode/ai-agent-atlas/stargazers"><img src="https://img.shields.io/github/stars/xqnode/ai-agent-atlas?style=flat-square&logo=github&color=2C5E66" alt="GitHub Stars"></a>
   <a href="https://github.com/xqnode/ai-agent-atlas/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/xqnode/ai-agent-atlas/ci.yml?style=flat-square&label=CI" alt="CI"></a>
-  <a href="llms.txt"><img src="https://img.shields.io/badge/AI_可读-llms.txt-C57A29?style=flat-square" alt="llms.txt"></a>
-  <img src="https://img.shields.io/badge/Python-3.10%2B-144334?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/Deps-零重依赖-2A6451?style=flat-square" alt="Zero Heavy Dependencies">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-52665C?style=flat-square" alt="MIT License"></a>
-  <a href="https://ai.codenice.cn/?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas"><img src="https://img.shields.io/badge/延伸实战-ai.codenice.cn-102837?style=flat-square" alt="青戈AI小栈"></a>
+  <a href="llms.txt"><img src="https://img.shields.io/badge/AI_可读-llms.txt-524482?style=flat-square" alt="llms.txt"></a>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3B5588?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/Deps-零重依赖-2C634A?style=flat-square" alt="Zero Heavy Dependencies">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-55524C?style=flat-square" alt="MIT License"></a>
+  <a href="https://ai.codenice.cn/?utm_source=github&utm_medium=atlas&utm_campaign=ai-agent-atlas"><img src="https://img.shields.io/badge/延伸实战-ai.codenice.cn-181817?style=flat-square" alt="青戈AI小栈"></a>
 </p>
 
 <p>
   <a href="https://atlas.codenice.cn/">在线阅读站</a> ·
   <a href="book/README.md">全书 6 卷地图</a> ·
-  <a href="diagrams/system-design-12-modules/README.md">12 模块图鉴</a> ·
+  <a href="diagrams/README.md">14 套图鉴（107 张）</a> ·
+  <a href="snippets/README.md">21 段防坑源码</a> ·
   <a href="starters/01-rag-hybrid-acl/README.md">3 分钟模板</a> ·
   <a href="interview/top-20-questions.md">面试与简历</a> ·
   <a href="llms.txt">llms.txt</a>
@@ -31,7 +32,7 @@
 </div>
 
 > [!TIP]
-> **怎么用最省时间？** 本手册按 **四层 12 模块生产架构** 组织（涵盖 Context、RAG、Memory、编排、多智能体、模型路由、流式审批、Tools & MCP、安全沙箱、Harness、观测成本与离线评测，RAG 归位到知识体系内部）。推荐使用 [**在线阅读站（支持全文搜索与图鉴点击放大）**](https://atlas.codenice.cn/)；如果使用 Claude Code / Codex / Cursor，可直接喂入 [`llms.txt`](llms.txt) 快速索引全仓。
+> **怎么用最省时间？** 本手册按 **四层 12 模块生产架构** 组织（涵盖 Context、RAG、Memory、编排、多智能体、模型路由、流式审批、Tools & MCP、安全沙箱、Harness、观测成本与离线评测，RAG 归位到知识体系内部）。推荐使用 [**在线阅读站（支持中文分词锚点搜索、21 段站内源码高亮直读、一键复制 Markdown 喂给 AI 与全屏图鉴灯箱）**](https://atlas.codenice.cn/)；如果使用 Claude Code / Codex / Cursor，可直接喂入 [`llms.txt`](llms.txt) 快速索引全仓。
 
 ## 速通路线
 
@@ -162,10 +163,10 @@ python starters/01-rag-hybrid-acl/demo.py
 
 本仓库随一线工程实践持续迭代，欢迎右上角 **Star** 关注后续里程碑发布（变更明细见 [CHANGELOG.md](CHANGELOG.md)）：
 
-- [x] `v1.0.0` **（已发布）**：6 卷目录体系 + Docsify 零构建在线书架 + `llms.txt` 与 CI 自动化门禁 + 12 模块图鉴（15 张）+ 简历改写（7 张）+ 2 套零依赖可跑模板 + 3 段开源 PR 防坑代码 + 20 题速答
-- [ ] `v2.0.0` **（下一期）**：12 篇核心章节完整深挖正文（大白话拆透大厂前沿机制）+ 80+ 张高清工程图鉴融入章节（Context & KV Cache、RAG 高召回排障、Memory 4 层、运行全流程、8 种核心模式、SSE 断连 PR、Harness 4 层、Eval Harness）
-- [ ] `v2.1.0` **（规划中）**：按症状速查《生产故障排障手册》、6 份即抄生产模板库（`templates/`）、扩充版模块化高频面试追问与 `llms-full.txt`
-- [ ] `v3.0.0` **（规划中）**：新增 2 套免 Key 3 分钟可跑模板（KV Cache 双水位滞回折叠、轻量 Eval Harness）与 2 段防坑封装（NL2SQL AST 护栏、Agent 无进展熔断）
+- [x] `v1.0.0` **（已发布）**：6 卷目录体系 + `llms.txt` 与 CI 自动化门禁 + 2 套零依赖免 Key 模板 + 20 题高频面试速答
+- [x] `v1.5.0` **（已完成）**：第 01～10 章完整生产级深度正文（30 张手绘工程图）+ 21 段真实开源 PR 防坑源码 + 独立 VitePress 在线阅读站（`atlas.codenice.cn`，中文分词锚点搜索 / 站内源码高亮 / 一键复制 Markdown）+ 14 套共 107 张统一矿物编辑风高清图鉴全量重绘
+- [ ] `v2.0.0` **（推进中）**：补齐第 11～12 章完整正文（可观测追踪与 Token 成本治理、离线评测 Eval Harness），达成 12 篇核心章节全完稿
+- [ ] `v2.1.0` **（规划中）**：按症状速查《生产故障排障手册》、即抄生产模板库（`templates/`）、扩充版模块化高频面试追问与 `llms-full.txt`
 
 ## 架构拆解与延伸实战
 

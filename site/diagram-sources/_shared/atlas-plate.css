@@ -1,0 +1,81 @@
+/* Override the four mineral tokens on .plate for each volume. */
+:root {
+  --plate-accent: #2C5E66;
+  --plate-wash: #BFD6D8;
+  --plate-tint: #EEF5F6;
+  --plate-tint-border: #C4DCDD;
+  --ink: #141413;
+  --secondary: #524F49;
+  --muted: #7D7970;
+  --paper: #FAF9F7;
+  --stone: #F5F4EF;
+  --rule: #E7E5DE;
+  --strong-rule: #D6D3C9;
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box }
+body, h1, h2, h3, p { margin: 0 }
+.plate {
+  width: 900px; height: 1200px; overflow: hidden; padding: 26px 40px 22px;
+  display: flex; flex-direction: column; background: #fff; color: var(--ink);
+  font: 400 18px/1.6 "Inter","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC",-apple-system,sans-serif;
+}
+header, footer, .brand, .row, .line, .index { display: flex; align-items: center }
+header, footer, .row, .index { justify-content: space-between }
+header { height: 44px; border-bottom: 1px solid #ECEAE4; font-size: 16px }
+.brand { gap: 10px; color: var(--secondary) }
+.brand b { color: var(--ink) }
+code, .folio, .num, .index b { font-family: var(--mono) }
+.folio { letter-spacing: 1px; color: var(--secondary) }
+footer { height: 36px; margin-top: auto; border-top: 1px solid #ECEAE4; padding-top: 9px; font-size: 14px; color: var(--secondary) }
+main { height: 1072px; padding: 24px 0; display: flex; flex-direction: column; justify-content: space-between }
+main > * { flex: none }
+h1 { font-size: 36px; line-height: 1.4; letter-spacing: -.6px; margin-top: 6px }
+h2 { font-size: 22px; line-height: 1.5 }
+h3 { font-size: 20px }
+b, strong, h3 { font-weight: 600 }
+small { font-size: 16px; color: var(--secondary) }
+.kicker, .tag, .index b, .accent { color: var(--plate-accent); font-weight: 600 }
+.kicker { font-size: 17px }
+.tag { background: var(--plate-tint); border: 1px solid var(--plate-tint-border); border-radius: 30px; font-size: 15px; padding: 4px 14px }
+.num { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--plate-accent); color: white; font-size: 16px; margin-right: 12px }
+.line { padding: 14px 18px; gap: 12px; border: 1px solid; border-radius: 10px; text-wrap: pretty }
+.line > svg, .line > strong { flex: none }
+.bad { color: #9E3E30; background: #FCF4F2; border-color: #ECD4CC }
+.good { color: #245540; background: #F1F7F4; border-color: #CBE0D5 }
+.ask { color: #3D3A35; background: #F6F5F0; border-color: #E4E1D8 }
+.note { color: var(--plate-accent); background: var(--plate-tint); border-color: var(--plate-tint-border) }
+del { text-decoration: line-through 1px #C5887D }
+.ask strong { font-size: 16px; border: 1px solid var(--strong-rule); padding: 2px 9px; border-radius: 6px }
+.stage { background: var(--paper); border-radius: 14px; padding: 18px 20px }
+.stage > svg, .flow { display: block; margin: 0 auto; color: var(--plate-accent) }
+.stage h2 { margin-bottom: 12px }
+svg text { fill: var(--ink); font-size: 18px; text-anchor: middle; font-weight: 600 }
+svg .sub { font-size: 16px; font-weight: 400; fill: var(--secondary) }
+svg .code { font: 16px var(--mono) }
+svg tspan.code { fill: inherit }
+svg .node { fill: white; stroke: var(--strong-rule) }
+svg .decision { fill: var(--plate-tint); stroke: var(--plate-accent); stroke-width: 1.5 }
+svg .pass { fill: #F1F7F4; stroke: #CBE0D5 }
+svg .stop { fill: #FCF4F2; stroke: #ECD4CC }
+svg .pass + text { fill: #245540 }
+svg .stop + text { fill: #9E3E30 }
+svg .wire { stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linejoin: round; stroke-linecap: round }
+.cols { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 14px }
+.cols > div { padding: 0 16px }
+.cols > div + div { border-left: 1px solid var(--strong-rule) }
+.stack { display: grid; gap: 12px }
+.cover h1 { font-size: 43px; margin: 0 }
+.cover p { color: var(--secondary); margin-top: 10px; font-size: 21px }
+.cover .stage { padding: 22px 24px }
+.cover section + section { margin-top: 22px; border-top: 1px solid var(--rule); padding-top: 19px }
+.cover .line { padding: 10px 18px; font-size: 19px }
+.cover .good { font-weight: 500 }
+.cover .flow { margin-left: 17px }
+.index { font-size: 15px; color: var(--secondary); border-top: 1px solid var(--plate-wash); padding-top: 16px }
+.index b { font-size: 16px }
+.steps article, .check { padding: 20px 0; border-bottom: 1px solid var(--rule) }
+.steps p { margin: 6px 0 0 44px; color: var(--secondary) }
+.check .line { font-size: 17px; padding: 13px; gap: 8px }
+.check .row { margin-top: 16px; display: grid; grid-template-columns: 335px 1fr; gap: 12px }
+.check h3 { font-size: 21px }

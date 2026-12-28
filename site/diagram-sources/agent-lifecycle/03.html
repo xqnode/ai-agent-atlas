@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>模型这一轮能看到什么？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 运行全流程与 3 道工程闸门</div>
+  <span class="folio">03 / 08</span>
+</header>
+<main>
+<div><div class="kicker">组织上下文 · 第一关 / 先定口径</div><h1>模型这一轮能看到什么？</h1><p class="lead">用户确定了指标，应用还得把店铺的计算规则交给模型。</p></div>
+<div class="line ask"><strong>当前要求</strong><div>「按净销量算，查上海店。只写草稿。」</div></div>
+<section class="stage"><h2>准备本轮输入</h2><article><h3><span class="num">01</span>Context · 当前上下文</h3><p>放入用户问题、已确认的条件、可用工具说明和取回的资料。</p></article>
+<article><h3><span class="num">02</span>Memory · 可选的历史偏好</h3><p>用户以前喜欢两行简报。如果这次要求写成一段，就按这次的要求写。</p></article>
+<article><h3><span class="num">03</span>RAG · 检索增强生成</h3><p>需要核对口径时，从店铺指标说明中检索定义，再依据定义组织回答。</p></article></section>
+<section class="stage"><h2>这家店如何定义净销量？</h2><svg width="770" height="112" viewBox="0 0 770 112"><g transform="translate(0 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">按商品统计</text><text class="sub" x="113.66666666666667" y="78">昨天支付的件数</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(271.33333333333337 0)"><rect class="decision" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">扣除已退款件数</text><text class="sub" x="113.66666666666667" y="78">只看这批订单</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(542.6666666666667 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">得到净销量</text><text class="sub" x="113.66666666666667" y="78">按件数比较高低</text></g></svg></section>
+<div class="line note"><strong>截止时间</strong><div>退款只统计到昨天结束。今天才发生的退款不计入这份简报。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第二卷 · Agent 全链路执行与工程闸门</span><span>程序员青戈 · 第 03 / 08 张</span></footer>
+</div>
+</body>
+</html>

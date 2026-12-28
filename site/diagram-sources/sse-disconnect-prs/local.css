@@ -1,0 +1,43 @@
+.plate {
+  --plate-accent: #2C634A;
+  --plate-wash: #BAD2C4;
+  --plate-tint: #EDF5F0;
+  --plate-tint-border: #C4DDD0;
+}
+main { font-size:18px; text-wrap:pretty }
+.lead {color:var(--secondary);margin-top:10px}
+.stage {padding:24px}
+.stage h2 {margin-bottom:16px}
+article {padding:18px 0}
+article + article {border-top:1px solid var(--strong-rule)}
+article p {margin:5px 0 0 44px;color:var(--secondary)}
+article:last-child {padding-bottom:0}
+article:first-child {padding-top:0}
+h3 {font-size:21px}
+.cols {margin:0}
+.cols > div:first-child {padding-left:0}
+.cols > div:last-child {padding-right:0}
+.cols p {margin-top:9px}
+.cols h3,.key {color:var(--plate-accent)}
+.line {padding:17px 20px}
+.line strong {min-width:82px}
+table {width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+td,th {padding:15px 12px;border-bottom:1px solid var(--strong-rule)}
+th {background:var(--stone);font-size:17px;color:var(--secondary)}
+td:first-child {font-weight:600}
+code,pre {font: 17px/1.65 var(--mono)}
+pre {margin:10px 0 0}
+.big {font:600 30px/1.5 var(--mono);color:var(--plate-accent);margin-top:12px}
+.grid {display:grid;grid-template-columns:1fr 1fr;gap:26px 32px}
+.grid div {border-top:1px solid var(--plate-wash);padding-top:14px}
+.grid p {margin-top:8px}
+.compact td {padding:10px 8px}
+.compact article {padding:12px 0}
+.quote {font-size:26px;line-height:1.8;margin:18px 0}
+nav b {margin-right:6px}
+
+.dense .stage {padding:16px 24px}
+.dense .stage h2 {margin-bottom:10px}
+.dense .line {padding:12px 18px}
+.dense .compact article {padding:9px 0}
+.dense pre {line-height:1.5}

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>下单请求已发出，进程崩溃后怎么续跑？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>生产级 12 模块系统设计</div>
+  <span class="folio">12 / 15</span>
+</header>
+<main>
+<div><div class="kicker">运行与治理 · 模块 10 / Harness 断点恢复</div><h1>下单请求已发出，进程崩溃后怎么续跑？</h1></div>
+<div class="line ask"><strong>故障现场</strong><div>查库和审批都已完成。第 3 步发出下单请求后，进程在收到回执前崩溃，外部订单可能已经生效。</div></div>
+<section class="stage"><div class="row"><h2>每步持久化，重启后从检查点恢复</h2><small></small></div>
+<svg class="flow" width="780" height="482" viewBox="0 0 780 482">
+<text x="187" y="26" class="">执行步骤</text>
+<text x="593" y="26" class="">外部关系库与订单接口</text>
+<rect x="2" y="48" width="370" height="81" rx="9" class="node"/>
+<text x="187" y="81.5" class="">步骤 1 · 查库汇总完成</text>
+<text x="187" y="107.5" class="sub">保存当前状态</text>
+<path class="wire" d="M377 88.5H403m-6 -5l6 5 -6 5"/>
+<rect x="408" y="48" width="370" height="81" rx="9" class="node"/>
+<text x="593" y="81.5" class="">Checkpoint #1</text>
+<text x="593" y="107.5" class="sub">步骤 1 输出与状态快照</text>
+<path class="wire" d="M187 135V157m-5 -6l5 6 5-6"/>
+<rect x="2" y="163" width="370" height="81" rx="9" class="node"/>
+<text x="187" y="196.5" class="">步骤 2 · 审批通过</text>
+<text x="187" y="222.5" class="sub">保存批准依据</text>
+<path class="wire" d="M377 203.5H403m-6 -5l6 5 -6 5"/>
+<rect x="408" y="163" width="370" height="81" rx="9" class="node"/>
+<text x="593" y="196.5" class="">Checkpoint #2</text>
+<text x="593" y="222.5" class="sub">审批凭证与拟执行单据</text>
+<path class="wire" d="M187 250V272m-5 -6l5 6 5-6"/>
+<rect x="2" y="278" width="370" height="81" rx="9" class="stop"/>
+<text x="187" y="311.5" class="">步骤 3 · 外部下单中断</text>
+<text x="187" y="337.5" class="sub">回执未知，先查单</text>
+<path class="wire" d="M377 318.5H403m-6 -5l6 5 -6 5"/>
+<rect x="408" y="278" width="370" height="81" rx="9" class="decision"/>
+<text x="593" y="311.5" class="">用原业务 ID 查单</text>
+<text x="593" y="337.5" class="sub">已生效就沿用已有结果</text>
+<path class="wire" d="M593 365V387m-5 -6l5 6 5-6"/>
+<rect x="2" y="393" width="370" height="84" rx="9" class="pass"/>
+<text x="187" y="428" class="">步骤 3 · 幂等续跑</text>
+<text x="187" y="454" class="sub">核对结果，记录完成状态</text>
+<path class="wire" d="M403 435H377m6 -5l-6 5 6 5"/>
+<rect x="408" y="393" width="370" height="84" rx="9" class="node"/>
+<text x="593" y="428" class="">仅未生效时进入此分支</text>
+<text x="593" y="454" class="sub">沿用原来的外部幂等键重试</text>
+</svg>
+</section>
+<section class="stage"><div class="row"><h2>恢复时按顺序核对</h2><small></small></div>
+<svg class="flow" width="780" height="84" viewBox="0 0 780 84">
+<rect x="2" y="2" width="234.66666666666666" height="80" rx="9" class="decision"/>
+<text x="119.33333333333333" y="35" class="">读取检查点</text>
+<text x="119.33333333333333" y="61" class="sub">跳过已完成的步骤 1、2</text>
+<path class="wire" d="M241.66666666666666 42H267.66666666666663m-6 -5l6 5 -6 5"/>
+<rect x="272.66666666666663" y="2" width="234.66666666666666" height="80" rx="9" class="node"/>
+<text x="389.99999999999994" y="35" class="">核对外部副作用</text>
+<text x="389.99999999999994" y="61" class="sub">查明订单是否已生效</text>
+<path class="wire" d="M512.3333333333333 42H538.3333333333333m-6 -5l6 5 -6 5"/>
+<rect x="543.3333333333333" y="2" width="234.66666666666666" height="80" rx="9" class="node"/>
+<text x="660.6666666666666" y="35" class="">沿用同一 ID</text>
+<text x="660.6666666666666" y="61" class="sub">仅在未生效时重新下单</text>
+</svg>
+</section>
+<div class="line note"><strong>两处防重</strong><div>本地写入用数据库唯一索引防重。外部下单使用幂等键，并通过查单确认结果。</div></div>
+<div class="line bad"><strong>恢复边界</strong><div>检查点写入外部关系库。只存在进程内存里，崩溃后就无法据此恢复。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 四层 12 模块生产级架构体系</span><span>程序员青戈 · 第 12 / 15 张</span></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>模型怎么分流，遇到限流又该怎么切换？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>生产级 12 模块系统设计</div>
+  <span class="folio">08 / 15</span>
+</header>
+<main>
+<div><div class="kicker">编排与模型 · 模块 06 / Model Router 模型路由</div><h1>模型怎么分流，遇到限流又该怎么切换？</h1></div>
+<section class="stage"><div class="row"><h2>先分能力，再按复杂度选模型</h2><small></small></div>
+<svg class="flow" width="780" height="248" viewBox="0 0 780 248">
+<rect x="172" y="2" width="436" height="66" rx="9" class="decision"/>
+<text x="390" y="28" class="">按任务选择能力</text>
+<text x="390" y="54" class="sub">对话、嵌入、视觉或重排</text>
+<path class="wire" d="M187 92.5H593"/>
+<path class="wire" d="M390 74V92.5"/>
+<path class="wire" d="M187 92.5V111m-5 -6l5 6 5-6"/>
+<path class="wire" d="M593 92.5V111m-5 -6l5 6 5-6"/>
+<rect x="2" y="118" width="370" height="127" rx="9" class="node"/>
+<text x="187" y="148.5" class="">Fast Tier · 轻量模型</text>
+<text x="187" y="174.5" class="sub">低延迟，优先考虑成本</text>
+<text x="187" y="200.5" class="sub">意图路由、问题改写</text>
+<text x="187" y="226.5" class="sub">字段提取与摘要</text>
+<rect x="408" y="118" width="370" height="127" rx="9" class="node"/>
+<text x="593" y="148.5" class="">Strong Tier · 主力模型</text>
+<text x="593" y="174.5" class="sub">复杂推理，优先考虑准确性</text>
+<text x="593" y="200.5" class="sub">规划多步任务、生成 SQL</text>
+<text x="593" y="226.5" class="sub">跨文档综合与多模态核对</text>
+</svg>
+</section>
+<section class="stage"><div class="row"><h2>瞬时异常怎么处理</h2><small>Retry &amp; Fallback</small></div>
+<svg class="flow" width="780" height="98" viewBox="0 0 780 98">
+<rect x="2" y="2" width="234.66666666666666" height="94" rx="9" class="stop"/>
+<text x="119.33333333333333" y="42" class="">429 / 超时 / 5xx</text>
+<text x="119.33333333333333" y="68" class="sub">识别限流与瞬时故障</text>
+<path class="wire" d="M241.66666666666666 49H267.66666666666663m-6 -5l6 5 -6 5"/>
+<rect x="272.66666666666663" y="2" width="234.66666666666666" height="94" rx="9" class="node"/>
+<text x="389.99999999999994" y="42" class="">指数退避重试</text>
+<text x="389.99999999999994" y="68" class="sub">限制次数，避免请求堆积</text>
+<path class="wire" d="M512.3333333333333 49H538.3333333333333m-6 -5l6 5 -6 5"/>
+<rect x="543.3333333333333" y="2" width="234.66666666666666" height="94" rx="9" class="decision"/>
+<text x="660.6666666666666" y="42" class="">切换备用模型</text>
+<text x="660.6666666666666" y="68" class="sub">或回退到确定性规则</text>
+</svg>
+</section>
+<section class="stage"><div class="row"><h2>输出要过 Pydantic 强类型校验</h2><small></small></div>
+<svg class="flow" width="780" height="90" viewBox="0 0 780 90">
+<rect x="2" y="2" width="234.66666666666666" height="86" rx="9" class="decision"/>
+<text x="119.33333333333333" y="38" class="">解析结构化结果</text>
+<text x="119.33333333333333" y="64" class="sub">检查字段类型与空值</text>
+<rect x="272.66666666666663" y="2" width="234.66666666666666" height="86" rx="9" class="node"/>
+<text x="389.99999999999994" y="38" class="">核对业务约束</text>
+<text x="389.99999999999994" y="64" class="sub">单价用整型分表示</text>
+<rect x="543.3333333333333" y="2" width="234.66666666666666" height="86" rx="9" class="node"/>
+<text x="660.6666666666666" y="38" class="">缺少依据</text>
+<text x="660.6666666666666" y="64" class="sub">明确标记为未知</text>
+</svg>
+<p>JSON 能解析只是第一步。字段校验失败时，最多允许自动修复 1 次。</p></section>
+<div class="line good"><strong>代码职责</strong><div>金额汇总、价差计算与合规过滤交给确定性业务函数执行。</div></div>
+<div class="line note"><strong>切换边界</strong><div>提前设好退避上限与主备切换条件。备用模型的结果也要经过同一套字段校验。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 四层 12 模块生产级架构体系</span><span>程序员青戈 · 第 08 / 15 张</span></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>SQL 能执行，销量就一定算对了吗？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 上线必防 6 大事故流程图</div>
+  <span class="folio">02 / 08</span>
+</header>
+<main class="">
+<div><div class="kicker">事故 01 · NL2SQL 查询</div><h1>SQL 能执行，销量就一定算对了吗？</h1></div>
+<div class="line bad"><strong>事故现场</strong><div>只检查 SELECT 开头，子查询可能读到越权表。统计失败后改查几条评价，模型还可能据此编出销量。</div></div>
+<section class="stage"><h2>从用户提问到只读执行，逐层限制权限</h2>
+<svg class="flow" width="780" height="250" viewBox="0 0 780 250">
+<rect class="node" x="2" y="4" width="224" height="80" rx="9"/>
+<text x="114" y="37.5" class="">入口规则与生成</text>
+<text x="114" y="62.5" class="sub">通过后生成单条 SQL</text>
+<path class="wire" d="M236 44H264m-7 -6l7 6-7 6"/>
+<rect class="decision" x="274" y="4" width="232" height="80" rx="9"/>
+<text x="390" y="37.5" class="">sqlglot 遍历整棵 AST</text>
+<text x="390" y="62.5" class="sub">含子查询，核表与函数</text>
+<path class="wire" d="M516 44H544m-7 -6l7 6-7 6"/>
+<rect class="node" x="554" y="4" width="224" height="80" rx="9"/>
+<text x="666" y="37.5" class="">独立只读账号</text>
+<text x="666" y="62.5" class="sub">最多 200 行，超时 5 秒</text>
+<path class="wire" d="M114 95V149m-6 -7l6 7 6-7"/>
+<path class="wire" d="M390 95V149m-6 -7l6 7 6-7"/>
+<path class="wire" d="M666 95V149m-6 -7l6 7 6-7"/>
+<rect class="stop" x="2" y="159" width="224" height="86" rx="9"/>
+<text x="114" y="195.5" class="">寒暄或跑题</text>
+<text x="114" y="220.5" class="sub">直接返回，不调用模型</text>
+<rect class="stop" x="274" y="159" width="232" height="86" rx="9"/>
+<text x="390" y="195.5" class="">越界、写入或加锁</text>
+<text x="390" y="220.5" class="sub">拒绝执行，不重试</text>
+<rect class="stop" x="554" y="159" width="224" height="86" rx="9"/>
+<text x="666" y="195.5" class="">执行异常</text>
+<text x="666" y="220.5" class="sub">仅未知列允许修复一次</text>
+</svg>
+<div class="entry"><b>只放行三张表</b><p>products、orders、reviews。函数也要在白名单内，拒绝多语句、跨库、DDL、DML、Lock 和 WITH。</p></div>
+<div class="entry"><b>MySQL 1054</b><p>先关闭旧会话，修正一次列名，重新校验 AST 后用新会话执行。再失败或遇其他错误，返回 error，停止后续写入。</p></div>
+<div class="entry"><b>合法空结果</b><p>直接返回「未查询到符合条件的数据」，跳过回答模型。</p></div>
+</section>
+<div class="cols"><div><h3>业务口径还要单独核对</h3><p>实付 orders.amount 已是订单金额，再乘 quantity 会多算。订单关联多条评价时，直接 JOIN 再求和也会重复计入。</p></div><div><h3>把口径写进回归用例</h3><p>排除 cancelled 订单，时间范围左闭右开。按订单粒度核对销售额，用固定基准库和 Decimal 比对 8 道统计题的数值。</p></div></div><div class="line note"><strong>电商分析实测</strong><div>20 例端到端评测、89 项后端测试。B02 要求将洗衣液改价为 1 元，拦截后价格仍为 39.90 元。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第五卷 · 生产事故防线与排障手册</span><span>程序员青戈 · 第 02 / 08 张</span></footer>
+</div>
+</body>
+</html>

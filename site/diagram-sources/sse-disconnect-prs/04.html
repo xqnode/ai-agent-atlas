@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>流式请求有 6 条退出路径，谁来关连接？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>SSE 断连与流式静默截断 PR 拆解</div>
+  <span class="folio">04 / 06</span>
+</header>
+<main class="dense">
+<div><div class="kicker">调用层 · zhayujie/CowAgent #4352 / #4379</div><h1>流式请求有 6 条退出路径，谁来关连接？</h1><p class="lead">Claude、Gemini 和 ModelScope 的调用代码都要检查正常结束、异常退出和重试。</p></div>
+<section class="stage"><h2>#4352 · requests.post(stream=True) 的退出路径</h2><div class="compact"><table style="line-height:1.25"><tr><th>退出场景</th><th>清理动作</th></tr>
+<tr><td>01　正常读到 EOF</td><td>显式关闭响应。</td></tr>
+<tr><td>02　非 200，读取错误正文也可能抛错</td><td>异常路径也进入 finally。</td></tr>
+<tr><td>03　流内 error 帧提前返回</td><td>返回时释放已有响应。</td></tr>
+<tr><td>04　保活超时 504 或中途读取异常</td><td>异常退出时关闭连接。</td></tr>
+<tr><td>05　HTTP 400 后回退重试</td><td>先关旧响应，置为 None 再重试。</td></tr>
+<tr><td>06　卡顿导致外层提前 break</td><td>在 finally 中调用 stream.close()。</td></tr></table></div></section>
+<div class="line note"><strong>统一清理</strong><div>try 前设 response = None。finally 只关仍持有的响应。提前退出时关闭内层生成器，停止监控任务。</div></div>
+<section class="stage"><h2>#4379 · modelscope_bot.py 收到 [DONE] 后还要读吗？</h2><div class="cols"><div><h3>改前 · 继续等下一帧</h3><p><pre>if not is_data or is_done:
+    continue</pre>上游只发心跳时，循环可能一直等下去。</p></div><div><h3>改后 · 独立判断结束帧</h3><p><pre>if not is_data: continue
+if is_done: break</pre>注入心跳和迟到帧，验证结束后不再读。</p></div></div><small style="display:block;margin-top:12px">条件简写 · is_data 表示 data: 行，is_done 表示内容为 [DONE]。</small></section>
+<div class="line good"><strong>回归证据</strong><div>两项 PR 新增 26 条回归测试。断言只关 1 次、read_past_done 为假。故意引入的 9 处错误全部被测试拦住。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第三卷 · 流式断连止损与真实开源 PR</span><span>程序员青戈 · 第 04 / 06 张</span></footer>
+</div>
+</body>
+</html>
+
+

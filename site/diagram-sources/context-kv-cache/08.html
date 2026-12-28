@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>长任务既要省钱又要答准，怎么取舍？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Context 上下文工程与 KV Cache</div>
+  <span class="folio">08 / 08</span>
+</header>
+<main>
+<div><div class="kicker">面试自测 · 上下文工程的三个取舍</div><h1>长任务既要省钱又要答准，怎么取舍？</h1></div>
+<div class="case"><h2><span class="num">01</span>第 12 轮起命中率接近零，确认是裁剪器触发，怎么改？</h2><p>满窗后每轮删掉最早一组，固定规则后的历史就会前移。先把 assistant 的工具调用和全部对应回执打成原子组，避免切出孤立回执。</p><div class="line note"><strong>折叠时机</strong><div>平时只追加。比如占用达到 80% 时，一次折到 50%，再继续追加。<br>对比折叠前后多轮的缓存量，别只看发生重算的那一轮。</div></div>
+</div>
+<div class="case"><h2><span class="num">02</span>工具太多干扰选择，动态删工具又会改前缀，怎么办？</h2><p>入口先按业务域选择一组工具，会话内固定定义与顺序。大段操作指南放到 SKILL.md，等任务需要时再读。</p><div class="line note"><strong>权限边界</strong><div>引擎支持时，可按状态用 Logit Masking 限制候选工具。<br>执行端仍要按当前用户和业务状态校验权限与参数。</div></div>
+</div>
+<div class="case"><h2><span class="num">03</span>有百万 Token 窗口，为什么还要隔离阶段？</h2><p>窗口上限只说明能放多少。旧报错仍会干扰判断，大段未命中输入也会增加预填充耗时。把大结果外置，只把已校验的产物和必要指针交给下一阶段。</p><div class="line note"><strong>验证方法</strong><div>同一任务比较缓存输入占比、TTFT、费用和后半程正确率。<br>多副本部署还要核对路由落点，排除节点变化带来的干扰。</div></div>
+</div>
+<div class="line good"><strong>回答顺序</strong><div>先指出哪一轮发生了什么变化，再解释改法、代价和复测依据。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · 上下文与前缀缓存降本防线</span><span>程序员青戈 · 第 08 / 08 张</span></footer>
+</div>
+</body>
+</html>

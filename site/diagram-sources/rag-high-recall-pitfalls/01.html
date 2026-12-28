@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>RAG 召回率接近 100%，为什么仍会答错？ · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>RAG 召回近 100% 为何仍答错</div>
+  <span class="folio">01 / 06</span>
+</header>
+<main class="front">
+<div><div class="kicker">第一卷 · 输入与知识层　 /　 AnchorKB v1.0.2</div><h1>RAG 召回率接近 100%，为什么仍会答错？</h1><p class="lead">75 份中文研发文档，70 道题。四档检索跑下来，回答正确性一直在 77% 左右。</p></div>
+<section class="stage"><h2>同一份知识库，检索和回答走出了两条曲线</h2>
+<div class="row"><b class="accent">Recall@5　·　52 道可答题</b><b class="red">回答正确性均分　·　全部 70 题</b></div><svg width="780" height="375" viewBox="0 0 780 375">
+<text x="32" y="296" class="sub" style="">70%</text><path d="M66 290h8" stroke="#D6D3C9" stroke-dasharray="4 5"/><text x="32" y="218" class="sub" style="">80%</text><path d="M66 212h8" stroke="#D6D3C9" stroke-dasharray="4 5"/><text x="32" y="140" class="sub" style="">90%</text><path d="M66 134h8" stroke="#D6D3C9" stroke-dasharray="4 5"/><text x="32" y="62" class="sub" style="">100%</text><path d="M66 56h8" stroke="#D6D3C9" stroke-dasharray="4 5"/><polyline points="133,123.47000000000006 321,91.02199999999996 509,86.02999999999997 697,60.99200000000002" stroke="#355385" stroke-width="3" fill="none"/><circle cx="133" cy="123.47000000000006" r="5" fill="#355385"/><text x="133" y="99.47000000000006" class="" style="fill:#355385;font-size:21px">91.35%</text><circle cx="321" cy="91.02199999999996" r="5" fill="#355385"/><text x="321" y="67.02199999999996" class="" style="fill:#355385;font-size:21px">95.51%</text><circle cx="509" cy="86.02999999999997" r="5" fill="#355385"/><text x="509" y="62.02999999999997" class="" style="fill:#355385;font-size:21px">96.15%</text><circle cx="697" cy="60.99200000000002" r="5" fill="#355385"/><text x="697" y="36.99200000000002" class="" style="fill:#355385;font-size:21px">99.36%</text><polyline points="133,230.408 321,235.4 509,236.64799999999997 697,236.49200000000002" stroke="#9E3E30" stroke-width="3" fill="none"/><circle cx="133" cy="230.408" r="5" fill="#9E3E30"/><text x="133" y="266.408" class="" style="fill:#9E3E30;font-size:21px">77.64%</text><circle cx="321" cy="235.4" r="5" fill="#9E3E30"/><text x="321" y="271.4" class="" style="fill:#9E3E30;font-size:21px">77.00%</text><circle cx="509" cy="236.64799999999997" r="5" fill="#9E3E30"/><text x="509" y="272.64799999999997" class="" style="fill:#9E3E30;font-size:21px">76.84%</text><circle cx="697" cy="236.49200000000002" r="5" fill="#9E3E30"/><text x="697" y="272.492" class="" style="fill:#9E3E30;font-size:21px">76.86%</text><text x="133" y="327" class="" style="">纯向量</text><text x="133" y="356" class="sub" style="">Naive · 2.64 s</text><text x="321" y="327" class="" style="">混合检索</text><text x="321" y="356" class="sub" style="">Hybrid · 3.33 s</text><text x="509" y="327" class="" style="">图谱 + Wiki</text><text x="509" y="356" class="sub" style="">Graph+Wiki · 3.61 s</text><text x="697" y="327" class="" style="">智能体</text><text x="697" y="356" class="sub" style="">Agentic · 3.98 s</text>
+</svg><p>历史消融基线含 52 道可答题和 18 道应拒题。纵轴从 70% 起。<br>回答模型 qwen3.7-flash　 /　 评分模型 deepseek-v4.1-flash</p></section>
+<div class="cols"><div><b>可答题召回率</b><span class="metric">+8.01</span>从纯向量到智能体，<br>前五条的召回率升了 8.01 点。</div><div><b>同题忠实度</b><span class="metric red" style="color:#9E3E30">−16.5</span>10 道综合题加图谱和 Wiki，<br>忠实度从 89% 降到 72.5%。</div><div><b>跨库越权测试</b><span class="metric">0 / 28</span>模型只主动拒答 11 次，<br>SQL 先过滤，未见泄露。</div></div><div class="line note"><strong>分开验收</strong><div>正确性均分从 77.64% 降至 76.86%，下降 0.78 个百分点。<br>检索要看能否找到原文，生成要看每句话能否从原文得到支持。</div></div>
+<nav class="index"><span><b>02</b> 同题对照</span> · <span><b>03</b> 分母与权限</span> · <span><b>04</b> Wiki 回源</span> · <span><b>05</b> 句级核引</span> · <span><b>06</b> 四档选型</span></nav>
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · 企业级 RAG 消融与防错治理</span><span>程序员青戈 · 第 01 / 06 张</span></footer>
+</div>
+</body>
+</html>

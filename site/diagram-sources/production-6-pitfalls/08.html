@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>发布前，逐项验证 6 道生产防线 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 上线必防 6 大事故流程图</div>
+  <span class="folio">08 / 08</span>
+</header>
+<main class="">
+<div><div class="kicker">上线自查 · 对照源码与回归记录</div><h1>发布前，逐项验证 6 道生产防线</h1></div>
+<section class="check"><h3><span class="num">01</span>查库失败会不会改用评价猜销量？</h3><div class="row"><div class="line bad">只看 SELECT 开头</div><div class="line good">AST 白名单、只读、限行限时，失败就停</div></div></section><section class="check"><h3><span class="num">02</span>五路检索都核权了吗？重排和推流中撤权呢？</h3><div class="row"><div class="line bad">提示词保密，内存后过滤</div><div class="line good">SQL 限库和存活版本，小库扩搜，复核撤权即停</div></div></section><section class="check"><h3><span class="num">03</span>取消、连点和崩溃重放会多写一份吗？</h3><div class="row"><div class="line bad">长事务锁全程，重放无唯一键</div><div class="line good">人工确认、租期、唯一键与保存点，取消零写入</div></div></section><section class="check"><h3><span class="num">04</span>等回复时强杀重启，询价和催办会重复吗？</h3><div class="row"><div class="line bad">协程休眠，重启从头发送</div><div class="line good">同步检查点和暂停恢复，外部接口按键去重</div></div></section><section class="check"><h3><span class="num">05</span>提交响应头后断流，客户端断连，各怎么处理？</h3><div class="row"><div class="line bad">切备拼接，断网后继续生成</div><div class="line good">提交后零重发，断连取消上游并释放预占</div></div></section><section class="check"><h3><span class="num">06</span>并发会超预算吗？隐私会进共享缓存吗？</h3><div class="row"><div class="line bad">先查后扣，先查缓存再脱敏</div><div class="line good">条件预占与 CAS 结算，拦注入、脱敏、隐私绕缓存</div></div></section><section class="stage"><h2>验收时保留三类证据</h2>
+<div class="cols"><div><h3>职责划分</h3><p>模型理解意图，代码管权限、金额与状态。</p></div><div><h3>失败路径</h3><p>查不到、越权或断流，明确返回失败。</p></div><div><h3>复测记录</h3><p>保留故障注入用例、样本量和适用条件。</p></div></div></section>
+
+</main>
+<footer><span>atlas.codenice.cn · 第五卷 · 生产事故防线与排障手册</span><span>程序员青戈 · 第 08 / 08 张</span></footer>
+</div>
+</body>
+</html>

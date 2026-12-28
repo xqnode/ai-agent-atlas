@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Agent 面试必考 4 组架构选型题 · 05 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 面试必考 4 组架构选型题</div>
+  <span class="folio">05 / 08</span>
+</header>
+<main>
+<div><div class="kicker">第 4 组 · 任务拆分</div><h1>单 Agent、Sub-Agent 和多 Agent 怎么选？</h1></div>
+<div class="line note"><strong>概念边界</strong><div>Sub-Agent 属于主从式多智能体协作。拆任务前，先确认需要隔离的是长日志等材料，还是评审者之间的判断。</div></div>
+<section class="stage"><h2>默认单 Agent，出现具体瓶颈再拆分</h2>
+<svg class="flow" width="780" height="320" viewBox="0 0 780 320">
+<path class="decision" d="M184 4L364 64 184 124 4 64Z"/><text x="184" y="58">需要隔离材料</text><text x="184" y="82">或独立判断吗？</text><path class="wire" d="M374 64H426m-7 -6l7 6-7 6M184 134v40m-6 -7l6 7 6-7"/>
+<text x="247" y="160" class="sub">是 · 再区分</text><path class="decision" d="M184 185L364 245 184 305 4 245Z"/><text x="184" y="239">需要独立评审</text><text x="184" y="263">高风险方案吗？</text><path class="wire" d="M374 245H402V172H426m-7 -6l7 6-7 6M402 245V274H426m-7 -6l7 6-7 6"/>
+<rect class="node" x="438" y="23" width="340" height="82" rx="9"/>
+<text x="608" y="57">否 · 单 Agent + 按需 Skill</text>
+<text class="sub" x="608" y="84">推理连贯，少交接，便于缓存与回放</text>
+<rect class="node" x="438" y="131" width="340" height="82" rx="9"/>
+<text x="608" y="165">否 · 主控分派 Sub-Agent</text>
+<text class="sub" x="608" y="192">并行查文件、日志和多源数据，只回摘要</text>
+<rect class="node" x="438" y="233" width="340" height="82" rx="9"/>
+<text x="608" y="267">是 · 多 Agent 独立盲评</text>
+<text class="sub" x="608" y="294">分别审查关键架构或代码，再核对分歧</text>
+</svg></section>
+<div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>群聊误区</strong><div>同家族模型共读一段讨论，先发言者容易影响后续判断。多加角色投票，可能只会多花 Token，仍然漏掉同一个问题。</div></div>
+<section class="stack"><h2>如何避免评审者互相附和？</h2>
+<div class="cols"><div><b>01　首轮隔离盲评</b><br><small>只给一手证据，隔离作者自辩材料与其他评审草稿。</small></div><div><b>02　分开生成与审查</b><br><small>起草和评审分开，也可选用不同家族的模型。</small></div></div>
+<div class="cols"><div><b>03　用检查结果裁决</b><br><small>能跑单测、静态检查或 Schema 校验的争议，直接核对执行结果。</small></div><div><b>04　限制讨论轮数</b><br><small>交叉质证 1～2 轮后停止，未解决的高风险问题交给人判断。</small></div></div></section>
+<div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><strong>并行写入</strong><div>子代理需要写文件时，分配隔离工作区并限制可用工具，避免互相覆盖。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第六卷 · 高频架构选型与追问直答</span><span>程序员青戈 · 第 05 / 08 张</span></footer>
+</div>
+</body>
+</html>

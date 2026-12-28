@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Agent 面试必考 4 组架构选型题 · 01 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 面试必考 4 组架构选型题</div>
+  <span class="folio">01 / 08</span>
+</header>
+<main class="cover">
+<div><div class="row"><h1>Agent 面试必考 4 组架构选型题</h1><span class="tag">第六卷 · 求职与面试</span></div><p>从一笔采购订单出发，讲清信息放哪、工具怎么接、谁能下单、任务怎么拆。</p></div>
+<div class="stage"><section><div class="row"><h2><span class="num">01</span>上下文</h2><small>什么信息每轮都要用？</small></div><div class="cols"><div><b>Prompt</b><br><small>全局安全底线</small></div><div><b>Skill</b><br><small>按需加载操作规程</small></div><div><b>Knowledge</b><br><small>按权限查最新制度</small></div><div><b>Memory</b><br><small>跨会话保留偏好</small></div></div><div class="line note"><strong>判断</strong><div>按作用域和更新频率分层。稳定内容放前面，时间戳放末尾，便于复用前缀。</div></div></section>
+<section><div class="row"><h2><span class="num">02</span>工具执行</h2><small>谁要复用？数据在哪里裁剪？</small></div><div class="cols"><div><b>API</b><br><small>单宿主核心读写</small></div><div><b>MCP</b><br><small>跨宿主统一接入</small></div><div><b>Script</b><br><small>按规则核算金额</small></div><div><b>CLI</b><br><small>本地筛选长日志</small></div></div><div class="line note"><strong>判断</strong><div>单个后端优先直连。多端需要统一发现工具、管理权限时，再考虑 MCP。</div></div></section>
+<section><div class="row"><h2><span class="num">03</span>流程控制</h2><small>模型可以临时改变步骤吗？</small></div><div class="cols"><div><b>Skill · 允许调整</b><br><small>只读比价时，按异常交期补查资料</small></div><div><b>Workflow · 禁止跳步</b><br><small>代码挂起等审批，服务端复核后下单</small></div></div><div class="line note"><strong>判断</strong><div>外硬内柔。分析节点可以灵活查证，审批前不给写凭证，不能靠加粗提示拦下单。</div></div></section>
+<section><div class="row"><h2><span class="num">04</span>任务拆分</h2><small>哪一步需要独立上下文？</small></div><div class="cols"><div><b>单 Agent + Skill</b><br><small>保持推理连贯</small></div><div><b>主从 Sub-Agent</b><br><small>隔离噪声、并行查证</small></div><div><b>多 Agent 独立盲评</b><br><small>避免评审互相附和</small></div></div><div class="line note"><strong>判断</strong><div>默认由单 Agent 完成。只有查证或评审遇到具体瓶颈，才增加角色和交接。</div></div></section></div>
+<nav class="index"><span><b>01</b> 单 Agent + API / CLI + 审批</span><span><b>02</b> 按需引入 Skill 与 Knowledge</span><span><b>03</b> 实测后再拆分或接入 MCP</span></nav>
+</main>
+<footer><span>atlas.codenice.cn · 第六卷 · 高频架构选型与追问直答</span><span>程序员青戈 · 第 01 / 08 张</span></footer>
+</div>
+</body>
+</html>

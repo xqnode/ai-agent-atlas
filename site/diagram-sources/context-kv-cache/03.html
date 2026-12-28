@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>只留 messages[-10:]，会出什么问题？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Context 上下文工程与 KV Cache</div>
+  <span class="folio">03 / 08</span>
+</header>
+<main>
+<div><div class="kicker">裁剪风险 · 消息配对与前缀复用</div><h1>只留 messages[-10:]，会出什么问题？</h1></div>
+<div class="stage"><h2><span class="num">01</span>切开工具调用和回执，接口可能返回 HTTP 400</h2><svg width="772" height="172" viewBox="0 0 772 172"><rect class="node" x="2" y="51" width="106" height="76" rx="9"/><text x="55" y="83" class="">user</text><text x="55" y="109" class="sub">提问</text><rect class="node" x="122" y="51" width="230" height="76" rx="9"/><text x="237" y="83" class="">assistant 发起调用</text><text x="237" y="109" class="sub">tool_calls · id_1</text><rect class="stop" x="420" y="51" width="226" height="76" rx="9"/><text x="533" y="83" class="">tool 返回结果</text><text x="533" y="109" class="sub">tool_call_id · id_1</text><rect class="node" x="660" y="51" width="110" height="76" rx="9"/><text x="715" y="83" class="">user</text><text x="715" y="109" class="sub">新问题</text><text x="386" y="25" class="">从这里开始保留最后 10 条消息</text><path d="M386 42V137" stroke="#9E3E30" stroke-width="2" stroke-dasharray="5 5"/><text x="177" y="158" class="sub">已丢弃 · 包含调用请求</text><text x="594" y="158" class="sub">保留下来 · 回执失去配对</text></svg><p>图中只展示切口附近的消息。接口检查工具配对时，找不到发起 id_1 的助手消息，<br>就可能拒绝请求。同一次调用有多条回执时也要逐一配齐。</p></div>
+<div class="stage"><h2><span class="num">02</span>即使按完整组滑窗，每轮也可能重算大段历史</h2><small>G 表示一组完整交互。为便于比较，示意窗口最多保留 4 组。</small><div class="band"><div class="plain" style="flex:1">第 11 轮</div><div class="note" style="flex:1">System</div><div class="" style="flex:1">G1</div><div class="" style="flex:1">G2</div><div class="" style="flex:1">G3</div><div class="" style="flex:1">G4</div><div class="plain" style="flex:1">满窗</div></div><div class="band"><div class="plain" style="flex:1">第 12 轮</div><div class="note" style="flex:1">System</div><div class="bad" style="flex:1">G2</div><div class="bad" style="flex:1">G3</div><div class="bad" style="flex:1">G4</div><div class="bad" style="flex:1">G5</div><div class="plain" style="flex:1">删 G1</div></div><div class="band"><div class="plain" style="flex:1">第 13 轮</div><div class="note" style="flex:1">System</div><div class="bad" style="flex:1">G3</div><div class="bad" style="flex:1">G4</div><div class="bad" style="flex:1">G5</div><div class="bad" style="flex:1">G6</div><div class="plain" style="flex:1">删 G2</div></div><p>第 12 轮移除 G1，System 后第一组就从 G1 变成了 G2。第 13 轮再次前移。<br>固定部分仍可能命中，变化点之后的历史需要重新做预填充（Prefill）。</p></div>
+<div class="line note"><strong>分别处理</strong><div>用原子组保护消息配对，再用双水位减少改写历史的频率。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · 上下文与前缀缓存降本防线</span><span>程序员青戈 · 第 03 / 08 张</span></footer>
+</div>
+</body>
+</html>

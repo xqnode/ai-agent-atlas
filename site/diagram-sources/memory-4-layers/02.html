@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>什么信息能带到下一次会话？ · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 长期记忆 4 层架构与防投毒</div>
+  <span class="folio">02 / 08</span>
+</header>
+<main class="dense compact tight">
+<div><div class="kicker">概念边界　 /　 内容用途与存储层级</div><h1>什么信息能带到下一次会话？</h1><p class="lead">当前窗口里的信息能帮模型完成眼前任务。换一个全新会话，还要有保存和读取机制。</p></div>
+<section class="stage"><h2>按用途分，四类记忆回答四个问题</h2>
+<table>
+<tr><th>记忆类型</th><th>它回答什么</th><th>例子</th></tr>
+<tr><td>短期工作记忆</td><td>现在处理到哪一步？</td><td>本轮待确认的参数</td></tr>
+<tr><td>情景轨迹</td><td>上次发生了什么？</td><td>哪次调用报错，用户如何纠正</td></tr>
+<tr><td>语义画像</td><td>哪些事实或偏好已确认？</td><td>用户明确指定的输出格式</td></tr>
+<tr><td>流程记忆</td><td>下次遇到同类问题怎么做？</td><td>可复用且经过验证的排查步骤</td></tr>
+</table></section>
+<section class="stage"><h2>按加工过程分，从原始证据逐层提炼</h2>
+<table>
+<tr><th>层级</th><th>写入与读取时机</th></tr>
+<tr><td>L4　Injected Context</td><td>开场只加载精简目录，沿指针查详情。</td></tr>
+<tr><td>L3　Memory Representations</td><td>后台跨会话纠错、合并、建链，按需检索 Wiki。</td></tr>
+<tr><td>L2　Memory Notes</td><td>会中快记或任务后抽取，草稿待核，限制目录膨胀。</td></tr>
+<tr><td>L1　Transcripts</td><td>实时追加事件，出现矛盾就回查，禁止摘要覆盖。</td></tr>
+</table></section>
+<div class="line note"><strong>产品示例</strong><div>Claude Code 自动记忆预载 MEMORY.md 前 200 行或 25 KB，先到即止。<br>Codex 分开保存 Rollout、raw_memories.md、MEMORY.md 和<br>开场目录 memory_summary.md。小项目可合并存储，仍需区分职责。</div></div>
+<section><h2>四种容易混淆的机制</h2><table>
+<tr><th>机制</th><th>它解决的问题</th></tr>
+<tr><td>微调</td><td>更新模型参数，部署与回归周期长，难按租户精准撤回一条经验。</td></tr>
+<tr><td>上下文学习 ICL</td><td>在当前窗口内参考样例，会话结束后不会自动保留。</td></tr>
+<tr><td>单会话压缩</td><td>压缩旧轮次，让同一任务续跑，无法单靠压缩跨会话复用。</td></tr>
+<tr><td>在线 RAG</td><td>按问题检索既有资料，不会自动保存交互中的试错和纠正。</td></tr>
+</table></section>
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · Agent 记忆分层与安全边界</span><span>程序员青戈 · 第 02 / 08 张</span></footer>
+</div>
+</body>
+</html>

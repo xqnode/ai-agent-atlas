@@ -1,0 +1,46 @@
+.plate {
+  --plate-accent: #355385;
+  --plate-wash: #B9CCE8;
+  --plate-tint: #EEF3FA;
+  --plate-tint-border: #C2D3EC;
+}
+main { text-wrap: pretty }
+h1 { text-wrap: balance }
+.lead { margin-top: 10px; font-size: 19px; color: var(--secondary) }
+.front h1 { font-size: 42px }
+.front .lead { font-size: 21px }
+.stage { padding: 21px 20px }
+.stage h2 { margin-bottom: 16px }
+.stage p, .caption { color: var(--secondary); font-size: 17px; margin-top: 14px }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; text-align: left }
+th, td { padding: 12px 10px; vertical-align: middle }
+th { color: var(--plate-accent); font-weight: 600; font-size: 16px }
+td { border-top: 1px solid var(--rule) }
+td:first-child { font-weight: 600; white-space: nowrap }
+.red { color: #9E3E30 }
+.green { color: #245540 }
+.cols { margin: 10px 0 }
+.cols > div:first-child { padding-left: 0 }
+.cols > div:last-child { padding-right: 0 }
+.cols b { display:block; margin-bottom: 5px }
+.metric { display:block; font: 600 31px/1.5 var(--mono); color: var(--plate-accent) }
+.steps article { padding: 16px 0 }
+.steps article:last-child { border: none; padding-bottom: 0 }
+.dense { font-size: 17px }
+.dense td, .dense th { padding: 9px 8px }
+.dense .stage { padding: 16px 20px }
+.dense .steps article { padding: 11px 0 }
+.dense .steps p { margin-top: 3px }
+.dense h2 { margin-bottom: 6px }
+code { font-size: .96em }
+.line > div { flex: 1 }
+.stage svg + svg { margin-top: 12px }
+.compact td, .compact th { padding: 8px; line-height: 1.48 }
+.compact .steps p { line-height: 1.5 }
+.tight td, .tight th { padding: 6px 8px }
+.tight .steps article { padding: 9px 0 }
+.tight .stage { padding: 14px 20px }
+.strict .line { padding: 11px 18px }
+.strict .stage p { margin-top: 6px }
+.strict .cols { margin: 0 }
+

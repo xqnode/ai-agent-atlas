@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>手测三五条都答对了，为什么还不够？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 离线评测（Eval Harness）4 关</div>
+  <span class="folio">02 / 08</span>
+</header>
+<main>
+<div><div class="kicker">评测分工 · Runtime Harness 与 Eval Harness</div><h1>手测三五条都答对了，为什么还不够？</h1>
+<p class="lead">IT 助手能查询权限、建待审批工单、起草群通知。一次看似正确的回复，可能掩盖一次误发。</p></div>
+<div class="dual"><section class="stage"><h2>Runtime Harness · 线上运行</h2><article><b>控制本次调用</b><p>限制步数、耗时与重试次数，按需装配上下文，避免长日志挤掉关键规则。</p></article><article><b>决定工具能不能执行</b><p>代码先验权。高风险写入要防重，等待审批时保存检查点。</p></article><article><b>核对实际结果</b><p>回复前查库，记录工具回执、规则判定和耗时，方便事后复查。</p></article></section>
+<section class="stage"><h2>Eval Harness · 离线评测</h2><article><b>重建同一类场景</b><p>把脱敏日志和失败案例做成固定题，在隔离沙箱里重置数据、批量运行。</p></article><article><b>判断新旧版本谁更可靠</b><p>同题多轮比较库表、工具轨迹和回复，计算成功率、成本与长尾耗时。</p></article><article><b>控制发版</b><p>在持续集成（CI）里检查回归门槛。达标后先切 5% 流量，异常时退回旧版。</p></article></section></div>
+<section><h2>手测容易漏掉的 3 类问题</h2><table><tr><th>风险</th><th>手测时看到的现象</th><th>批量评测怎样发现</th></tr>
+<tr><td>隐性回归</td><td>新提示词修好 1 道题</td><td>重跑老场景，发现另有 5 道题退步。</td></tr>
+<tr><td>假通过</td><td>回复说「通知仅存草稿」</td><td>查消息表，发现实际已发出 1 条。</td></tr>
+<tr><td>随机波动</td><td>这次正确拒绝了越权请求</td><td>重置环境再跑，检查每轮是否都拒绝。</td></tr></table></section>
+<div class="line note"><strong>证据回流</strong><div>线上运行留下的失败记录，经脱敏、补齐预期和禁止动作后，成为下次改版必须重跑的测试。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第四卷 · 离线评测与发版防退化门禁</span><span>程序员青戈 · 第 02 / 08 张</span></footer>
+</div>
+</body>
+</html>

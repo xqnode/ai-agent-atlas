@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>用一张退款工单回答 3 个工程问题 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent Harness 工程 4 层架构</div>
+  <span class="folio">07 / 07</span>
+</header>
+<main>
+<div><div class="kicker">面试自测 · 上线前检查</div><h1>用一张退款工单回答 3 个工程问题</h1>
+<p class="lead">围绕 ORD-9042，把模型提出的动作、代码做出的决定和最终留下的证据讲清楚。</p></div>
+<section class="steps"><article><h3><span class="num">01</span>模型已经能推理，为什么还需要 Harness？</h3><p>模型可以判断先查什么，但业务系统要控制能查多久、能写什么、服务重启后从哪里继续。比如模型提出退 260 元时，代码会按每件商品的实付金额和物流分别验权。</p></article>
+<article><h3><span class="num">02</span>退款接口超时，能让模型直接再试一次吗？</h3><p>超时只说明没有及时拿到回执。按原幂等键反查流水，已受理就复用回执，确认未落库才用原键有限重试。状态不明时先暂停。</p></article>
+<article><h3><span class="num">03</span>调整提示词或换模型后，怎样知道旧场景还安全？</h3><p>把越权诱导和写超时的记录脱敏，做成离线回归题。用新旧版本多轮重跑，核对业务表、工具轨迹和回复，检查有无新增违规。</p></article></section>
+<section class="stage"><h2>逐项验收</h2><div class="audit"><div><b>L1　能否及时停下？</b>模拟物流持续超时，核对只读重试次数、同参熔断和总预算。</div><div><b>L2　长日志会不会挤掉规则？</b>注入长记录后检查固定前缀、100 元上限、子单实付和物流状态。</div><div><b>L3　重启后还能防重吗？</b>重复提交同一幂等键，核对唯一流水。审批挂起后重启，验证检查点恢复。</div><div><b>L4　错误回执能否发出？</b>让草稿把「已受理」写成「已到账」，验证代码拦截并能回放事件。</div></div></section>
+<div class="line note"><strong>验收证据</strong><div>保留输入快照、门禁判定、库表记录和回放结果，能从一条回执追到对应的业务事实。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第四卷 · Agent Harness 确定性运行底座</span><span>程序员青戈 · 第 07 / 07 张</span></footer>
+</div>
+</body>
+</html>

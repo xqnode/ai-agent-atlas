@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>FastAPI 断连后，为什么 finally 也会失效？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>SSE 断连与流式静默截断 PR 拆解</div>
+  <span class="folio">02 / 06</span>
+</header>
+<main class="dense">
+<div><div class="kicker">服务端断连 · HKUDS/LightRAG #5196</div><h1>FastAPI 断连后，为什么 finally 也会失效？</h1><p class="lead">默认 StreamingResponse 下，有时生成器根本没机会收尾，有时清理刚开始就被打断。</p></div>
+<section class="stage"><h2>先定位断开时程序停在哪一步</h2><div class="compact"><article><h3><span class="num">01</span>ASGI 2.3 · 背压让发送停在 send()</h3><p>生成器悬停在 yield。框架未调用 body_iterator.aclose()，关流可能拖到垃圾回收。</p></article>
+<article><h3><span class="num">02</span>ASGI 2.4 · 发送抛出 OSError</h3><p>抛出 ClientDisconnect，跳过关流和后台清理。发响应头失败时，生成器尚未启动。</p></article>
+<article><h3><span class="num">03</span>ASGI 2.3 · 正在等待上游 __anext__()</h3><p>AnyIO 的电平取消会在后续取消检查点再次生效，打断上游 finally 里的异步清理。</p></article></div></section>
+<section class="compact"><h2>三层协作，确保上游有机会关流</h2><article><h3><span class="num">01</span>ManagedStreamingResponse · 外层兜底</h3><p>在 __call__ 的 finally 中用 CancelScope(shield=True) 保护 on_close。</p></article>
+<article><h3><span class="num">02</span>iter_async_stream · 隔离取消</h3><p>独立的 _producer 任务拉取上游，只取消一次，在保护区内等待异步清理结束。</p></article>
+<article><h3><span class="num">03</span>make_once_stream_closer · 至多关闭一次</h3><p>外部 CancelledError 继续传播。仅将上游主动取消转为专用异常。</p></article></section>
+<div class="line note"><strong>进度模式</strong><div>include_progress=True 时，断连要取消后台任务。若任务已返回流，还需补关未消费的流。</div></div>
+<div class="line good"><strong>回归证据</strong><div>新增 29 组原生 ASGI 用例，改前 29 项失败。扩大回归后 720 项通过、5 项跳过，检查 close_count == 1。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第三卷 · 流式断连止损与真实开源 PR</span><span>程序员青戈 · 第 02 / 06 张</span></footer>
+</div>
+</body>
+</html>
+

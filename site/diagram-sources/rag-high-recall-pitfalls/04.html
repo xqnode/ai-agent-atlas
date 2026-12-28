@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>命中了 Wiki，为什么还要查原文？ · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>RAG 召回近 100% 为何仍答错</div>
+  <span class="folio">04 / 06</span>
+</header>
+<main class="dense">
+<div><div class="kicker">检索治理　 /　 Wiki 与图谱</div><h1>命中了 Wiki，为什么还要查原文？</h1><p class="lead">研发参数常带版本和环境条件。摘要省下了篇幅，也可能省掉决定答案的那句话。</p></div>
+<section class="stage"><h2>直接用摘要作答，条件可能丢两次</h2>
+<svg width="780" height="102" viewBox="0 0 780 102">
+<rect x="6" y="8" width="224" height="86" rx="10" class="node"/><text x="118" y="46" class="" style="">原始文档</text><text x="118" y="71" class="sub" style="">参数、版本和范围</text>
+<path class="wire" d="M236 51h36m-7 -6l7 6 -7 6"/><rect x="278" y="8" width="224" height="86" rx="10" class="node"/><text x="390" y="46" class="" style="">离线归纳</text><text x="390" y="71" class="sub" style="">可能遗漏条件</text>
+<path class="wire" d="M508 51h36m-7 -6l7 6 -7 6"/><rect x="550" y="8" width="224" height="86" rx="10" class="stop"/><text x="662" y="46" class="" style="">再次转述</text><text x="662" y="71" class="sub" style="">可能套错场景</text>
+</svg><p>源文档删改后，旧摘要还可能留在索引里。问答模型直接引用它，就会沿用作废的参数。</p></section>
+<section class="stage"><h2>Wiki 和一至两跳图谱负责导航，原文负责举证</h2>
+<svg width="780" height="102" viewBox="0 0 780 102">
+<rect x="6" y="8" width="224" height="86" rx="10" class="node"/><text x="118" y="46" class="" style="">命中主题或实体</text><text x="118" y="71" class="sub" style="">只留引用指针</text>
+<path class="wire" d="M236 51h36m-7 -6l7 6 -7 6"/><rect x="278" y="8" width="224" height="86" rx="10" class="decision"/><text x="390" y="46" class="" style="">剥离摘要正文</text><text x="390" y="71" class="sub" style="">联查活跃切片</text>
+<path class="wire" d="M508 51h36m-7 -6l7 6 -7 6"/><rect x="550" y="8" width="224" height="86" rx="10" class="pass"/><text x="662" y="46" class="" style="">原文进入证据池</text><text x="662" y="71" class="sub" style="">保留页码与坐标</text>
+</svg><p><code>wiki_citations JOIN live_chunks</code>　同一事务内核对读取权限和现行版本。<br>原文失效，旧引用随即退出候选。回答可以追到原页，少了一次依赖摘要的转述。</p></section>
+<div class="line ask"><strong>版本冲突</strong><div>两份文档把限流值分别写成 2,000 和 5,000 req/s，该用哪个？</div></div>
+<section class="steps"><h2>先核适用范围，再看生效时间</h2><article><h3><span class="num">01</span>适用环境不同，分别保留</h3><p>测试与生产可以各用一个值。适用范围相同且数值一致时，合并补充信息。</p></article>
+<article><h3><span class="num">02</span>范围重合，生效日期明确</h3><p>新文档有明确且更晚的生效日期，按日期替换重合范围内的旧值。</p></article>
+<article><h3><span class="num">03</span>同一范围内数值冲突，日期不足以裁决</h3><p>生成差异对照交给人工审批。提交时用 CAS 检查基准版本，过期返回 409。</p></article></section>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · 企业级 RAG 消融与防错治理</span><span>程序员青戈 · 第 04 / 06 张</span></footer>
+</div>
+</body>
+</html>

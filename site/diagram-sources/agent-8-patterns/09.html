@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>AI Agent 人工确认与护栏 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 面试必考 8 种核心编排模式</div>
+  <span class="folio">09 / 09</span>
+</header>
+<main>
+<div><div class="row"><div class="kicker">第 4 层 · 生产治理兜底　/　模式 08 / 08</div><span class="tag">高风险审批与执行边界</span></div>
+<h1>人工确认与护栏</h1><p class="lead">应用先校验权限和预算。高风险动作执行前保存状态，等负责人确认。</p></div>
+<section class="stage"><div class="row"><h2>采购单提交与付款</h2><small>教学模拟示例</small></div>
+<svg width="780" height="486" viewBox="0 0 780 486">
+<rect class="decision" x="79" y="9" width="362" height="70" rx="10"/><text class="" x="260" y="38">代码检查待执行动作</text>
+<text class="sub" x="260" y="64">核对目标、参数、权限、金额与步数</text>
+<path class="wire" d="M445 44H523m-7 -6l7 6 -7 6"/>
+<text class="label" x="484" y="29">违规</text>
+<rect class="stop" x="527" y="9" width="238" height="70" rx="10"/><text class="" x="646" y="38">越权或超限就拦截</text>
+<text class="sub" x="646" y="64">记录原因和审计日志</text>
+<path class="wire" d="M260 83V121m-6 -7l6 7 6-7"/>
+<text class="label" x="302" y="108">通过</text>
+<rect class="decision" x="79" y="126" width="362" height="50" rx="10"/><text class="" x="260" y="157">属于高风险操作吗？</text>
+<path class="wire" d="M445 151H523m-7 -6l7 6 -7 6"/>
+<text class="label" x="484" y="136">否</text>
+<rect class="pass" x="527" y="116" width="238" height="70" rx="10"/><text class="" x="646" y="145">授权内自动执行</text>
+<text class="sub" x="646" y="171">只读查询或起草草稿</text>
+<path class="wire" d="M260 180V220m-6 -7l6 7 6-7"/>
+<text class="label" x="291" y="207">是</text>
+<rect class="node" x="79" y="225" width="362" height="70" rx="10"/><text class="" x="260" y="254">持久化检查点并暂停</text>
+<text class="sub" x="260" y="280">展示操作影响，等待人工审批</text>
+<path class="wire" d="M260 299V340H135V389m-6 -7l6 7 6-7"/>
+<path class="wire" d="M260 340H645V389m-6 -7l6 7 6-7"/>
+<path class="wire" d="M390 340V389m-6 -7l6 7 6-7"/>
+<text class="label" x="177" y="370">批准</text>
+<text class="label" x="448" y="370">修改参数</text>
+<text class="label" x="708" y="370">拒绝或超时</text>
+<rect class="pass" x="21" y="394" width="228" height="70" rx="10"/><text class="" x="135" y="423">恢复并复核权限</text>
+<text class="sub" x="135" y="449">幂等执行，记录回执</text>
+<rect class="decision" x="276" y="394" width="228" height="70" rx="10"/><text class="" x="390" y="423">按新参数重算</text>
+<text class="sub" x="390" y="449">重新检查并送审</text>
+<rect class="stop" x="531" y="394" width="228" height="70" rx="10"/><text class="" x="645" y="423">终止并保留草稿</text>
+<text class="sub" x="645" y="449">不调用写接口</text>
+</svg>
+</section>
+<div class="line note"><strong>案例拆解</strong><div>授权范围内可以自动查库存、比价和起草采购单。正式下单付款前，<br>向审批人展示供应商、金额、操作依据、影响范围和可用的撤销方案。</div></div>
+<section class="boundary"><div><h3>适用 · 所有编排都要限制权限</h3><p>代码限制数据范围、金额与步数。扣款、删除资源或对外发消息等高风险动作要先审批。</p></div><div><h3>风险 · 内存等待经不起重启</h3><p>只在内存里等待，重启后就找不到进度。普通只读查询也频繁弹窗，容易造成审批疲劳。</p></div></section>
+<div class="stack"><div class="line ask"><strong>面试追问</strong><div>几小时后才收到批准，怎样恢复并防止重复下单？</div></div>
+<div class="line good"><strong>回答要点</strong><div>检查点落库后释放线程。按任务 ID 恢复，核对审批人、参数和当前权限。<br>写接口用幂等键防重，保存审批记录和执行回执。</div></div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第二卷 · 编排模式与选型边界</span><span>程序员青戈 · 第 09 / 09 张</span></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>上线前要补齐的 4 块工程拼图 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>工业级 Agent 工程导读与上线 4 块拼图</div>
+  <span class="folio">02 / 03</span>
+</header>
+<main class="">
+<div><div class="kicker">业务上线 · Production Gaps</div><h1>上线前要补齐的 4 块工程拼图</h1></div>
+<section class="case"><aside><b>0 / 28</b><small>跨库越权泄露</small></aside><div><h2>拼图 A　RAG 检索隔离与逐句核引</h2><p>向量和全文查询都在 SQL WHERE 中限定授权库。对照原文逐句检查回答，分开记录检索命中和回答正确性。</p><p>75 份文档混合检索忠实度 92.04%。Agentic 模式下，52 题 Recall@5 为 99.36%，70 题正确性均分 76.86%。</p></div></section><section class="case"><aside><b>3 个 PR</b><small>上游关闭与截断</small></aside><div><h2>拼图 B　SSE 断连取消与截断识别</h2><p>LightRAG #5196、#5251 用 shield 保护上游关闭流程并标记截断。TanStack/ai #2492 先执行 abort。</p><p>断连后及时关流，可以释放本机连接和并发槽位。远端何时停止计费取决于服务商的接口实现。</p></div></section><section class="case"><aside><b>重启防重</b><small>审批、幂等与行锁</small></aside><div><h2>拼图 C　高危写入的人工审批与防重</h2><p>只读查询绑定账号。等待供应商回复时用 interrupt 暂停，人工确认后由独立节点创建采购草稿。</p><p>发送、催办、建单分别设置防重标识。数据库行锁协调取消与外部写入，避免恢复时重复发单。</p></div></section><section class="case"><aside><b>4 / 4</b><small>提交前成功切备</small></aside><div><h2>拼图 D　流式切备与结构化抽取校验</h2><p>网关本机故障实验以响应头为界。提交后 3 次断流均未静默重发。用 Pydantic 校验金额，以整数分存储，缺少依据就标未知。</p><p>供应链本机仿真对比 3 案共 54 个字段。完整流程命中 54/54，固定规则命中 18/54。</p></div></section>
+</main>
+<footer><span>atlas.codenice.cn · 第五卷 · 工业级工程博客带读与上线拼图</span><span>程序员青戈 · 第 02 / 03 张</span></footer>
+</div>
+</body>
+</html>

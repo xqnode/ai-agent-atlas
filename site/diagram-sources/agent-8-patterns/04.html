@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>AI Agent 并行分治 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 面试必考 8 种核心编排模式</div>
+  <span class="folio">04 / 09</span>
+</header>
+<main>
+<div><div class="row"><div class="kicker">第 1 层 · 确定性编排　/　模式 03 / 08</div><span class="tag">Parallelization</span></div>
+<h1>并行分治</h1><p class="lead">几项检查互不依赖，就可以同时开始。汇总时要说清每项是否完成。</p></div>
+<section class="stage"><div class="row"><h2>代码合并请求审查</h2><small>教学模拟示例</small></div>
+<svg width="780" height="486" viewBox="0 0 780 486">
+<rect class="decision" x="142" y="9" width="496" height="70" rx="10"/><text class="" x="390" y="38">拆出互不依赖的检查项</text>
+<text class="sub" x="390" y="64">设定总截止时间，同时发起三路检查</text>
+<path class="wire" d="M390 83V122m-6 -7l6 7 6-7"/>
+<path class="wire" d="M135 100H645"/>
+<path class="wire" d="M135 100V122m-6 -7l6 7 6-7"/>
+<path class="wire" d="M645 100V122m-6 -7l6 7 6-7"/>
+<rect class="node" x="21" y="127" width="228" height="70" rx="10"/><text class="" x="135" y="156">安全检查</text>
+<text class="sub" x="135" y="182">核对鉴权与输入校验</text>
+<rect class="node" x="276" y="127" width="228" height="70" rx="10"/><text class="" x="390" y="156">规范检查</text>
+<text class="sub" x="390" y="182">核对命名和异常处理</text>
+<rect class="node" x="531" y="127" width="228" height="70" rx="10"/><text class="" x="645" y="156">单测检查</text>
+<text class="sub" x="645" y="182">核对边界与回归覆盖</text>
+<path class="wire" d="M135 201V222H645V201"/>
+<path class="wire" d="M390 201V241m-6 -7l6 7 6-7"/>
+<rect class="node" x="146" y="246" width="488" height="70" rx="10"/><text class="" x="390" y="275">汇合已返回的结果</text>
+<text class="sub" x="390" y="301">全部完成或到达时限后，逐路核对状态</text>
+<path class="wire" d="M390 320V339H190V384m-6 -7l6 7 6-7"/>
+<path class="wire" d="M390 339H590V384m-6 -7l6 7 6-7"/>
+<text class="label" x="280" y="371">全部返回成功</text>
+<text class="label" x="505" y="371">超时或报错</text>
+<rect class="pass" x="26" y="389" width="328" height="70" rx="10"/><text class="" x="190" y="418">合并并去重</text>
+<text class="sub" x="190" y="444">核对冲突，输出完整报告</text>
+<rect class="stop" x="426" y="389" width="328" height="70" rx="10"/><text class="" x="590" y="418">标记缺项再汇总</text>
+<text class="sub" x="590" y="444">注明失败原因，按重要性处置</text>
+</svg>
+</section>
+<div class="line note"><strong>案例拆解</strong><div>三路同时读取同一份代码改动，各限时 8 秒。若单测检查超时，报告里<br>保留安全和规范检查的结果，并把单测覆盖标为「未完成」。</div></div>
+<section class="boundary"><div><h3>适用 · 各路能独立得出结论</h3><p>独立任务并发执行可以减少等待。风控或合规审核也可让多路独立判断，再交叉核验。</p></div><div><h3>风险 · 先后依赖不能省</h3><p>写结论需要先拿到指标，两者并发会缺依据。只设分支超时也可能耗尽整个任务的预算。</p></div></section>
+<div class="stack"><div class="line ask"><strong>面试追问</strong><div>三路里有一路超时，能不能先交报告？</div></div>
+<div class="line good"><strong>回答要点</strong><div>看缺失项是否影响放行。一般项可注明缺失原因后先交部分结果。<br>若缺少必做检查，就暂停放行，按剩余预算重试或转人工。</div></div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第二卷 · 编排模式与选型边界</span><span>程序员青戈 · 第 04 / 09 张</span></footer>
+</div>
+</body>
+</html>

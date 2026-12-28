@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>前端断了 SSE，上游为什么还在空跑？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>SSE 断连与流式静默截断 PR 拆解</div>
+  <span class="folio">01 / 06</span>
+</header>
+<main class="cover">
+<div><div class="kicker">第三卷 · 3 个开源项目 / 6 个已合入 PR</div><h1>前端断了 SSE，上游为什么还在空跑？</h1><p class="lead">前端停止接收，服务端还得主动关闭上游响应。沿着请求链，看看清理在哪一步失效。</p></div>
+<section class="stage"><h2>断连前后 · 跨项目故障示意，非同一次请求</h2><svg width="770" height="418" viewBox="0 0 770 418">
+<text x="119" y="27">客户端 / SDK</text><text x="385" y="27">服务端 / 代理</text><text x="651" y="27">上游模型流</text>
+<path d="M119 48V210 M385 48V250 M651 48V215" stroke="#B9B5AC" stroke-dasharray="6 5" fill="none"/>
+<path class="wire" d="M119 100H385m-8 -6l8 6 -8 6 M385 100H651m-8 -6l8 6 -8 6 M651 162H385m8 -6l-8 6 8 6 M385 162H119m8 -6l-8 6 8 6"/>
+<text class="sub" x="252" y="84">请求 SSE / NDJSON</text><text class="sub" x="518" y="84">发起流式调用</text>
+<text class="sub" x="252" y="146">首段到达</text><text class="sub" x="518" y="146">返回内容片段</text>
+<path d="M109 207l20 20m0 -20l-20 20 M145 217H385 M385 217H568 M560 209l16 16m0 -16l-16 16 M651 215V383m-6 -8l6 8 6 -8" fill="none" stroke="#9E3E30" stroke-width="2"/>
+<text class="sub" x="252" y="201">用户关闭页面</text><text class="sub" x="476" y="201">取消未传到上游</text>
+<text x="119" y="264" style="fill:#9E3E30">连接已断开</text>
+<rect class="stop" x="242" y="252" width="286" height="148" rx="10"/>
+<text x="385" y="285">三种漏关路径</text><text class="sub" x="385" y="318">生成器停在 yield</text><text class="sub" x="385" y="348">异步清理又被取消</text><text class="sub" x="385" y="378">重试或退出漏掉 close()</text>
+<text class="sub" x="705" y="284">片段 43</text><text class="sub" x="705" y="326">片段 44</text><text x="651" y="410" style="fill:#9E3E30">仍可能空跑</text></svg></section>
+<div class="cols"><div><h3>客户端销毁挂起</h3><p>订阅没传 AbortSignal。空闲时读操作不结束，dispose() 也在等。</p></div><div><h3>流已结束，结果却不对</h3><p>收到 [DONE] 仍继续读，或回答达到输出上限后被误报为正常 stop。</p></div></div>
+<div class="line note"><strong>6 个修复 PR</strong><div>LightRAG #5196 / #5251 / #5252　·　TanStack/ai #2492<br>CowAgent #4352 / #4379　·　合计新增 58 个测试用例</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第三卷 · 流式断连止损与真实开源 PR</span><span>程序员青戈 · 第 01 / 06 张</span></footer>
+</div>
+</body>
+</html>
+

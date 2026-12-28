@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>AI Agent 生产级系统设计 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>生产级 12 模块系统设计</div>
+  <span class="folio">01 / 15</span>
+</header>
+<main class="cover">
+<div><div class="row"><h1>AI Agent 生产级系统设计</h1><span class="tag">卷首 · 全局入场</span></div><p>从 Demo 到上线，拆解四层架构中的 12 个核心模块</p></div>
+<section class="stage"><div class="row"><h2>四层架构与模块协作</h2><small>编号对应模块，箭头表示主要协作方向</small></div>
+<svg class="flow" width="772" height="696" viewBox="0 0 772 696">
+<g class="l1"><rect x="2" y="2" width="768" height="140" rx="9" class="layer"/>
+<text x="66" y="65" class="level">L1</text>
+<text x="66" y="92" class="level">输入与知识</text>
+<rect x="128" y="18" width="194" height="108" rx="9" class="node"/>
+<text x="225" y="46" class="level">01</text>
+<text x="225" y="75" class="">Context</text>
+<text x="225" y="103" class="sub">上下文工程</text>
+<rect x="344" y="18" width="194" height="108" rx="9" class="node"/>
+<text x="441" y="46" class="level">02</text>
+<text x="441" y="75" class="">RAG</text>
+<text x="441" y="103" class="sub">SQL 隔离检索</text>
+<rect x="560" y="18" width="194" height="108" rx="9" class="node"/>
+<text x="657" y="46" class="level">03</text>
+<text x="657" y="75" class="">Memory</text>
+<text x="657" y="103" class="sub">长期用户记忆</text>
+</g>
+<path class="wire" d="M341 72H325m6 -5l-6 5 6 5"/>
+<path class="wire" d="M225 149V179m-5 -6l5 6 5-6"/>
+<path class="wire" d="M441 149V179m-5 -6l5 6 5-6"/>
+<g class="l2"><rect x="2" y="186" width="768" height="140" rx="9" class="layer"/>
+<text x="66" y="249" class="level">L2</text>
+<text x="66" y="276" class="level">编排与模型</text>
+<rect x="128" y="202" width="194" height="108" rx="9" class="node"/>
+<text x="225" y="230" class="level">04</text>
+<text x="225" y="259" class="">Orchestration</text>
+<text x="225" y="287" class="sub">状态图与循环</text>
+<rect x="344" y="202" width="194" height="108" rx="9" class="node"/>
+<text x="441" y="230" class="level">06</text>
+<text x="441" y="259" class="">Model Router</text>
+<text x="441" y="287" class="sub">LLM 分级路由与容错</text>
+<rect x="560" y="202" width="194" height="108" rx="9" class="node"/>
+<text x="657" y="230" class="level">05</text>
+<text x="657" y="259" class="">Multi-agent</text>
+<text x="657" y="287" class="sub">拆分与写隔离</text>
+</g>
+<path class="wire" d="M325 256H341m-6 -5l6 5 -6 5"/>
+<path class="wire" d="M541 256h16m-5 -5l5 5 -5 5m-6 -10l-5 5 5 5"/>
+<path class="wire" d="M225 363v-30m-5 6l5-6 5 6"/>
+<path class="wire" d="M441 333V363m-5 -6l5 6 5-6"/>
+<path class="wire" d="M657 333V363m-5 -6l5 6 5-6"/>
+<g class="l3"><rect x="2" y="370" width="768" height="140" rx="9" class="layer"/>
+<text x="66" y="433" class="level">L3</text>
+<text x="66" y="460" class="level">交互与执行</text>
+<rect x="128" y="386" width="194" height="108" rx="9" class="node"/>
+<text x="225" y="414" class="level">07</text>
+<text x="225" y="443" class="">Streaming</text>
+<text x="225" y="471" class="sub">流式取消与审批</text>
+<rect x="344" y="386" width="194" height="108" rx="9" class="node"/>
+<text x="441" y="414" class="level">08</text>
+<text x="441" y="443" class="">Tools &amp; MCP</text>
+<text x="441" y="471" class="sub">只读校验与写分离</text>
+<rect x="560" y="386" width="194" height="108" rx="9" class="node"/>
+<text x="657" y="414" class="level">09</text>
+<text x="657" y="443" class="">Security</text>
+<text x="657" y="471" class="sub">权限、防注入与沙箱</text>
+</g>
+<path class="wire" d="M225 517V547m-5 -6l5 6 5-6"/>
+<path class="wire" d="M441 517V547m-5 -6l5 6 5-6"/>
+<path class="wire" d="M657 517V547m-5 -6l5 6 5-6"/>
+<g class="l4"><rect x="2" y="554" width="768" height="140" rx="9" class="layer"/>
+<text x="66" y="617" class="level">L4</text>
+<text x="66" y="644" class="level">运行与治理</text>
+<rect x="128" y="570" width="194" height="108" rx="9" class="node"/>
+<text x="225" y="598" class="level">10</text>
+<text x="225" y="627" class="">Harness</text>
+<text x="225" y="655" class="sub">检查点与幂等恢复</text>
+<rect x="344" y="570" width="194" height="108" rx="9" class="node"/>
+<text x="441" y="598" class="level">11</text>
+<text x="441" y="627" class="">Observability</text>
+<text x="441" y="655" class="sub">轨迹与成本治理</text>
+<rect x="560" y="570" width="194" height="108" rx="9" class="node"/>
+<text x="657" y="598" class="level">12</text>
+<text x="657" y="627" class="">Evals</text>
+<text x="657" y="655" class="sub">固定集离线评测</text>
+</g>
+</svg>
+</section>
+<nav class="index"><span><b>02</b> 核心设计决策</span> · <span><b>03 – 05</b> 输入与知识</span> · <span><b>06 – 08</b> 编排与模型</span> · <span><b>09 – 11</b> 交互与执行</span> · <span><b>12 – 14</b> 运行与治理</span> · <span><b>15</b> 清单</span></nav>
+</main>
+<footer><span>atlas.codenice.cn · 四层 12 模块生产级架构体系</span><span>程序员青戈 · 第 01 / 15 张</span></footer>
+</div>
+</body>
+</html>

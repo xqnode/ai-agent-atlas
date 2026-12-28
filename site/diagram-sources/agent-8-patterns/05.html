@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>AI Agent ReAct 推理行动 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 面试必考 8 种核心编排模式</div>
+  <span class="folio">05 / 09</span>
+</header>
+<main>
+<div><div class="row"><div class="kicker">第 2 层 · 自主控制流　/　模式 04 / 08</div><span class="tag">ReAct</span></div>
+<h1>ReAct 推理行动</h1><p class="lead">模型每轮根据工具返回的证据，决定继续查什么，或者结束任务。</p></div>
+<section class="stage"><div class="row"><h2>排查下单接口 500 错误</h2><small>教学模拟示例</small></div>
+<svg width="780" height="486" viewBox="0 0 780 486">
+<rect class="node" x="127" y="8" width="314" height="70" rx="10"/><text class="" x="284" y="37">思考 · 还缺什么证据？</text>
+<text class="sub" x="284" y="63">根据已有线索选择动作</text>
+<path class="wire" d="M284 82V115m-6 -7l6 7 6-7"/>
+<rect class="node" x="127" y="120" width="314" height="70" rx="10"/><text class="" x="284" y="149">行动 · 调用工具</text>
+<text class="sub" x="284" y="175">应用校验权限和参数后执行</text>
+<path class="wire" d="M284 194V222m-6 -7l6 7 6-7"/>
+<rect class="node" x="127" y="227" width="314" height="70" rx="10"/><text class="" x="284" y="256">观察 · 读工具反馈</text>
+<text class="sub" x="284" y="282">把真实结果或报错摘要写回上下文</text>
+<path class="wire" d="M284 301V330m-6 -7l6 7 6-7"/>
+<rect class="decision" x="127" y="335" width="314" height="50" rx="10"/><text class="" x="284" y="366">证据足够吗？</text>
+<path class="wire" d="M445 360H586V308m-6 7l6 -7 6 7"/>
+<text class="label" x="499" y="344">是</text>
+<rect class="pass" x="459" y="253" width="254" height="50" rx="10"/><text class="" x="586" y="284">附证据给出结论</text>
+<path class="wire" d="M284 389V411m-6 -7l6 7 6-7"/>
+<text class="label" x="310" y="405">否</text>
+<rect class="decision" x="127" y="416" width="314" height="50" rx="10"/><text class="" x="284" y="447">超限或重复且无进展？</text>
+<path class="wire" d="M445 441H501m-7 -6l7 6 -7 6"/>
+<text class="label" x="473" y="426">是</text>
+<rect class="stop" x="505" y="406" width="258" height="70" rx="10"/><text class="" x="634" y="435">停止调用</text>
+<text class="sub" x="634" y="461">列出已知证据与缺口</text>
+<path class="wire" d="M123 441H32V43H122m-7 -6l7 6 -7 6"/>
+<text class="label" x="76" y="426">否</text>
+<text class="label" x="77" y="229">带反馈</text>
+<text class="label" x="77" y="252">再判断</text>
+<rect class="decision" x="473" y="63" width="276" height="70" rx="10"/><text class="" x="611" y="92">调用预算示例</text>
+<text class="sub" x="611" y="118">最多 8 步，任务限时 30 秒</text>
+</svg>
+</section>
+<div class="line note"><strong>案例拆解</strong><div>日志显示下游超时，于是查同一时段的数据库连接池指标。<br>如果连接池已满，再查慢查询和锁等待记录，核实阻塞原因。</div></div>
+<section class="boundary"><div><h3>适用 · 下一步取决于最新线索</h3><p>排障和多跳检索常常要看到第一次查询结果，才能确定下一次该用哪个工具。</p></div><div><h3>风险 · 空结果可能引发重复调用</h3><p>工具持续报错时，模型可能反复提交相同参数。大段日志也会占满上下文，增加费用。</p></div></section>
+<div class="stack"><div class="line ask"><strong>面试追问</strong><div>怎样避免模型查个不停，或者把整份日志塞进对话？</div></div>
+<div class="line good"><strong>回答要点</strong><div>应用限制总步数和耗时，拦住无进展的重复调用。长返回先落盘，<br>上下文只保留摘要、关键报错和原文位置，需要时再读取。</div></div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第二卷 · 编排模式与选型边界</span><span>程序员青戈 · 第 05 / 09 张</span></footer>
+</div>
+</body>
+</html>

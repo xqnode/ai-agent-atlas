@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>等报价时服务重启，如何避免重复催办？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 上线必防 6 大事故流程图</div>
+  <span class="folio">05 / 08</span>
+</header>
+<main class="">
+<div><div class="kicker">事故 04 · 长任务恢复</div><h1>等报价时服务重启，如何避免重复催办？</h1></div>
+<div class="line ask"><strong>等待策略</strong><div>11 个节点的 LangGraph 流程用 AsyncPostgresSaver 同步保存检查点。固定 UTC 催办和截止时间，interrupt() 暂停后释放协程与连接。</div></div>
+<section class="stage"><h2>后台只读轮询，所有写入回到图内执行</h2>
+<svg class="flow" width="780" height="195" viewBox="0 0 780 195">
+<rect class="node" x="2" y="4" width="220" height="76" rx="9"/>
+<text x="112" y="35.5" class="">逐家发询价</text>
+<text x="112" y="60.5" class="sub">每步同步保存</text>
+<path class="wire" d="M232 42H260m-7 -6l7 6-7 6"/>
+<rect class="decision" x="270" y="4" width="240" height="76" rx="9"/>
+<text x="390" y="35.5" class="">有新回复或到点？</text>
+<text x="390" y="60.5" class="sub">读取持久化状态</text>
+<path class="wire" d="M520 42H548m-7 -6l7 6-7 6"/>
+<rect class="pass" x="558" y="4" width="220" height="76" rx="9"/>
+<text x="668" y="35.5" class="">是 · 唤醒流程</text>
+<text x="668" y="60.5" class="sub">Command(resume)</text>
+<path class="wire" d="M390 90V108m-6 -7l6 7 6-7"/>
+<path class="wire" d="M668 90V108m-6 -7l6 7 6-7"/>
+<rect class="node" x="270" y="118" width="240" height="74" rx="9"/>
+<text x="390" y="148.5" class="">否 · 返回 None</text>
+<text x="390" y="173.5" class="sub">不写空检查点</text>
+<rect class="node" x="558" y="118" width="220" height="74" rx="9"/>
+<text x="668" y="148.5" class="">行锁下推进</text>
+<text x="668" y="173.5" class="sub">最多催一次，截止后比价</text>
+<text x="112" y="148" class="hint">重启保留原时点</text>
+<text x="112" y="174" class="sub">丢弃迟到回复</text>
+</svg>
+</section>
+<div><h2>启动时扫描活跃询价，按快照分三路恢复</h2><div class="entry"><b>停在 interrupt</b><p>有新回复、到催办时间或已确认，才传入恢复指令。</p></div>
+<div class="entry"><b>只有 queued</b><p>还没有首步检查点，用原始入参重新启动。</p></div>
+<div class="entry"><b>节点中途崩溃</b><p>检查 snapshot.next 或 snapshot.tasks，传 None 续跑。设置 durability="sync" 和空模块白名单。</p></div>
+</div><div class="cols"><div><h3>本地记录和外部接口都要防重</h3><p>逐家跳过已发记录，催办写 reminder_round=1。外部用询价号与供应商编码作联合主键，用 ON CONFLICT DO NOTHING 去重。真实通道须透传幂等键。</p></div><div><h3>取消与外发共用主表行锁</h3><p>发单或催办前先锁行核对，发送后立即提交。解析、比价先在锁外等模型，写回前调用 claim_open_inquiry() 锁行，若已取消就回滚。</p></div></div><div class="line note"><strong>单实例仿真</strong><div>3 家模拟供应商。restart、send、remind 强杀恢复后各有 3 条询价，催办分别为 0、0、1 条，sent_at 不变。84 项单测通过。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第五卷 · 生产事故防线与排障手册</span><span>程序员青戈 · 第 05 / 08 张</span></footer>
+</div>
+</body>
+</html>

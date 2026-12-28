@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>RAG 如何防越权，又能逐句核对原文？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>生产级 12 模块系统设计</div>
+  <span class="folio">04 / 15</span>
+</header>
+<main>
+<div><div class="kicker">输入与知识 · 模块 02 / RAG 检索增强</div><h1>RAG 如何防越权，又能逐句核对原文？</h1></div>
+<section class="stage"><div class="row"><h2>离线构建 · 保留结构，按内容增量更新</h2><small></small></div>
+<svg class="flow" width="780" height="80" viewBox="0 0 780 80">
+<rect x="2" y="2" width="234.66666666666666" height="76" rx="9" class="node"/>
+<text x="119.33333333333333" y="33" class="">解析 PDF</text>
+<text x="119.33333333333333" y="59" class="sub">保留表格与原页归一化坐标</text>
+<path class="wire" d="M241.66666666666666 40H267.66666666666663m-6 -5l6 5 -6 5"/>
+<rect x="272.66666666666663" y="2" width="234.66666666666666" height="76" rx="9" class="node"/>
+<text x="389.99999999999994" y="33" class="">按正文 SHA-256 切片</text>
+<text x="389.99999999999994" y="59" class="sub">内容寻址，增量去重</text>
+<path class="wire" d="M512.3333333333333 40H538.3333333333333m-6 -5l6 5 -6 5"/>
+<rect x="543.3333333333333" y="2" width="234.66666666666666" height="76" rx="9" class="node"/>
+<text x="660.6666666666666" y="33" class="">双索引与版本视图</text>
+<text x="660.6666666666666" y="59" class="sub">删改后旧切片立即失效</text>
+</svg>
+</section>
+<section class="stage"><div class="row"><h2>在线检索 · 先限定可见范围，再双路召回</h2><small>受限账号跨库与注入测试，0 / 28 组泄露</small></div>
+<svg class="flow" width="780" height="269" viewBox="0 0 780 269">
+<rect x="2" y="2" width="212" height="65" rx="9" class="node"/>
+<text x="108" y="27.5" class="">用户提问</text>
+<text x="108" y="53.5" class="sub">绑定账号、角色与授权库</text>
+<path class="wire" d="M220 34H253m-6 -5l6 5 -6 5"/>
+<rect x="260" y="2" width="518" height="65" rx="9" class="decision"/>
+<text x="519" y="27.5" class="">SQL 权限过滤 · WHERE kb_id = ANY(:allowed_kb_ids)</text>
+<text x="519" y="53.5" class="sub">只检索授权库，使用离线构建的索引</text>
+<path class="wire" d="M519 72V86H187M519 86H593"/>
+<path class="wire" d="M187 86V99m-5 -6l5 6 5-6"/>
+<path class="wire" d="M593 86V99m-5 -6l5 6 5-6"/>
+<rect x="2" y="105" width="370" height="62" rx="9" class="node"/>
+<text x="187" y="129" class="">向量语义召回</text>
+<text x="187" y="155" class="sub">HNSW 近邻匹配</text>
+<rect x="408" y="105" width="370" height="62" rx="9" class="node"/>
+<text x="593" y="129" class="">BM25 关键词召回</text>
+<text x="593" y="155" class="sub">补全型号与错误码</text>
+<path class="wire" d="M187 172V184H593V172"/>
+<path class="wire" d="M187 184V198m-5 -6l5 6 5-6"/>
+<rect x="2" y="204" width="370" height="62" rx="9" class="decision"/>
+<text x="187" y="228" class="">RRF 融合与重排</text>
+<text x="187" y="254" class="sub">保留排名靠前的片段及原页坐标</text>
+<path class="wire" d="M377 235H403m-6 -5l6 5 -6 5"/>
+<rect x="408" y="204" width="370" height="62" rx="9" class="pass"/>
+<text x="593" y="228" class="">LLM 带坐标生成回答</text>
+<text x="593" y="254" class="sub">逐句回查原文，核对条件与数字</text>
+</svg>
+</section>
+<section class="stage"><div class="row"><h2>企业知识库实测 · 75 份文档，1,297 个活跃切片</h2><small>v1.0.2</small></div>
+<table><tr><th>检索方式</th><th>Recall@5</th><th>回答正确性</th><th>平均耗时</th></tr><tr><td>纯向量</td><td>91.35%</td><td>77.6%</td><td>2.64 秒</td></tr><tr class="focus"><td>混合检索 Hybrid</td><td>95.51%</td><td>77.0%</td><td>3.33 秒</td></tr><tr><td>智能体 Agentic</td><td>99.36%</td><td>76.86%</td><td>3.98 秒</td></tr></table><p>固定回答与裁判模型。召回按 52 道可答题统计，回答正确性按全部 70 道题计分。</p></section>
+<div class="line note"><strong>选型依据</strong><div>本组优先选混合检索，忠实度从纯向量的 89.92% 升至 92.04%，兼顾耗时。</div></div>
+<div class="line bad"><strong>核引底线</strong><div>高召回仍可能漏条件、抄错数字。权限由 SQL 控制，生成后再逐句核引。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 四层 12 模块生产级架构体系</span><span>程序员青戈 · 第 04 / 15 张</span></footer>
+</div>
+</body>
+</html>

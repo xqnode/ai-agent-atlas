@@ -1,0 +1,34 @@
+.plate {
+  --plate-accent: #355385;
+  --plate-wash: #B9CCE8;
+  --plate-tint: #EEF3FA;
+  --plate-tint-border: #C2D3EC;
+}
+
+p { color:var(--secondary); text-wrap:pretty }
+main { text-wrap:pretty }
+.stage { padding:24px }
+.stage h2 { margin-bottom:18px }
+.cols p { margin-top:7px; font-size:17px; line-height:1.75 }
+.cols h3, .steps h3 { color:var(--plate-accent) }
+.cols > div:first-child { padding-left:0 }
+.cols > div:last-child { padding-right:0 }
+.stage > p { margin-top:14px }
+.band { display:flex; gap:5px; margin:10px 0; text-align:center; align-items:stretch }
+.band > div { background:var(--stone); padding:15px 3px; border-radius:6px; font-weight:600; font-size:17px; display:grid; place-content:center }
+.band .note { background:var(--plate-wash); color:var(--ink) }
+.band .good { background:#F1F7F4 }
+.band .bad { background:#FCF4F2 }
+.band .plain { background:transparent; color:var(--secondary) }
+article:last-child { border-bottom:0 }
+main > .steps article { padding:23px 0 }
+code { font-size:17px }
+.stage > .row { margin-bottom:14px }
+.stage > .row h2 { margin:0 }
+.pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px }
+.pair > div { padding:18px; border-radius:10px }
+.pair code { display:block; margin-top:12px; font-size:16px }
+.pair h3 { margin-bottom:6px }
+.case { border-bottom:1px solid var(--rule); padding-bottom:24px }
+.case p { margin:12px 0 14px 44px }
+

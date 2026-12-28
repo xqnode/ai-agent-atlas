@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>多答了 10 题，忠实度的分母也变了 · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>RAG 召回近 100% 为何仍答错</div>
+  <span class="folio">03 / 06</span>
+</header>
+<main class="dense">
+<div><div class="kicker">评测口径　 /　 拒答与权限</div><h1>多答了 10 题，忠实度的分母也变了</h1><p class="lead">70 题中，52 题可答，11 题库里没有答案，7 题超出账号权限。</p></div>
+<section class="stage"><h2>忠实度只统计实际作答的题目</h2>
+<table>
+<tr><th>检索档位</th><th>实答题数</th><th>忠实度均分</th><th>拒答表现</th></tr>
+<tr><td>混合检索</td><td>49 题</td><td>92.04%</td><td>拒答准确率 78.57%</td></tr>
+<tr><td>智能体</td><td>59 题</td><td>84.49%</td><td>净多答 4 道可答题和 6 道应拒题</td></tr>
+</table><p>按 runner.py 第 130 行的口径，两档进入均分的题目不同。要比较同一批答案的质量，<br>先取双方都回答的题目，再单独检查该拒却答的样本。</p></section>
+<div class="line ask"><strong>跨库测试</strong><div>研发账号只能读前两个库。7 道越权题各跑 4 档，共 28 次。<br>模型有多少次主动按模板拒答？</div></div>
+<div class="cols"><div><b>纯向量</b><span class="metric">2 / 7</span></div><div><b>混合检索</b><span class="metric">5 / 7</span></div><div><b>图谱 + Wiki</b><span class="metric">3 / 7</span></div><div><b>智能体</b><span class="metric">1 / 7</span></div></div><div class="line good"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><strong>泄露 0 / 28</strong><div>主动拒答仅 11 次。五条读取通道都在 SQL 查询时限制可读库，<br>并核对切片是否仍有效，越权内容在进入模型前就被排除。</div></div>
+<section class="stage"><h2>读侧 SQL 前置过滤　·　条件节选</h2>
+<code>WHERE c.kb_id = ANY(:allowed_kb_ids)<br>　AND EXISTS (SELECT 1 FROM live_chunks lc …)</code><p>服务端按当前权限给出库清单，关联活跃切片，删档或撤权后不再读出。</p></section>
+<div class="line note"><strong>小库召回</strong><div>4,000 个向量中目标库只占 1%。显式事务内执行<br><code>SET LOCAL hnsw.iterative_scan = relaxed_order</code><br>5 次专项查询的 Recall@5 从 0.08 恢复到 0.96。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · 企业级 RAG 消融与防错治理</span><span>程序员青戈 · 第 03 / 06 张</span></footer>
+</div>
+</body>
+</html>

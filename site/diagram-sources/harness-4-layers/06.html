@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>排查一次退款故障，先看哪一层？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent Harness 工程 4 层架构</div>
+  <span class="folio">06 / 07</span>
+</header>
+<main class="compact">
+<div><div class="kicker">架构速查 · 4 层职责与 3 组边界</div><h1>排查一次退款故障，先看哪一层？</h1>
+<p class="lead">从故障现象找到负责的代码，再用工单记录验证它是否真的生效。</p></div>
+<section><h2>运行底座的 4 层分工</h2><table><tr><th>层级</th><th>故障现象</th><th>关键机制</th><th>可核对的证据</th></tr>
+<tr><td>L1　执行循环</td><td>物流查询反复超时</td><td>步数、耗时、Token 上限<br>只读重试与同参熔断</td><td>调用次数、停止原因</td></tr>
+<tr><td>L2　上下文</td><td>长日志挤掉规则</td><td>固定前缀、保留硬事实<br>外置原文并按需回查</td><td>输入快照、日志索引</td></tr>
+<tr><td>L3　权限状态</td><td>越权打款或重复退</td><td>代码验权、写入幂等<br>审批单与持久化检查点</td><td>拒绝记录、唯一流水</td></tr>
+<tr><td>L4　校验追踪</td><td>回复成功却没入账</td><td>查库对账、只追加日志<br>失败案例转回归测试</td><td>库表状态、事件轨迹</td></tr></table></section>
+<section class="stage"><h2>3 组容易混淆的边界</h2><section class="steps"><article><h3><span class="num">01</span>Prompt 和 Harness，谁能阻止退款？</h3><p>提示词说明处理原则。模型即使仍提出整单退款，调用前的代码也会核对金额、权限和物流，拒绝违规动作。</p></article>
+<article><h3><span class="num">02</span>Workflow 和 Harness，谁决定执行顺序？</h3><p>工作流可以预先规定先查单、再查物流。无论按固定流程执行，还是让模型自主选择下一步，底座都能限制预算、保存状态。</p></article>
+<article><h3><span class="num">03</span>哪些规则必须固定，哪些判断可以交给模型？</h3><p>权限、预算、写入防重和结果校验由代码保证。查哪段日志、如何说明处理结果，可以留给模型根据上下文判断。</p></article></section></section>
+<div class="line note"><strong>排查示例</strong><div>重复退款先查 L3 幂等键。文案误称到账，先查 L4 状态校验。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第四卷 · Agent Harness 确定性运行底座</span><span>程序员青戈 · 第 06 / 07 张</span></footer>
+</div>
+</body>
+</html>

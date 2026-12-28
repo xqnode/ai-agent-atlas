@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>工业级 Agent 工程实践导读 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>工业级 Agent 工程导读与上线 4 块拼图</div>
+  <span class="folio">01 / 03</span>
+</header>
+<main class="cover">
+<div><div class="kicker">第五卷 · 生产排障与前沿导读</div><h1>工业级 Agent 工程实践导读</h1></div>
+<p>把 18 篇 Anthropic 工程博客分成 4 组，带着业务问题读。</p><section class="stage"><h2>阅读地图 · 每组先回答一个问题</h2>
+<article><div><h3><span class="num">01</span>设计模式与工具边界</h3><small>Agent Patterns · 4 篇</small></div><div><b>步骤固定时用工作流，什么时候才需要自主循环？</b><p>工具能做什么，多智能体协作又多花多少成本？</p></div></article><article><div><h3><span class="num">02</span>上下文工程与检索</h3><small>Context &amp; RAG · 4 篇</small></div><div><b>窗口有限，哪些资料值得放进上下文？</b><p>对照语境检索、按需加载技能与 MCP 沙箱执行。</p></div></article><article><div><h3><span class="num">03</span>长任务与记忆架构</h3><small>Harness &amp; Memory · 4 篇</small></div><div><b>换了上下文窗口，新一轮怎么接着做？</b><p>从进度交接、三层拆分读到记忆的离线整理。</p></div></article><article><div><h3><span class="num">04</span>评测可信度与安全</h3><small>Eval &amp; Safety · 6 篇</small></div><div><b>一次跑通，能否代表连续多次都成功？</b><p>用 pass^k 看稳定性，检查环境噪声和系统沙箱。</p></div></article></section>
+<section class="stage"><h2>从博客到业务上线</h2>
+<svg class="flow" width="780" height="104" viewBox="0 0 780 104">
+<rect class="decision" x="2" y="4" width="350" height="96" rx="9"/>
+<text x="177" y="45.5" class="">05　补齐 4 块业务拼图</text>
+<text x="177" y="70.5" class="sub">SQL 隔离、断连、审批、切备</text>
+<path class="wire" d="M364 52H416m-7 -6l7 6-7 6"/>
+<rect class="node" x="428" y="4" width="350" height="96" rx="9"/>
+<text x="603" y="45.5" class="">06　按 4 个阶段验证</text>
+<text x="603" y="70.5" class="sub">划边界、控成本、跑长任务、验稳定性</text>
+</svg>
+</section>
+<div class="line note"><strong>阅读方法</strong><div>选一个业务问题，找到对应文章，再用一次可复现的故障检验实现。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第五卷 · 工业级工程博客带读与上线拼图</span><span>程序员青戈 · 第 01 / 03 张</span></footer>
+</div>
+</body>
+</html>

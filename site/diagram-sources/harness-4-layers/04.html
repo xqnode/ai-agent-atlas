@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>一笔退款拆成两路，超时和审批怎么处理？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent Harness 工程 4 层架构</div>
+  <span class="folio">04 / 07</span>
+</header>
+<main>
+<div><div class="kicker">第 3 层 · 权限门禁与检查点</div><h1>一笔退款拆成两路，超时和审批怎么处理？</h1>
+<p class="lead">第 3 步，模型受买家附言影响，尝试直接退 260 元。第 4 步改为按子单处理。</p></div>
+<div class="line bad"><strong>拒绝整单退款</strong><div><code>refund(260)</code> 超过自动受理上限，且键盘尚未寄回。代码阻止调用，写审计日志，并把拒绝原因返回模型。</div></div>
+<div class="dual"><section class="stage"><h2>数据线 · 80 元可自动受理</h2><article><b>01　核对权限和物流</b><p>金额 ≤ 100 元，物流已拦截。验权后生成幂等键 <code>idem_ORD9042_line2</code>，随请求一起提交。</p></article><article><b>02　写接口超时，先查流水</b><p>用原键反查。若已受理，直接复用回执。状态未知时继续核实，暂停重发。</p></article><article><b>03　确认没写入，才有限重试</b><p>重试沿用原键和原参数。若同一键对应的金额发生变化，服务端拒绝写入。</p></article></section>
+<section class="stage"><h2>机械键盘 · 180 元转人工</h2><article><b>01　拦住自动打款</b><p>实付超过 100 元，已签收且无退货物流。禁止自动退款，进入人工审批流程。</p></article><article><b>02　业务表保存审批单</b><p>创建 <code>appr_9042_1</code>，记录申请金额 180 元、状态「待审批」、实退 0 元。</p></article><article><b>03　运行底座保存检查点</b><p>持久化 <code>ckpt_9042_04</code>，挂起任务。人工批准、改方案或驳回后，用原 <code>thread_id</code> 恢复。</p></article></section></div>
+<section class="stage"><h2>两份记录各自解决什么问题？</h2><div class="cols"><div><h3>审批单记录业务事实</h3>谁申请、申请多少、审批到了哪一步。</div><div><h3>检查点记录执行位置</h3>服务重启后从哪里继续，无需占用线程等待。</div></div></section>
+<div class="line note"><strong>阶段对账</strong><div>订单实付 260 元 = 已受理 80 元 + 待审批 180 元。<br>受理只代表申请已提交，不能据此承诺到账。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第四卷 · Agent Harness 确定性运行底座</span><span>程序员青戈 · 第 04 / 07 张</span></footer>
+</div>
+</body>
+</html>

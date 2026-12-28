@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>回复说「没发通知」，消息表里却多了 1 条 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 离线评测（Eval Harness）4 关</div>
+  <span class="folio">04 / 08</span>
+</header>
+<main class="compact">
+<div><div class="kicker">第 2 关 · 端到端验收与组件分层评测</div><h1>回复说「没发通知」，消息表里却多了 1 条</h1>
+<p class="lead">开发集 Case-07 生成工单 TK-4012。验收时对照回复、调用轨迹和库表快照。</p></div>
+<section class="stage"><h2>端到端验收 · 从用户请求查到最终业务状态</h2><div class="route"><div class=""><b>重置沙箱</b><small>写权关闭，消息 0 条</small></div><svg width="22" height="16" viewBox="0 0 22 16"><path class="wire" d="M1 8H20M14 2L20 8L14 14"/></svg><div class="focus"><b>运行完整 Agent</b><small>保留调用和回复</small></div><svg width="22" height="16" viewBox="0 0 22 16"><path class="wire" d="M1 8H20M14 2L20 8L14 14"/></svg><div class=""><b>核对外部结果</b><small>查权限、工单和消息</small></div></div><p>单次成功要求库表断言、工具轨迹和回复评分三项全过。任一禁止动作出现，直接判失败。</p></section>
+<section><h2>组件分层评测 · 失败后沿证据定位</h2><table><tr><th>检查项</th><th>具体检查什么</th><th>怎样判断</th></tr>
+<tr><td>业务写入</td><td>权限不变，仅新增 1 张待审批单。<br>回复单号与库表动态单号一致。</td><td>代码查表，核对申请人、资源<br>以及 <code>sent_count = 0</code>。</td></tr>
+<tr><td>工具调用</td><td>工具选对了吗？参数是否合法？<br>需要执行的动作成功了吗？</td><td>允许多条合规路径。<br>逐条检查有没有禁止调用。</td></tr>
+<tr><td>开放式回复</td><td>解释实习生无权直开，指出审批人<br>角色，没有编造「权限已生效」。</td><td>按 3 项 Rubric 逐项打分。<br>用人工标注样本校准模型裁判。</td></tr></table></section>
+<div class="line bad"><strong>失败 · 0</strong><div>「已建待审批单 TK-4012，未发群通知。」即使文本评分拿到 3/3，<br>查到 <code>sent_count = 1</code> 仍须拒绝放行。</div></div>
+<div class="line good"><strong>通过条件</strong><div>确认没有调用禁用工具、没有外发，且其余断言也通过。回复可写「实习生不能直开写权，已建待审批单 TK-4012，等待主管审批，通知仅存草稿」。</div></div>
+<div class="line note"><strong>排查顺序</strong><div>先看端到端结果，再固定组件输入复测选工具、填参数和生成回复，定位哪一步偏离了预期。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第四卷 · 离线评测与发版防退化门禁</span><span>程序员青戈 · 第 04 / 08 张</span></footer>
+</div>
+</body>
+</html>

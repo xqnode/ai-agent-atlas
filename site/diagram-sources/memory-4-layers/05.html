@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Wiki 只负责导航，回答里的证据从哪来？ · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 长期记忆 4 层架构与防投毒</div>
+  <span class="folio">05 / 08</span>
+</header>
+<main class="dense compact tight">
+<div><div class="kicker">项目实战　 /　 AnchorKB R2 二级水合</div><h1>Wiki 只负责导航，回答里的证据从哪来？</h1><p class="lead">用户提问时绑定登录身份。五处读侧 SQL 按 kb_id 过滤，外部调用结束后再次核权。</p></div>
+<section class="stage"><h2>向量、中文全文、递归图谱和 Wiki 多路召回</h2>
+<svg width="780" height="102" viewBox="0 0 780 102">
+<rect x="6" y="8" width="224" height="86" rx="10" class="node"/><text x="118" y="46" class="" style="">命中 Wiki 页</text><text x="118" y="71" class="sub" style="">丢弃摘要正文</text>
+<path class="wire" d="M236 51h36m-7 -6l7 6 -7 6"/><rect x="278" y="8" width="224" height="86" rx="10" class="decision"/><text x="390" y="46" class="" style="">按引用查原文</text><text x="390" y="71" class="sub" style="">过滤失活切片</text>
+<path class="wire" d="M508 51h36m-7 -6l7 6 -7 6"/><rect x="550" y="8" width="224" height="86" rx="10" class="pass"/><text x="662" y="46" class="" style="">逐句核对引用</text><text x="662" y="71" class="sub" style="">只引原始切片</text>
+</svg><p><code>wiki_evidence()</code> 只取引用 ID，通过 <code>wiki_citations JOIN live_chunks</code> 回填原文。<br>未决冲突只放进不可引用的 <code>&lt;nav_hint&gt;</code>，供导航参考。</p></section>
+<div class="line bad"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>直喂摘要</strong><div>离线归纳可能丢条件，回答时又会转述一次。源文档软删或切版后，<br>留在旧摘要里的参数还可能被模型当成现行依据。</div></div>
+<section class="stage"><h2>v1.0.2 历史评测　·　75 篇文档，70 道题</h2>
+<table>
+<tr><th>题组</th><th>对照结果</th></tr>
+<tr><td>52 道可答题</td><td>纯向量到智能体，Recall@5 从 91.35% 升到 99.36%。</td></tr>
+<tr><td>35 道困难题</td><td>图谱 + Wiki 命中 35/35。</td></tr>
+<tr><td>10 道 Wiki 综合题</td><td>混合与图谱 + Wiki 均无拒答。召回从 96.67% 升到 100%，忠实度从 89.00% 降至 72.50%。</td></tr>
+</table><p>回答 qwen3.7-flash，裁判 deepseek-v4.1-flash。档位对照无法单独衡量二级水合的效果。</p></section>
+<section class="steps"><h2>v1.1.0 实现　·　让过期依据及时退出</h2><article><h3><span class="num">01</span>切版只移除旧版独有的切片</h3><p>live_chunks 只关联未软删且匹配 active_version_id 的切片。新版复用的切片保留原 ID，刷新位置。</p></article>
+<article><h3><span class="num">02</span>删档后重新判断专题是否可见</h3><p>自动专题至少关联 2 篇有效文档。删减后低于门槛，视图立即隐藏该页。</p></article>
+<article><h3><span class="num">03</span>审批时检查基准版本</h3><p>冲突裁判放到事务外，先释放行锁再重入。用 base_revision_id 做乐观锁校验，过期返回 409。</p></article></section>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · Agent 记忆分层与安全边界</span><span>程序员青戈 · 第 05 / 08 张</span></footer>
+</div>
+</body>
+</html>

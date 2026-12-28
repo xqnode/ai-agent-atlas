@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>为什么要等整段写完，再把答案发出去？ · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>RAG 召回近 100% 为何仍答错</div>
+  <span class="folio">05 / 06</span>
+</header>
+<main class="dense strict">
+<div><div class="kicker">生成治理　 /　 Agentic 严格模式</div><h1>为什么要等整段写完，再把答案发出去？</h1><p class="lead">逐字推送能更早看到开头。等发现后面的引用不支持前半句时，用户已经读到了。</p></div>
+<section class="stage"><h2>六个节点，两处限制重试次数</h2>
+<svg width="780" height="334" viewBox="0 0 780 334">
+<rect x="6" y="12" width="210" height="80" rx="10" class="node"/><text x="111" y="47" class="" style="">01　意图路由</text><text x="111" y="72" class="sub" style="">区分快慢路径</text><rect x="285" y="12" width="210" height="80" rx="10" class="node"/><text x="390" y="47" class="" style="">02　多路检索</text><text x="390" y="72" class="sub" style="">SQL 权限隔离</text><rect x="564" y="12" width="210" height="80" rx="10" class="decision"/><text x="669" y="47" class="" style="">03　证据评分</text><text x="669" y="72" class="sub" style="">证据够用吗？</text><path class="wire" d="M222 52H279m-7 -6 7 6 -7 6M501 52H558m-7 -6 7 6 -7 6"/><rect x="564" y="242" width="210" height="80" rx="10" class="node"/><text x="669" y="277" class="" style="">04　改写查询</text><text x="669" y="302" class="sub" style="">最多 2 轮</text><rect x="285" y="144" width="210" height="80" rx="10" class="node"/><text x="390" y="179" class="" style="">05　生成草稿</text><text x="390" y="204" class="sub" style="">暂缓向用户输出</text><rect x="6" y="144" width="210" height="80" rx="10" class="decision"/><text x="111" y="179" class="" style="">06　逐句核引</text><text x="111" y="204" class="sub" style="">核对原文与角标</text><path class="wire" d="M600 98V172Q600 184 588 184H501m7 -6 -7 6 7 6M279 184H222m7 -6 -7 6 7 6M710 98V236m-6 -7 6 7 6 -7"/><text x="549" y="170" class="sub" style="">充足</text><text x="668" y="142" class="sub" style="">不足</text><path class="wire" d="M558 282H525Q513 282 513 270V130Q513 118 501 118H390V98m-6 7 6 -7 6 7"/><path class="wire" d="M111 230V270Q111 282 123 282H378Q390 282 390 270V230m-6 7 6 -7 6 7"/><text x="250" y="312" class="sub" style="">未通过，带意见重写一次</text>
+</svg><p>简单事实走快路径，中位耗时 2.81 秒，多轮路径为 5.88 秒。检索改写用完额度后，<br>证据仍不足就拒答。严格模式下，只有核验通过的内容才能发出。</p></section>
+<div class="line bad"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>分句陷阱</strong><div>文件名 <code>gateway-spec.md</code> 中的点号并非句号。误切一句话，<br>可能把引用角标与它本该支持的断言分开。</div></div>
+<div class="line good"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><strong>二次核验</strong><div>逐句比对引用角标和对应切片。重写后仍无依据，删掉相关句子。<br>剩余证据无法回答问题时，直接拒答。</div></div>
+<section class="stage"><h2>代码限制单次任务的资源消耗</h2>
+<div class="cols"><div><b>递归步数</b>最多 20 步</div><div><b>上下文</b>最多 6,000 B</div><div><b>预检预算</b>最多 12,000 Token</div></div></section>
+<div class="line note"><strong>历史耗时</strong><div>智能体档平均 3.98 秒，比混合档多 0.65 秒，Token 多约 8%。<br>这是整档对照，无法单独估算严格核引的成本。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · 企业级 RAG 消融与防错治理</span><span>程序员青戈 · 第 05 / 06 张</span></footer>
+</div>
+</body>
+</html>

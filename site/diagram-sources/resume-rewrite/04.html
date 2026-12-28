@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>别编「效率提升 50%」，写实测防双写 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>简历红黑逐行改写</div>
+  <span class="folio">04 / 07</span>
+</header>
+<main>
+<div><div class="kicker">第 3 句改写 · 超时控制与并发防重</div><h1>别编「效率提升 50%」，写实测防双写</h1></div>
+<div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>原句</strong><div><del>实现超时控制，保障多用户并发数据一致，预约效率提升 50%。</del></div></div>
+<div class="line ask"><strong>面试官追问</strong><div>请求超时、任务总耗时与重试怎么配？写操作重试会重复执行吗？<br>两人同时订同一时段，为什么先查没冲突再插库仍可能双写？</div></div>
+<section class="stage"><h2>防线 A · 分别限制单次调用和任务总耗时</h2>
+<svg class="flow" width="780" height="90" viewBox="0 0 780 90">
+<rect class="node" x="2" y="3" width="188" height="82" rx="9"/>
+<text x="96" y="37" class="">模型与工具调用</text>
+<text x="96" y="62" class="sub">LLM 流式 / MCP 工具</text>
+<path class="wire" d="M202 44h24m-7 -6l7 6-7 6"/>
+<rect class="node" x="238" y="3" width="294" height="82" rx="9"/>
+<text x="385" y="37" class="">设请求超时与任务总耗时上限</text>
+<text x="385" y="62" class="sub">仅对可安全重试的操作设重试次数</text>
+<path class="wire" d="M544 44h24m-7 -6l7 6-7 6"/>
+<rect class="node" x="580" y="3" width="198" height="82" rx="9"/>
+<text x="679" y="37" class="">超时中止</text>
+<text x="679" y="62" class="sub">清理连接并记录原因</text>
+</svg>
+</section>
+<section class="stage"><h2>防线 B · PostgreSQL 如何拦住重复预约</h2>
+<svg class="flow" width="780" height="200" viewBox="0 0 780 200">
+<rect class="node" x="2" y="8" width="170" height="78" rx="9"/>
+<text x="87" y="40" class="">用户 A 预约</text>
+<text x="87" y="65" class="sub">抢同一时段</text>
+<rect class="node" x="2" y="114" width="170" height="78" rx="9"/>
+<text x="87" y="146" class="">用户 B 预约</text>
+<text x="87" y="171" class="sub">抢同一时段</text>
+<path class="wire" d="M184 47h25m-7 -6l7 6-7 6"/>
+<path class="wire" d="M184 153h25m-7 -6l7 6-7 6"/>
+<rect class="node" x="221" y="8" width="292" height="184" rx="9"/><text x="367" y="47" class="">先锁已有资源或时段行</text>
+<text x="367" y="76" class="code">SELECT ... FOR UPDATE</text>
+<path stroke="#E7E5DE" d="M245 100H489"/><text x="367" y="134" class="">预约表加业务唯一约束</text>
+<text x="367" y="163" class="sub">拦住同一时段的冲突记录</text>
+<path class="wire" d="M525 47h25m-7 -6l7 6-7 6"/>
+<path class="wire" d="M525 153h25m-7 -6l7 6-7 6"/>
+<rect class="pass" x="562" y="8" width="216" height="78" rx="9"/>
+<text x="670" y="40" class="">200 · 仅 1 条成功</text>
+<text x="670" y="65" class="sub">单事务提交，占用一次</text>
+<rect class="stop" x="562" y="114" width="216" height="78" rx="9"/>
+<text x="670" y="146" class="">409 · 其余请求冲突</text>
+<text x="670" y="171" class="sub">接口提示时段已占用</text>
+</svg>
+</section>
+<div class="line note"><strong>自测加分法</strong><div>多线程抢同一时段，对照改前、改后的成功响应数和库表记录数。<br>若已复现双写，修复后再确认仅新增 1 条，其余请求返回 409。</div></div>
+<div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><strong>改写示范</strong><div>设置调用超时与安全重试上限。预约时锁定时段行并加唯一约束，并发抢同一时段实测仅 1 条成功，其余请求返回 409。</div></div>
+<div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>避坑红线</strong><div>没有耗时埋点和压测记录，删掉「效率提升 50%」。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 教学模拟示例，按实际代码与实测数据填写</span><span>程序员青戈 · 第 04 / 07 张</span></footer>
+</div>
+</body>
+</html>

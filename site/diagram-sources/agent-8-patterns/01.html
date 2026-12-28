@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>AI Agent Agent 面试必考 8 种核心编排模式 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 面试必考 8 种核心编排模式</div>
+  <span class="folio">01 / 09</span>
+</header>
+<main class="cover">
+<div><div class="row"><h1>Agent 面试必考 8 种核心编排模式</h1><span class="tag">第二卷 · 选型</span></div><p>先看步骤能否预定，再看谁决定下一步、谁来协作、谁能批准执行。</p></div>
+<div class="stage"><section><div class="row"><h2><span class="num">01</span>确定性编排</h2><small>流程能提前写进代码</small></div>
+<article><div><b>串行工作流</b><small>Prompt Chaining</small></div><span><i>提取字段</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>逐步校验</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>生成用例</i></span></article>
+<article><div><b>条件路由</b><small>Routing</small></div><span><i>判断意图</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>选择分支</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>答复或追问</i></span></article>
+<article><div><b>并行分治</b><small>Parallelization</small></div><span><i>拆独立项</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>并发检查</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>汇总标缺项</i></span></article>
+</section>
+<section><div class="row"><h2><span class="num">02</span>自主控制流</h2><small>模型根据新证据决定下一步</small></div>
+<article><div><b>ReAct 推理行动</b><small>ReAct</small></div><span><i>选择动作</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>调用工具</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>据反馈再判断</i></span></article>
+<article><div><b>计划与执行</b><small>Plan-and-Execute</small></div><span><i>列出计划</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>逐步执行</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>有偏差就重排</i></span></article>
+<article><div><b>评估反思环</b><small>Reflection / Evaluator</small></div><span><i>生成初稿</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>独立评估</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>限次改写</i></span></article>
+</section>
+<section><div class="row"><h2><span class="num">03</span>多智能体协作</h2><small>任务需要动态分工和独立上下文</small></div>
+<article><div><b>主控分发协作</b><small>Orchestrator-Workers</small></div><span><i>主控拆单</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>隔离取证</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>复核与补派</i></span></article>
+</section>
+<section><div class="row"><h2><span class="num">04</span>生产治理兜底</h2><small>前三层上线时都要检查权限与预算</small></div>
+<article><div><b>人工确认与护栏</b><small>高风险审批与执行边界</small></div><span><i>权限检查</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>高危暂停</i><svg width="26" height="20"><path class="wire" d="M3 10H22m-6 -6l6 6 -6 6"/></svg><i>批准后幂等执行</i></span></article>
+</section>
+</div>
+<div class="line note"><strong>选型原则</strong><div>步骤固定就先用工作流。再判断是否需要自主循环或多智能体协作。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第二卷 · 编排模式与选型边界</span><span>程序员青戈 · 第 01 / 09 张</span></footer>
+</div>
+</body>
+</html>

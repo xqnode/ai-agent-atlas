@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>AI Agent 条件路由 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 面试必考 8 种核心编排模式</div>
+  <span class="folio">03 / 09</span>
+</header>
+<main>
+<div><div class="row"><div class="kicker">第 1 层 · 确定性编排　/　模式 02 / 08</div><span class="tag">Routing</span></div>
+<h1>条件路由</h1><p class="lead">先判断用户想做什么，再为这类请求选择提示词、模型和工具。</p></div>
+<section class="stage"><div class="row"><h2>电商客服分流</h2><small>教学模拟示例</small></div>
+<svg width="780" height="486" viewBox="0 0 780 486">
+<rect class="decision" x="142" y="9" width="496" height="70" rx="10"/><text class="" x="390" y="38">结合用户输入与会话判断意图</text>
+<text class="sub" x="390" y="64">规则或轻量模型判别类别、风险与置信度</text>
+<path class="wire" d="M390 83V122m-6 -7l6 7 6-7"/>
+<path class="wire" d="M135 100H645"/>
+<path class="wire" d="M135 100V122m-6 -7l6 7 6-7"/>
+<path class="wire" d="M645 100V122m-6 -7l6 7 6-7"/>
+<rect class="node" x="21" y="127" width="228" height="70" rx="10"/><text class="" x="135" y="156">查单或账单</text>
+<text class="sub" x="135" y="182">轻量模型查只读接口</text>
+<rect class="node" x="276" y="127" width="228" height="70" rx="10"/><text class="" x="390" y="156">支付故障</text>
+<text class="sub" x="390" y="182">强模型检索知识库</text>
+<rect class="node" x="531" y="127" width="228" height="70" rx="10"/><text class="" x="645" y="156">意图不清或复合</text>
+<text class="sub" x="645" y="182">追问澄清或拆分诉求</text>
+<path class="wire" d="M135 201V225H390V201"/>
+<path class="wire" d="M262 225V254m-6 -7l6 7 6-7"/>
+<rect class="decision" x="57" y="259" width="410" height="50" rx="10"/><text class="" x="262" y="290">答复符合分支约束？</text>
+<path class="wire" d="M645 201V244m-6 -7l6 7 6-7"/>
+<rect class="node" x="530" y="249" width="230" height="50" rx="10"/><text class="" x="645" y="280">按新信息重新分类</text>
+<path class="wire" d="M471 284H498V382H526m-7 -6l7 6 -7 6"/>
+<text class="label" x="477" y="338">否</text>
+<rect class="stop" x="530" y="347" width="230" height="70" rx="10"/><text class="" x="645" y="376">重路由或转人工</text>
+<text class="sub" x="645" y="402">记录误分原因</text>
+<path class="wire" d="M262 313V387m-6 -7l6 7 6-7"/>
+<text class="label" x="288" y="356">是</text>
+<rect class="pass" x="57" y="392" width="410" height="50" rx="10"/><text class="" x="262" y="423">返回当前分支的答复</text>
+</svg>
+</section>
+<div class="line note"><strong>案例拆解</strong><div>「货到哪了」可以直接查物流。「付款后仍显示待支付」需要排查故障。<br>如果只收到「帮我处理一下」，先问清订单号和具体诉求。</div></div>
+<section class="boundary"><div><h3>适用 · 不同请求需要不同工具</h3><p>简单高频查询交给轻量模型，复杂排障再用强模型，兼顾响应时间和推理成本。</p></div><div><h3>风险 · 单选分类会漏掉诉求</h3><p>分类边界模糊时容易误分。若答复超出分支权限，记录误分样本，重新分类或转人工。</p></div></section>
+<div class="stack"><div class="line ask"><strong>面试追问</strong><div>用户说「查一下发票，顺便改地址」，该分到哪一路？</div></div>
+<div class="line good"><strong>回答要点</strong><div>先拆成查发票和改地址两个子任务，分别路由，也可以用多标签分发。<br>查发票走只读工具，改地址要单独校验权限和订单状态。</div></div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第二卷 · 编排模式与选型边界</span><span>程序员青戈 · 第 03 / 09 张</span></footer>
+</div>
+</body>
+</html>

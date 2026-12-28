@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>投简历前 1 分钟自检这 5 问 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>简历红黑逐行改写</div>
+  <span class="folio">07 / 07</span>
+</header>
+<main>
+<div><div class="kicker">投递前自检 · 逐条对照简历</div><h1>投简历前 1 分钟自检这 5 问</h1></div>
+<section class="check"><h3><span class="num">01</span>每个提升数字，拿得出原始记录和改前基准吗？</h3><div class="row"><div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><div>没脚本、没记录，删掉数字</div></div>
+<div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><div>写清样本量、评测口径与改前改后值</div></div>
+</div></section>
+<section class="check"><h3><span class="num">02</span>写了 RAG 检索优化，能拿出命中与拒答记录吗？</h3><div class="row"><div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><div>整篇塞向量库，没做验证</div></div>
+<div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><div>如实写过滤规则，或分组验命中与拒答</div></div>
+</div></section>
+<section class="check"><h3><span class="num">03</span>写了「人工确认 / 安全写库」，靠代码暂停还是提示词？</h3><div class="row"><div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><div>只靠提示词叮嘱模型</div></div>
+<div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><div>读写分离，代码暂停，确认后验幂等键提交</div></div>
+</div></section>
+<section class="check"><h3><span class="num">04</span>写了「超时 / 高并发一致」，设超时和唯一约束了吗？</h3><div class="row"><div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><div>只有先查后插，并发易双写</div></div>
+<div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><div>设超时与唯一约束，跑并发脚本实测</div></div>
+</div></section>
+<section class="check"><h3><span class="num">05</span>写了「多 Agent 协同」，能说清为什么单 Agent 不行吗？</h3><div class="row"><div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><div>为凑术语硬拆多个角色</div></div>
+<div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><div>说清工作流与循环边界、步数上限和拆分理由</div></div>
+</div></section>
+<div class="line note"><strong>投递前确认</strong><div>每条核心经历均具备「具体场景 + 代码机制 + 失败边界 + 可复现验证」四要素。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 教学模拟示例，按实际代码与实测数据填写</span><span>程序员青戈 · 第 07 / 07 张</span></footer>
+</div>
+</body>
+</html>

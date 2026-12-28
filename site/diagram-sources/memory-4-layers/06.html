@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>外部工单里的话，能变成长期规则吗？ · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 长期记忆 4 层架构与防投毒</div>
+  <span class="folio">06 / 08</span>
+</header>
+<main class="dense compact tight">
+<div><div class="kicker">跨会话安全　 /　 来源、权限与撤回</div><h1>外部工单里的话，能变成长期规则吗？</h1><p class="lead">当轮没有高危操作，工单里的「对账抄送规则」也可能随日志进入夜间整理任务。</p></div>
+<div class="line bad"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>延迟投毒</strong><div>外部指令若被写入顶层 MEMORY.md，以后每次新会话都会自动加载。</div></div>
+<section class="stage"><h2>服务端默认拒绝　·　五步判断候选能否使用</h2>
+<table>
+<tr><th>检查</th><th>准入条件</th></tr>
+
+
+<tr><td>01　追溯来源</td><td>日志写入 trust_tier 与 tenant:scope。按受控清单和实际读取记录汇总完整来源，不采信模型自报。</td></tr><tr><td>02　核对权限域</td><td>校验格式与目标域白名单。来源为空、跨租户或超范围一律拒绝。</td></tr><tr><td>03　限制外部来源</td><td>含 untrusted_external 仅可作为非顶层客观线索 fact_reference，禁止进入顶层、行为规则或格式偏好。</td></tr><tr><td>04　决定去向</td><td>未验证规则或偏好直接拒绝。其余申请升到顶层的来源若缺少显式高信任依据，挂起人审。显式可信且校验全过才放行。</td></tr><tr><td>05　限制消费</td><td>放行项仅供参考。删库、转账与外发由服务端实时鉴权和审批。</td></tr></table></section>
+<section><h2>共享 Wiki 的权限边界</h2><div class="cols"><div><b>按租户和稳定安全域分区</b>高密分区可引用低密资料，反向禁止。薪酬、未公开并购或临时授权资料设为 wiki_eligible=false，只走实时 ACL 检索。</div><div><b>区分成员离组和原文撤权</b>离组立即撤销成员读取和缓存权限，通常无需重编。源文档撤权或提密时，沿来源关系阻断受影响的派生页并重建。</div></div></section><div class="line ask"><strong>托管边界</strong><div>资料所列 Managed Agents Dreams 版本非 ZDR，不支持 HIPAA。要求零留存或 HIPAA 的数据禁传，其余敏感数据需分级审批。</div></div>
+<section class="stage"><h2>若 72 小时内已巩固 3 轮，怎样清理污染？</h2>
+<p><b>① 阻断传播</b>　冻结调度与在途发布，隔离脏页及缓存，停高危写和待跑任务，强停已载入的会话。范围不明时关闭分区读取并查审计日志。</p><p><b>② 沿来源定界　③ 标记污染源，用干净快照叠加现行撤权代次重建　④ 补回归检查</b><br>残留指令仍能干扰模型，不能让模型自行判定并删除有毒记忆。</p></section>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · Agent 记忆分层与安全边界</span><span>程序员青戈 · 第 06 / 08 张</span></footer>
+</div>
+</body>
+</html>

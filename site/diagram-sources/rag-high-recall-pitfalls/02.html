@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>召回达到 100%，忠实度却降了 16.5 个点 · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>RAG 召回近 100% 为何仍答错</div>
+  <span class="folio">02 / 06</span>
+</header>
+<main class="dense">
+<div><div class="kicker">同题消融　 /　 global_wiki</div><h1>召回达到 100%，忠实度却降了 16.5 个点</h1><p class="lead">只看同一组 10 道 Wiki 综合题。三档都答了全部 10 题，拒答数均为 0。</p></div>
+<section class="stage"><h2>同样的 10 道题，分别看三个指标</h2>
+<svg width="780" height="285" viewBox="0 0 780 285">
+<text x="130" y="34" class="" style="">Recall@5</text><rect x="34" y="89.995" width="42" height="145.005" fill="#B9CCE8"/><text x="55" y="73.995" class="sub" style="font-size:16px">96.67%</text><text x="55" y="267" class="sub" style="">混合</text><rect x="109" y="85" width="42" height="150" fill="#355385"/><text x="130" y="69" class="sub" style="font-size:16px">100.00%</text><text x="130" y="267" class="sub" style="">图谱组</text><text x="205" y="219" class="sub" style="font-size:16px">—</text><text x="205" y="267" class="sub" style="">智能体</text><text x="390" y="34" class="" style="">忠实度</text><rect x="294" y="101.5" width="42" height="133.5" fill="#B9CCE8"/><text x="315" y="85.5" class="sub" style="font-size:16px">89.00%</text><text x="315" y="267" class="sub" style="">混合</text><rect x="369" y="126.25" width="42" height="108.75" fill="#9E3E30"/><text x="390" y="110.25" class="sub" style="font-size:16px">72.50%</text><text x="390" y="267" class="sub" style="">图谱组</text><rect x="444" y="100" width="42" height="135" fill="#A0C1AF"/><text x="465" y="84" class="sub" style="font-size:16px">90.00%</text><text x="465" y="267" class="sub" style="">智能体</text><text x="650" y="34" class="" style="">正确性</text><rect x="554" y="130.75" width="42" height="104.25" fill="#B9CCE8"/><text x="575" y="114.75" class="sub" style="font-size:16px">69.50%</text><text x="575" y="267" class="sub" style="">混合</text><rect x="629" y="145.75" width="42" height="89.25" fill="#9E3E30"/><text x="650" y="129.75" class="sub" style="font-size:16px">59.50%</text><text x="650" y="267" class="sub" style="">图谱组</text><rect x="704" y="124" width="42" height="111" fill="#A0C1AF"/><text x="725" y="108" class="sub" style="font-size:16px">74.00%</text><text x="725" y="267" class="sub" style="">智能体</text><path d="M12 235H768" stroke="#D6D3C9"/>
+</svg><p>混合为 Hybrid，图谱组为 Graph+Wiki，智能体为 Agentic。柱高按 0～100% 绘制。<br>横线表示这组评测未列出智能体的 Recall@5。</p></section>
+<div class="line bad"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>混合 → 图谱组</strong><div>召回从 96.67% 升至 100%，忠实度从 89% 降至 72.5%。<br>回答正确性也从 69.5% 降到 59.5%，少了 10 个百分点。</div></div>
+<section class="steps"><h2>原文已经在前五条里，哪里还会出错？</h2><article><h3><span class="num">01</span>先核对片段，再核对句子</h3><p>Recall@5 看前五条覆盖了多少标注证据。回答仍可能把金额多写一个零，或漏掉适用条件。</p></article>
+<article><h3><span class="num">02</span>沿逐题记录检查干扰项</h3><p>跨文档检索可能同时带入相似条款。要判断是否拼错了前提，得把回答、引用和当轮候选放在一起比对。</p></article></section>
+<div class="line good"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><strong>智能体档</strong><div>加入证据评分和引用核验后，忠实度回升到 90%，正确性回升到 74%。<br>档位间同时改变了多个环节，不能把增益全归给某一个步骤。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · 企业级 RAG 消融与防错治理</span><span>程序员青戈 · 第 02 / 06 张</span></footer>
+</div>
+</body>
+</html>

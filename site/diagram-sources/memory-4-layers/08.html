@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>上线前，用六个问题检查 Agent 记忆 · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 长期记忆 4 层架构与防投毒</div>
+  <span class="folio">08 / 08</span>
+</header>
+<main class="dense">
+<div><div class="kicker">设计自查　 /　 从一次纠错到跨会话复用</div><h1>上线前，用六个问题检查 Agent 记忆</h1><p class="lead">选一条真实的用户纠错记录，跟踪它从写入、整理到下一次被读取的全过程。</p></div>
+<section class="steps"><article><h3><span class="num">01</span>开一个全新会话，还能找到这条经验吗？</h3><p>区分微调、单会话学习与压缩、在线 RAG。小项目可合并存储，仍要说明原始证据在哪里、派生记忆怎么读、开场能加载多少。</p></article>
+<article><h3><span class="num">02</span>笔记写错后，能回到当时的原话吗？</h3><p>Transcripts 只追加，不用二手摘要覆盖。把派生笔记和原始事件关联起来，发现矛盾时回查用户原话和当时的工具结果。</p></article>
+<article><h3><span class="num">03</span>顶层目录超限，代码会在哪里截断？</h3><p>给新会话设行数和字节双上限。例如预载前 200 行或 25 KB，先到即止。把细节移到子文件，开场只留目录与指针。</p></article>
+<article><h3><span class="num">04</span>值得建 Wiki 吗？能从结论查到原文吗？</h3><p>大库慢变、常问跨文档问题时优先评估 Wiki，小型集中语料单独核算。按源分区独写、逐字引用、单写者汇总。读取时按导航回查有效原文。</p></article>
+<article><h3><span class="num">05</span>后台任务晚到，还能覆盖新版本吗？</h3><p>离线只改克隆副本。检查限额、断链与脱敏后，CAS 同验现行版本、围栏令牌和撤权代次。失败就放弃候选，基于最新版本重建。</p></article>
+<article><h3><span class="num">06</span>外部来源能升为规则吗？撤权会影响哪些页？</h3><p>按实际读取记录追溯来源。外部不可信内容禁进顶层、规则和偏好。高密资料不能混入低密共享页，撤权要阻断派生页，高危操作实时鉴权。</p></article></section>
+<section class="stage"><h2>30 秒讲清设计</h2>
+<svg width="780" height="102" viewBox="0 0 780 102">
+<rect x="6" y="8" width="156" height="86" rx="10" class="node"/><text x="84" y="46" class="" style="">界定记忆</text><text x="84" y="71" class="sub" style="">跨会话复用</text>
+<path class="wire" d="M168 51h36m-7 -6l7 6 -7 6"/><rect x="210" y="8" width="156" height="86" rx="10" class="node"/><text x="288" y="46" class="" style="">解释四层</text><text x="288" y="71" class="sub" style="">交代启动上限</text>
+<path class="wire" d="M372 51h36m-7 -6l7 6 -7 6"/><rect x="414" y="8" width="156" height="86" rx="10" class="node"/><text x="492" y="46" class="" style="">核对原文</text><text x="492" y="71" class="sub" style="">纠错与分区写</text>
+<path class="wire" d="M576 51h36m-7 -6l7 6 -7 6"/><rect x="618" y="8" width="156" height="86" rx="10" class="decision"/><text x="696" y="46" class="" style="">控制发布</text><text x="696" y="71" class="sub" style="">来源、权限、CAS</text>
+</svg></section>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · Agent 记忆分层与安全边界</span><span>程序员青戈 · 第 08 / 08 张</span></footer>
+</div>
+</body>
+</html>

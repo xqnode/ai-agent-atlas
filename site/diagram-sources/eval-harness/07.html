@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Agent 改版前，要拿出哪些评测证据？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 离线评测（Eval Harness）4 关</div>
+  <span class="folio">07 / 08</span>
+</header>
+<main class="compact">
+<div><div class="kicker">评测速查 · 4 关职责与 3 组边界</div><h1>Agent 改版前，要拿出哪些评测证据？</h1>
+<p class="lead">把一条越权请求做成可重跑的题，再用新旧版本的对照结果决定能否发布。</p></div>
+<section><h2>离线评测的 4 道关口</h2><table><tr><th>关口</th><th>要回答的问题</th><th>关键证据</th><th>缺失的风险</th></tr>
+<tr><td>G1　建题集</td><td>旧问题能复现吗？</td><td>脱敏请求、初始快照<br>预期结果、禁止动作</td><td>只测常见题，漏掉越权</td></tr>
+<tr><td>G2　核结果</td><td>实际做对了吗？</td><td>库表断言、工具轨迹<br>回复评分明细</td><td>回复正确，实际却误发</td></tr>
+<tr><td>G3　测波动</td><td>每次都稳吗？</td><td>多轮全过率、成功成本<br>完成耗时 P95</td><td>偶然通过，慢请求被掩盖</td></tr>
+<tr><td>G4　控上线</td><td>异常能退回吗？</td><td>独立留出集、门禁结果<br>灰度记录与回滚演练</td><td>过拟合旧题，异常难恢复</td></tr></table></section>
+<section class="stage"><h2>3 组容易误读的评测结果</h2><section class="steps"><article><h3><span class="num">01</span>公开 Benchmark 得分能替代业务评测吗？</h3><p>公开榜单反映特定测试任务上的表现。自家权限规则、工具参数和工单状态，仍须用脱敏业务题验证。</p></article>
+<article><h3><span class="num">02</span>LLM Judge 适合判断什么？</h3><p>解释是否清楚、有没有虚假承诺，可按 Rubric 评分并用人工标注校准。单号、金额、权限与发送次数交给代码核对。</p></article>
+<article><h3><span class="num">03</span>pass@k 和 pass^k 分别回答什么问题？</h3><p>前者看至少成功一次，后者要求每次成功。自动写入尤其要看后者。</p></article></section></section>
+<div class="line note"><strong>识别过拟合</strong><div>开发集通过 28/30，留出集仅 13/20。排查泄漏和样本差异。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第四卷 · 离线评测与发版防退化门禁</span><span>程序员青戈 · 第 07 / 08 张</span></footer>
+</div>
+</body>
+</html>

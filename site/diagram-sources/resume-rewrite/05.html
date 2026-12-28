@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>别为了凑概念把 3 步流程硬拆多 Agent · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>简历红黑逐行改写</div>
+  <span class="folio">05 / 07</span>
+</header>
+<main>
+<div><div class="kicker">第 4 句改写 · 多 Agent 编排与防死循环</div><h1>别为了凑概念把 3 步流程硬拆多 Agent</h1></div>
+<div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>原句</strong><div><del>设计多 Agent 协同架构，支持自主规划反思，改善复杂任务效果。</del></div></div>
+<div class="line ask"><strong>面试官追问</strong><div>为什么非要拆多 Agent？单 Agent 配工具或固定工作流为什么不行？<br>工具一直报错，模型在反思循环里不停消耗 Token，怎么刹停？</div></div>
+<section class="stage"><h2>先看步骤能否固定，再看上下文是否需要隔离</h2>
+<svg class="flow" width="780" height="376" viewBox="0 0 780 376">
+<path class="decision" d="M190 4l182 60 -182 60 -182 -60Z"/>
+<text x="190" y="58" class="">处理步骤能否</text>
+<text x="190" y="82" class="">提前写死？</text>
+<path class="wire" d="M384 64h42m-7 -6l7 6-7 6"/>
+<rect class="node" x="438" y="24" width="340" height="80" rx="9"/>
+<text x="608" y="57" class="">是 · 固定工作流（Workflow）</text>
+<text x="608" y="82" class="sub">代码控制执行顺序，出错容易排查</text>
+<path class="wire" d="M190 136v33m-6 -7l6 7 6-7"/>
+<text x="302" y="157" class="sub">否 · 要根据线索决策</text>
+<path class="decision" d="M190 182l186 62 -186 62 -186 -62Z"/>
+<text x="190" y="238" class="">须独立推理并</text>
+<text x="190" y="262" class="">隔离上下文？</text>
+<path class="wire" d="M388 244H408V184H426m-7 -6l7 6-7 6M408 244V291H426m-7 -6l7 6-7 6"/>
+<rect class="node" x="438" y="145" width="340" height="78" rx="9"/>
+<text x="608" y="177" class="">否 · 单 Agent + 受控工具循环</text>
+<text x="608" y="202" class="sub">上下文连贯，减少跨角色协调成本</text>
+<rect class="node" x="438" y="252" width="340" height="78" rx="9"/>
+<text x="608" y="284" class="">是 · 主控拆单 + 独立子 Agent</text>
+<text x="608" y="309" class="sub">各分支独立维护上下文，可分别重试</text>
+<text x="390" y="365" class="sub">硬刹车　用 <tspan class="code">recursion_limit</tspan> 限制图步数，另计报错次数与预算，触及任一上限即停，按需转人工。</text>
+</svg>
+</section>
+<div class="line note"><strong>一句话回答</strong><div>顺序固定就用工作流，单 Agent 能处理就不拆。只有子任务需要独立推理与隔离上下文时才拆分，循环必设步数与预算上限。</div></div>
+<div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><strong>改写示范</strong><div>划清工作流与自主循环边界，设置图步数、报错次数与预算上限。仅将需要独立推理、隔离上下文的任务拆给子 Agent。</div></div>
+<div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>避坑红线</strong><div>别为凑术语硬拆角色。先讲清单 Agent 在哪个具体环节遇到了限制。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 教学模拟示例，按实际代码与实测数据填写</span><span>程序员青戈 · 第 05 / 07 张</span></footer>
+</div>
+</body>
+</html>

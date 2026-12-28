@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>后台改写记忆，怎样避免覆盖线上新版？ · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 长期记忆 4 层架构与防投毒</div>
+  <span class="folio">07 / 08</span>
+</header>
+<main class="dense">
+<div><div class="kicker">并发治理　 /　 三组架构追问</div><h1>后台改写记忆，怎样避免覆盖线上新版？</h1><p class="lead">从触发、发布到读取，沿着一次离线整理任务检查每个环节。</p></div>
+<section class="steps"><article><h3><span class="num">01</span>什么时候实时记，什么时候后台整理？</h3><p>实时通道只低频保存用户明确的偏好或已验证结论。会话空闲且存在未整理的新记录时，领取租约增量处理，优先复核常读或容易过期的主题。</p></article></section>
+<div class="line bad"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>租约过期</strong><div>超时后，旧任务可能还在运行。只凭锁就切换指针，慢任务仍可能盖掉新版本，甚至恢复用户已经删除的记忆。</div></div>
+<section class="stage"><h2>02　怎样让慢任务失去发布资格？</h2>
+<svg width="780" height="102" viewBox="0 0 780 102">
+<rect x="6" y="8" width="224" height="86" rx="10" class="node"/><text x="118" y="46" class="" style="">线上读 store_vN</text><text x="118" y="71" class="sub" style="">原版保持只读</text>
+<path class="wire" d="M236 51h36m-7 -6l7 6 -7 6"/><rect x="278" y="8" width="224" height="86" rx="10" class="node"/><text x="390" y="46" class="" style="">写时复制</text><text x="390" y="71" class="sub" style="">只整理候选副本</text>
+<path class="wire" d="M508 51h36m-7 -6l7 6 -7 6"/><rect x="550" y="8" width="224" height="86" rx="10" class="decision"/><text x="662" y="46" class="" style="">发布事务</text><text x="662" y="71" class="sub" style="">CAS 条件更新</text>
+</svg><p>获取租约时记录单调递增的围栏令牌、版本和撤权代次 rev_gen。候选先过行数、字节、断链和脱敏检查，再在同一个更新操作里核对三项条件。</p><table>
+<tr><th>现行版本</th><th>围栏令牌</th><th>撤权与删除代次</th></tr>
+<tr><td>仍为 store_vN</td><td>仍有效，未被新任务取代</td><td>rev_gen 未变</td></tr>
+</table></section>
+<div class="line good"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><strong>更新结果</strong><div>三项都满足才切换。影响 0 行时丢弃候选，重新读取现行版本与撤权状态，基于新快照重建。</div></div>
+<section><h2>03　上线后反复犯错，或输出格式经常失效，先查哪里？</h2><div class="cols"><div><b>错笔记导致重复尝试</b>沿 trace_id 找出当轮注入的记忆 ID 和版本。服务端先隔离，再回查原始日志。与当前工具观测冲突时，以实时结果为准。</div><div><b>顶层太长，主指令被稀释</b>硬限行数和字节，如 Claude Code 的 200 行或 25 KB。详情移到子文件，顶部留指针。格式和安全交给 Schema 与外层代码校验。</div></div></section><div class="line note"><strong>面试边界</strong><div>单会话压缩只续接当前任务。Wiki 要核算规模、更新频率与回本成本。<br>防投毒还要查服务端来源记录，防止共享编纂抹平文档权限。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · Agent 记忆分层与安全边界</span><span>程序员青戈 · 第 07 / 08 张</span></footer>
+</div>
+</body>
+</html>

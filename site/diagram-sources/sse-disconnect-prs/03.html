@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>空闲时调用 dispose()，为什么一直在等？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>SSE 断连与流式静默截断 PR 拆解</div>
+  <span class="folio">03 / 06</span>
+</header>
+<main class="dense">
+<div><div class="kicker">客户端销毁 · TanStack/ai #2492</div><h1>空闲时调用 dispose()，为什么一直在等？</h1><p class="lead">订阅 SSE 时漏传 AbortSignal。OpenCode SDK 使用内部控制器，外部无法主动中断读取。</p></div>
+<section class="stage"><h2>JS 异步生成器 · return() 排在未完成的 next() 后面</h2><svg width="770" height="112" viewBox="0 0 770 112"><g transform="translate(0 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">队头 · next()</text><text class="sub" x="113.66666666666667" y="78">等待 reader.read()</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(271.33333333333337 0)"><rect class="stop" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">服务端空闲</text><text class="sub" x="113.66666666666667" y="78">没有新事件</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(542.6666666666667 0)"><rect class="stop" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">队尾 · return()</text><text class="sub" x="113.66666666666667" y="78">轮不到它执行</text></g></svg></section>
+<section class="stage"><h2>修复 · 给每次订阅独立的 AbortController</h2><svg width="770" height="112" viewBox="0 0 770 112"><g transform="translate(0 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">标记已销毁</text><text class="sub" x="113.66666666666667" y="78">disposed = true</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(271.33333333333337 0)"><rect class="decision" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">中止读取</text><text class="sub" x="113.66666666666667" y="78">events.abort()</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(542.6666666666667 0)"><rect class="pass" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">关闭生成器</text><text class="sub" x="113.66666666666667" y="78">等待 return() 完成</text></g></svg><p class="lead">先标记状态，再触发 reader.cancel() 解除挂起的读操作，避免把主动取消当作错误上报。</p></section>
+<section><div class="row"><h2>ai-opencode/src/process/server.ts</h2><span class="tag">+5 / −1 行 · 核心片段</span></div><pre>const events = new AbortController()
+const sub = await client.event.subscribe({ signal: events.signal })
+
+// dispose() 内，顺序不能颠倒
+lifecycle.disposed = true
+events.abort()
+await stream.return(undefined)</pre></section>
+<div class="line ask"><strong>离线复现</strong><div>Vitest 使用真实 OpenCode SDK，模拟 fetch 返回挂起流。用 Promise.race 让销毁操作和 200 ms 超时竞争。</div></div>
+<div class="line good"><strong>回归证据</strong><div>改前 1 项失败，改后 6 项通过。销毁在 200 ms 内完成，信号已取消，取消回调执行 1 次，错误列表为空。删掉 abort() 后测试再次失败。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第三卷 · 流式断连止损与真实开源 PR</span><span>程序员青戈 · 第 03 / 06 张</span></footer>
+</div>
+</body>
+</html>
+

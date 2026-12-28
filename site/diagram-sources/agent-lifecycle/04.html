@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>LLM 会自己打开数据库吗？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 运行全流程与 3 道工程闸门</div>
+  <span class="folio">04 / 08</span>
+</header>
+<main>
+<div><div class="kicker">选择动作 · 第二关 / 鉴权补查</div><h1>LLM 会自己打开数据库吗？</h1><p class="lead">本例中，大语言模型（LLM）根据工具说明提出请求，应用负责检查和执行。</p></div>
+<section class="stage"><h2>一次查询的职责分工</h2><svg width="770" height="112" viewBox="0 0 770 112"><g transform="translate(0 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">应用给出工具</text><text class="sub" x="113.66666666666667" y="78">销售汇总查询</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(271.33333333333337 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">模型提出请求</text><text class="sub" x="113.66666666666667" y="78">上海店 · 昨天</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(542.6666666666667 0)"><rect class="decision" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">应用检查权限</text><text class="sub" x="113.66666666666667" y="78">通过后才执行</text></g></svg></section>
+<section><article><h3><span class="num">01</span>限定任务范围</h3><p>只查销量并起草消息。应用提供销售汇总工具，工具列表里没有发送消息的动作。</p></article>
+<article><h3><span class="num">02</span>明确查询参数</h3><p>按商品汇总上海店昨天的净销量，先取排名第一的商品及其计算明细。</p></article>
+<article><h3><span class="num">03</span>核对账号能查什么</h3><p>应用核对当前账号的店铺权限，再检查时间、字段和数据范围。</p></article></section>
+<div class="line good"><strong>允许查询</strong><div>应用调用销售汇总工具，把返回的商品和件数交给模型。</div></div>
+<div class="line bad"><strong>拒绝查询</strong><div>停止查询，说明当前账号无权读取上海店数据。不能写成「没有销量」。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第二卷 · Agent 全链路执行与工程闸门</span><span>程序员青戈 · 第 04 / 08 张</span></footer>
+</div>
+</body>
+</html>

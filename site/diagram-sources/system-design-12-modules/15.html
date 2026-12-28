@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>上线前，逐项核对 12 个模块的工程底线 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>生产级 12 模块系统设计</div>
+  <span class="folio">15 / 15</span>
+</header>
+<main class="audit">
+<div><div class="kicker">上线核对 · Production Checklist</div><h1>上线前，逐项核对 12 个模块的工程底线</h1></div>
+<section class="group l1"><h2 class="">L1　输入与知识</h2>
+<div class="entry"><code>01</code><b>Context</b><span>指令与工具置顶保前缀，设压缩阈值，保留目标与待办。</span></div>
+<div class="entry"><code>02</code><b>RAG</b><span>先做 SQL 权限过滤，再混合检索、重排并逐句核引。</span></div>
+<div class="entry"><code>03</code><b>Memory</b><span>写前筛选，记来源与时间戳，按用户隔离并支持删除。</span></div>
+</section>
+<section class="group l2"><h2 class="">L2　编排与模型</h2>
+<div class="entry"><code>04</code><b>Orchestration</b><span>优先用有界状态图，代码限制步数、耗时和费用。</span></div>
+<div class="entry"><code>05</code><b>Multi-agent</b><span>单个不达标再拆，隔离子 Agent 写入区，由主控合并。</span></div>
+<div class="entry"><code>06</code><b>Model Router</b><span>快慢模型分级，配置退避降级，强校验字段类型。</span></div>
+</section>
+<section class="group l3"><h2 class="">L3　交互与执行</h2>
+<div class="entry"><code>07</code><b>Streaming</b><span>断连级联取消上游，识别截断，审批后锁记录复核。</span></div>
+<div class="entry"><code>08</code><b>Tools &amp; MCP</b><span>只读工具限行、限时，高危写入由确定性代码执行。</span></div>
+<div class="entry"><code>09</code><b>Security</b><span>防提示词注入，默认拒绝，沙箱隔离密钥、主库与外网。</span></div>
+</section>
+<section class="group l4"><h2 class="">L4　运行与治理</h2>
+<div class="entry"><code>10</code><b>Harness</b><span>检查点存外部库，恢复先核对副作用，沿用原幂等键。</span></div>
+<div class="entry"><code>11</code><b>Observability</b><span>轨迹与费用独立事务记账，按任务设预算并在触顶时熔断。</span></div>
+<div class="entry"><code>12</code><b>Evals</b><span>线上错题入固定集，关键项全过且核心通过率不低于基线。</span></div>
+</section>
+
+</main>
+<footer><span>atlas.codenice.cn · 四层 12 模块生产级架构体系</span><span>程序员青戈 · 第 15 / 15 张</span></footer>
+</div>
+</body>
+</html>

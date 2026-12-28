@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>上下文工程与 KV Cache · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+  <style>.cover .steps article { padding:13px 0 } .cover .stage p { font-size:18px }</style>
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Context 上下文工程与 KV Cache</div>
+  <span class="folio">01 / 08</span>
+</header>
+<main class="cover">
+<div><div class="row"><h1>上下文工程与 KV Cache</h1><span class="tag">第一卷 · 上下文工程</span></div><p>Prompt 开头加一行时间，哪部分输入成本可能涨到 10 倍？</p></div>
+<div class="stage"><h2>同一段长历史，能复用多少计算？</h2><div class="band"><div class="note" style="flex:1">固定 System</div><div class="note" style="flex:1">固定 Tools</div><div class="note" style="flex:1.6">原样保留历史消息</div><div class="good" style="flex:1">追加本轮</div></div><p>前缀对应的 KV 块仍在缓存中时，可复用已有计算，只处理未命中的部分。</p><div class="band"><div class="bad" style="flex:1">时间变了</div><div class="bad" style="flex:1.3">System + Tools</div><div class="bad" style="flex:1.5">历史消息需重算</div><div class="" style="flex:1">本轮输入</div></div><p>若首个 Token 就变了，后续内容即使相同，也无法沿用上一轮的完整前缀。</p></div>
+<div class="line note"><strong>算一笔账</strong><div>假设缓存读价是普通输入价的 1/10，同一段输入从命中变成未命中，<br>费用就从 1 份变成 10 份。整笔账单还要算新增输入和输出。</div></div>
+<div><h2>长任务的四道防线</h2><div class="steps"><article><h3><span class="num">01</span>固定前缀</h3><p>固定规则与工具表，把时间、会话状态放到最新一轮。</p></article>
+<article><h3><span class="num">02</span>双水位折叠</h3><p>平时只追加，达到高水位再批量压缩，例如从 80% 降到 50%。</p></article>
+<article><h3><span class="num">03</span>保护原子组</h3><p>把工具调用和全部对应回执一起保留或移除，避免配对错误。</p></article>
+<article><h3><span class="num">04</span>外置大结果，隔离阶段</h3><p>长日志存到外部，上下文只留摘要和指针，下一阶段只接收定稿。</p></article>
+</div></div><nav class="index"><span><b>02</b> 前缀</span> · <span><b>03</b> 裁剪</span> · <span><b>04</b> 折叠</span> · <span><b>05</b> 隔离</span> · <span><b>06</b> 路由</span> · <span><b>07</b> 排障</span> · <span><b>08</b> 面试</span></nav>
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · 上下文与前缀缓存降本防线</span><span>程序员青戈 · 第 01 / 08 张</span></footer>
+</div>
+</body>
+</html>

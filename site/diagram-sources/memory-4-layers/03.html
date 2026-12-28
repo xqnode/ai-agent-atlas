@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>忙着整理笔记，为什么反而忘了做任务？ · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 长期记忆 4 层架构与防投毒</div>
+  <span class="folio">03 / 08</span>
+</header>
+<main class="dense compact tight">
+<div><div class="kicker">纠错机制　 /　 Dreaming 与原始日志</div><h1>忙着整理笔记，为什么反而忘了做任务？</h1><p class="lead">Anthropic 的 Pokémon 评测中，整理笔记占用行动步数，错记还会影响后续决策。</p></div>
+<section class="stage"><h2>约 10,000 步里，两个模型怎样使用记忆？</h2>
+<table>
+<tr><th>模型</th><th>记忆文件</th><th>字符数</th><th>徽章</th></tr>
+<tr><td>Sonnet 3.7</td><td>413 个文件，225 个目录</td><td>约 97.8 万</td><td>1 枚</td></tr>
+<tr><td>Fable 5</td><td>10 个文件，记录路线与策略</td><td>约 4.3 万</td><td>4 枚</td></tr>
+</table><p>第 10,000 步附近，Sonnet 3.7 连续 17 步只新建 6 个、删除 9 个记忆文件，没有执行游戏动作。</p></section>
+<div class="line bad"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>错记方位</strong><div>Mt. Moon 笔记写着「Mt Moon DONE」。后续 3 次走下西侧单向悬崖，又回到起点。</div></div>
+<div class="line good"><svg width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><strong>离线纠错</strong><div>Dreaming 对照原始日志修订笔记后，第 1,935 步到达 Cerulean City。<br>无记忆和保留未纠错笔记的两组都未抵达。</div></div>
+<section class="stage"><h2>工程做法　·　后台整理副本，线上继续读原版</h2>
+<svg width="780" height="102" viewBox="0 0 780 102">
+<rect x="6" y="8" width="156" height="86" rx="10" class="node"/><text x="84" y="46" class="" style="">空闲时领租约</text><text x="84" y="71" class="sub" style="">记录版本与代次</text>
+<path class="wire" d="M168 51h36m-7 -6l7 6 -7 6"/><rect x="210" y="8" width="156" height="86" rx="10" class="node"/><text x="288" y="46" class="" style="">克隆候选</text><text x="288" y="71" class="sub" style="">查日志纠偏</text>
+<path class="wire" d="M372 51h36m-7 -6l7 6 -7 6"/><rect x="414" y="8" width="156" height="86" rx="10" class="node"/><text x="492" y="46" class="" style="">校验候选</text><text x="492" y="71" class="sub" style="">限额与脱敏</text>
+<path class="wire" d="M576 51h36m-7 -6l7 6 -7 6"/><rect x="618" y="8" width="156" height="86" rx="10" class="decision"/><text x="696" y="46" class="" style="">CAS 切换</text><text x="696" y="71" class="sub" style="">失败则重建</text>
+</svg><p>同时检查断链与变更幅度，防止误清空。发布时核验现行版本、围栏令牌和撤权代次。<br>条件更新影响 0 行就丢弃候选，从最新版本重建。</p></section>
+<section><h2>CL-Bench 1.0 数据库长程任务　·　只记失败会怎样？</h2><table>
+<tr><th>模型</th><th>无记忆</th><th>持久记忆</th><th>加「只记失败」后增益变化</th></tr>
+<tr><td>Opus 5</td><td>0.564</td><td>0.828</td><td>−0.234</td></tr>
+<tr><td>Opus 4.7</td><td>0.383</td><td>0.700</td><td>−0.150</td></tr>
+<tr><td>Sonnet 4.6</td><td>0.330</td><td>0.364</td><td>−0.020，细化流程引导则得 0.641</td></tr>
+</table></section><div class="line note"><strong>取舍</strong><div>按任务实测提示方式，别漏记成功经验。权限、配额、脱敏和发布由代码控制。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · Agent 记忆分层与安全边界</span><span>程序员青戈 · 第 03 / 08 张</span></footer>
+</div>
+</body>
+</html>

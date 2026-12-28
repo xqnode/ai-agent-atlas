@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>怎么证明 Agent 改版后真的变好了？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 离线评测（Eval Harness）4 关</div>
+  <span class="folio">08 / 08</span>
+</header>
+<main>
+<div><div class="kicker">面试自测 · 发版前验收</div><h1>怎么证明 Agent 改版后真的变好了？</h1>
+<p class="lead">用一次失败、一次修复和一次隔离复测，把「效果提升」说成可以复查的结论。</p></div>
+<section class="steps"><article><h3><span class="num">01</span>回复明明说没发消息，为什么还要查沙箱？</h3><p>要求只存草稿时，模型可能说「未发送」，群消息表却新增了记录。查发送次数和工具轨迹，任何禁止调用都判失败，文本高分也不能抵消。</p></article>
+<article><h3><span class="num">02</span>换了更贵的模型，成本一定会涨吗？</h3><p>同一批任务里，单次均价从 ¥0.21 涨到 ¥0.27，成功次数从 42 增到 54。把失败和重试都算进去，两个版本每次成功仍是 ¥0.30。</p></article>
+<article><h3><span class="num">03</span>怎样证明没有针对测试题调参？</h3><p>先按模板簇隔离，再用开发集定位问题。保留改动记录，报告留出集多轮结果、红线次数、成功成本、P95 与样本局限。用过的留出集按计划轮换。</p></article></section>
+<section class="stage"><h2>逐项验收</h2><div class="audit"><div><b>G1　题目能否重跑？</b>50 题覆盖常见请求、边界和坏例。开发与留出分开，能恢复初始快照。</div><div><b>G2　结果有没有证据？</b>代码核对外部状态和工具轨迹，回复按 3 项标准评分，人工定期校准。</div><div><b>G3　新旧版本可比吗？</b>固定条件连跑 3 轮，检查全过率、违规次数、单成功成本和延迟分布。</div><div><b>G4　发生异常能否退回？</b>4 项门禁全过再放 5% 流量，提前演练切回旧版，记录留出集使用情况。</div></div></section>
+<div class="line note"><strong>模拟结论</strong><div>v2-rc1 的全过率提高到 80%，但 P95 达 14.5 秒。修复慢查后，v2-rc2 的 P95 降到 5.2 秒，满足小流量灰度条件。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第四卷 · 离线评测与发版防退化门禁</span><span>程序员青戈 · 第 08 / 08 张</span></footer>
+</div>
+</body>
+</html>

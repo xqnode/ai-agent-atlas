@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>AI Agent 计划与执行 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 面试必考 8 种核心编排模式</div>
+  <span class="folio">06 / 09</span>
+</header>
+<main>
+<div><div class="row"><div class="kicker">第 2 层 · 自主控制流　/　模式 05 / 08</div><span class="tag">Plan-and-Execute</span></div>
+<h1>计划与执行</h1><p class="lead">先列出有先后顺序的步骤。每完成一步，就用新事实核对剩余计划。</p></div>
+<section class="stage"><div class="row"><h2>老项目框架升级调研</h2><small>教学模拟示例</small></div>
+<svg width="780" height="486" viewBox="0 0 780 486">
+<rect class="node" x="111" y="9" width="330" height="70" rx="10"/><text class="" x="276" y="38">规划器列出有序步骤</text>
+<text class="sub" x="276" y="64">明确目标、约束和每步预期</text>
+<path class="wire" d="M276 83V113m-6 -7l6 7 6-7"/>
+<rect class="node" x="111" y="118" width="330" height="70" rx="10"/><text class="" x="276" y="147">执行器取当前步骤</text>
+<text class="sub" x="276" y="173">调用工具并保存本步结果</text>
+<path class="wire" d="M276 192V224m-6 -7l6 7 6-7"/>
+<rect class="decision" x="111" y="229" width="330" height="50" rx="10"/><text class="" x="276" y="260">本步结果符合预期？</text>
+<path class="wire" d="M445 254H523m-7 -6l7 6 -7 6"/>
+<text class="label" x="484" y="239">否</text>
+<rect class="decision" x="527" y="219" width="238" height="70" rx="10"/><text class="" x="646" y="248">重新规划剩余步骤</text>
+<text class="sub" x="646" y="274">根据最新事实调整顺序</text>
+<path class="wire" d="M646 215V153H446m7 -6l-7 6 7 6"/>
+<text class="label" x="540" y="137">预算内更新计划</text>
+<path class="wire" d="M276 283V320m-6 -7l6 7 6-7"/>
+<text class="label" x="302" y="308">是</text>
+<rect class="decision" x="111" y="325" width="330" height="50" rx="10"/><text class="" x="276" y="356">还有未完成的步骤？</text>
+<path class="wire" d="M107 350H34V153H106m-7 -6l7 6 -7 6"/>
+<text class="label" x="71" y="245">是</text>
+<text class="label" x="71" y="270">下一步</text>
+<path class="wire" d="M276 379V413m-6 -7l6 7 6-7"/>
+<text class="label" x="302" y="402">否</text>
+<rect class="pass" x="111" y="418" width="330" height="50" rx="10"/><text class="" x="276" y="449">核验各步结果并交付</text>
+<path class="wire" d="M646 293V400m-6 -7l6 7 6-7"/>
+<text class="label" x="702" y="353">超出上限</text>
+<rect class="stop" x="527" y="405" width="238" height="70" rx="10"/><text class="" x="646" y="434">暂停并报告阻塞点</text>
+<text class="sub" x="646" y="460">保留已完成的步骤</text>
+</svg>
+</section>
+<div class="line note"><strong>案例拆解</strong><div>原计划依次盘点依赖、核对不兼容接口、列出改动、设计回归测试。<br>第一步发现私有插件，就先补查插件兼容性，再继续核对接口。</div></div>
+<section class="boundary"><div><h3>适用 · 长任务需要跟踪进度</h3><p>可以先让人审阅计划。强模型负责规划和调整，步骤明确的执行工作可交给轻量模型。</p></div><div><h3>风险 · 旧计划可能已经失效</h3><p>外部数据变化快时，照旧执行会做无用功。限制重规划次数，用完预算就报告阻塞点。</p></div></section>
+<div class="stack"><div class="line ask"><strong>面试追问</strong><div>计划与执行和 ReAct 都会根据反馈调整，怎么选？</div></div>
+<div class="line good"><strong>回答要点</strong><div>能提前列出主要阶段，需要审阅进度，就先做计划，遇到偏差再调整。<br>如果每次都得看到工具返回才知道下一步查什么，更适合用 ReAct。</div></div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第二卷 · 编排模式与选型边界</span><span>程序员青戈 · 第 06 / 09 张</span></footer>
+</div>
+</body>
+</html>

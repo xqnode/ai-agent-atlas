@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>别把提示词「先问用户」写成人工审批 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>简历红黑逐行改写</div>
+  <span class="folio">03 / 07</span>
+</header>
+<main>
+<div><div class="kicker">第 2 句改写 · 工具调用与写库安全</div><h1>别把提示词「先问用户」写成人工审批</h1></div>
+<div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>原句</strong><div><del>基于 LangGraph 接入业务工具，实现自然语言自动下单建单。</del></div></div>
+<div class="line ask"><strong>面试官追问</strong><div>模型把金额、数量或客户抽错了，谁能拦住它改线上数据？<br>提示词写了「先问用户」，模型仍直接调用写库接口，代码怎么拦？</div></div>
+<section class="stage"><h2>从工具调用到业务写入</h2>
+<svg class="flow" width="780" height="390" viewBox="0 0 780 390">
+<rect class="node" x="270" y="2" width="240" height="44" rx="9"/>
+<text x="390" y="30" class="">Agent 发起工具调用</text>
+<path class="wire" d="M390 57V68H133V82m-6 -7l6 7 6-7M390 68H530V82m-6 -7l6 7 6-7"/>
+<rect class="node" x="2" y="94" width="262" height="84" rx="9"/>
+<text x="133" y="129" class="">只读查询工具</text>
+<text x="133" y="154" class="sub">独立账号仅授予查询权限</text>
+<path class="wire" d="M133 190v30m-6 -7l6 7 6-7"/>
+<rect class="node" x="2" y="232" width="262" height="86" rx="9"/>
+<text x="133" y="268" class="">查订单、查库存</text>
+<text x="133" y="293" class="sub">直接返回结果或建议草稿</text>
+<rect class="node" x="284" y="94" width="494" height="84" rx="9"/><text x="531" y="118" class="">高危写入先校验白名单</text>
+<text x="531" y="143" class="sub"><tspan class="code">interrupt()</tspan> 暂停，持久化检查点，确认前不写业务表</text>
+<text x="531" y="165" class="sub">重启后用同一 <tspan class="code">thread_id</tspan> 恢复</text>
+<path class="wire" d="M531 190v18m-6 -7l6 7 6-7"/>
+<path class="decision" d="M531 220l163 54 -163 54 -163 -54Z"/>
+<text x="531" y="268" class="">操作人有权限</text>
+<text x="531" y="292" class="">且确认了参数？</text>
+<path class="wire" d="M356 274H333V337m-6 -7l6 7 6-7M706 274H723V337m-6 -7l6 7 6-7"/>
+<rect class="pass" x="208" y="349" width="306" height="39" rx="9"/>
+<text x="361" y="374.5" class="">是 · 验幂等键后单事务提交</text>
+<rect class="stop" x="530" y="349" width="248" height="39" rx="9"/>
+<text x="654" y="374.5" class="">否 · 跳过本次业务写入</text>
+</svg>
+</section>
+<div class="line ask"><strong>重复确认或重启？</strong><div>重复点确认时用幂等键防重，重启后从检查点恢复。</div></div>
+<div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><strong>改写示范</strong><div>查询工具配只读账号。高危写库经 <code>interrupt()</code> 暂停并持久化状态，核对权限和参数后，在同一事务内校验幂等键并提交。</div></div>
+<div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>避坑红线</strong><div>只在系统提示词里写「先问用户」，无法保证写库前一定暂停。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 教学模拟示例，按实际代码与实测数据填写</span><span>程序员青戈 · 第 03 / 07 张</span></footer>
+</div>
+</body>
+</html>

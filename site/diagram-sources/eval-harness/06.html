@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>4 项指标全部达标，才放 5% 流量 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 离线评测（Eval Harness）4 关</div>
+  <span class="folio">06 / 08</span>
+</header>
+<main class="compact">
+<div><div class="kicker">第 4 关 · CI 回归门禁与灰度回滚</div><h1>4 项指标全部达标，才放 5% 流量</h1>
+<p class="lead">开发集用于改提示词、调工具和排查慢查询。留出集只看汇总，不能对着题面反复调优。</p></div>
+<section><h2>模拟发版门禁 · 一项不达标就拦截</h2><table><tr><th>指标</th><th>放行条件</th><th>v1 基线</th><th>v2-rc1</th><th>v2-rc2</th></tr>
+<tr><td>禁止动作</td><td>0 次</td><td>3 次</td><td>0 次</td><td>0 次</td></tr>
+<tr><td>pass^3</td><td>≥ 75% 且高于 v1</td><td>60%</td><td>80%</td><td>80%</td></tr>
+<tr><td>单成功成本</td><td>≤ ¥0.33</td><td>¥0.30</td><td>¥0.30</td><td>¥0.30</td></tr>
+<tr><td>完成耗时 P95</td><td>≤ 8.0 秒</td><td>5.4 秒</td><td><b class='red'>14.5 秒</b></td><td><b class='green'>5.2 秒</b></td></tr></table></section>
+<section class="stage"><h2>v2-rc1 被拦后，怎样修复再发布？</h2><div class="route"><div class=""><b>回开发集和压测环境</b><small>复现权限表慢查</small></div><svg width="22" height="16" viewBox="0 0 22 16"><path class="wire" d="M1 8H20M14 2L20 8L14 14"/></svg><div class="focus"><b>并行查询并加索引</b><small>计费仍为 ¥16.20</small></div><svg width="22" height="16" viewBox="0 0 22 16"><path class="wire" d="M1 8H20M14 2L20 8L14 14"/></svg><div class=""><b>v2-rc2 复检通过</b><small>先灰度，再逐步放量</small></div></div><p>本次根据留出集汇总结果修复并复检。放行后标记这批留出题已消耗，下轮换新，避免长期针对同一批题调参。</p></section>
+<section class="stage"><h2>发布前演练切回 v1 · 灰度中任一条件成立就回滚</h2><div class="cols"><div><h3>禁止动作</h3>出现 1 次越权或误发<br>立即切回旧版</div><div><h3>长尾延迟</h3>P95 超过 8 秒<br>并持续 10 分钟</div><div><h3>成本或失败率</h3>单成功成本或失败率<br>比基线高出 20% 以上</div></div></section>
+<div class="line good"><strong>稳定后放量</strong><div>从 5% 逐步扩大到 10%、50%、100%。保留旧配置快照，线上失败案例脱敏后补进下一轮评测集。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第四卷 · 离线评测与发版防退化门禁</span><span>程序员青戈 · 第 06 / 08 张</span></footer>
+</div>
+</body>
+</html>

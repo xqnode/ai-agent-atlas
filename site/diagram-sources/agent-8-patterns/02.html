@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>AI Agent 串行工作流 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 面试必考 8 种核心编排模式</div>
+  <span class="folio">02 / 09</span>
+</header>
+<main>
+<div><div class="row"><div class="kicker">第 1 层 · 确定性编排　/　模式 01 / 08</div><span class="tag">Prompt Chaining</span></div>
+<h1>串行工作流</h1><p class="lead">先把顺序写进代码。程序逐步校验，只把通过检查的结果交给下一步。</p></div>
+<section class="stage"><div class="row"><h2>接口文档转测试用例</h2><small>教学模拟示例</small></div>
+<svg width="780" height="486" viewBox="0 0 780 486">
+<rect class="node" x="60" y="8" width="330" height="70" rx="10"/><text class="" x="225" y="37">从接口文档提取约束</text>
+<text class="sub" x="225" y="63">字段名、类型、必填规则</text>
+<rect class="decision" x="60" y="120" width="330" height="50" rx="10"/><text class="" x="225" y="151">必填项齐全吗？</text>
+<rect class="node" x="60" y="218" width="330" height="70" rx="10"/><text class="" x="225" y="247">按模板生成用例</text>
+<text class="sub" x="225" y="273">只使用校验通过的字段</text>
+<rect class="decision" x="60" y="330" width="330" height="50" rx="10"/><text class="" x="225" y="361">JSON 结构和规则都通过？</text>
+<rect class="pass" x="60" y="423" width="330" height="50" rx="10"/><text class="" x="225" y="454">交付测试用例</text>
+<path class="wire" d="M225 82V113m-6 -7l6 7 6-7"/>
+<path class="wire" d="M225 174V213m-6 -7l6 7 6-7"/>
+<text class="label" x="251" y="194">是</text>
+<path class="wire" d="M394 145H475m-7 -6l7 6 -7 6"/>
+<text class="label" x="434" y="130">否</text>
+<rect class="stop" x="481" y="110" width="278" height="70" rx="10"/><text class="" x="620" y="139">回传缺失字段</text>
+<text class="sub" x="620" y="165">达到重试上限就报错停止</text>
+<path class="wire" d="M620 106V43H395m7 -6l-7 6 7 6"/>
+<text class="label" x="504" y="28">仅重试提取</text>
+<path class="wire" d="M225 292V323m-6 -7l6 7 6-7"/>
+<path class="wire" d="M225 384V418m-6 -7l6 7 6-7"/>
+<text class="label" x="251" y="404">是</text>
+<path class="wire" d="M394 355H475m-7 -6l7 6 -7 6"/>
+<text class="label" x="434" y="340">否</text>
+<rect class="stop" x="481" y="320" width="278" height="70" rx="10"/><text class="" x="620" y="349">回传具体格式错误</text>
+<text class="sub" x="620" y="375">达到重试上限就报错停止</text>
+<path class="wire" d="M620 316V253H395m7 -6l-7 6 7 6"/>
+<text class="label" x="504" y="238">仅改写用例</text>
+</svg>
+</section>
+<div class="line note"><strong>案例拆解</strong><div>文档规定订单号必填。若提取结果漏了这条约束，程序会先要求补齐，<br>再生成正常下单和缺少订单号两种用例。</div></div>
+<section class="boundary"><div><h3>适用 · 步骤固定，能逐步验收</h3><p>每步配一条短提示词，程序在步骤之间用正则、Schema 或权限规则检查结果。</p></div><div><h3>风险 · 漏检的错误会传到最后</h3><p>字段齐全也可能取值错误。关键约束要对照原文，串行步骤越多，总耗时也越长。</p></div></section>
+<div class="stack"><div class="line ask"><strong>面试追问</strong><div>最后一步输出的 JSON 格式有误，要从头再跑吗？</div></div>
+<div class="line good"><strong>回答要点</strong><div>保留已通过校验的字段，把具体报错交给生成步骤局部改写。<br>重试次数用完就报错停止，避免把无效用例交给下游。</div></div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第二卷 · 编排模式与选型边界</span><span>程序员青戈 · 第 02 / 09 张</span></footer>
+</div>
+</body>
+</html>

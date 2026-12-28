@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>断流别拼接，预算别超支，缓存别串答 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 上线必防 6 大事故流程图</div>
+  <span class="folio">06 / 08</span>
+</header>
+<main class="compact">
+<div><div class="kicker">事故 05 与 06 · 模型网关的本机模拟实验</div><h1>断流别拼接，预算别超支，缓存别串答</h1></div>
+<section class="stage"><h2>05　上游异常时，先看 HTTP 200 响应头是否已提交</h2>
+<svg class="flow" width="780" height="176" viewBox="0 0 780 176">
+<rect class="node" x="2" y="44" width="224" height="84" rx="9"/>
+<text x="114" y="79.5" class="">主上游故障</text>
+<text x="114" y="104.5" class="sub">429、5xx、超时或断流</text>
+<path class="wire" d="M236 86H262m-7 -6l7 6-7 6"/>
+<rect class="decision" x="272" y="44" width="184" height="84" rx="9"/>
+<text x="364" y="92" class="">已提交响应头？</text>
+<path class="wire" d="M466 86H484V42H504m-7 -6l7 6-7 6M484 86V134H504m-7 -6l7 6-7 6"/>
+<rect class="pass" x="514" y="4" width="264" height="76" rx="9"/>
+<text x="646" y="35.5" class="">否 · 切备并记熔断</text>
+<text x="646" y="60.5" class="sub">含只有心跳就结束的情况</text>
+<rect class="stop" x="514" y="96" width="264" height="76" rx="9"/>
+<text x="646" y="127.5" class="">是 · 禁止静默重发</text>
+<text x="646" y="152.5" class="sub">错误帧和一个 [DONE]</text>
+</svg>
+<div class="entry"><b>提交与收尾</b><p>等实质输出再发 200。中性 400 不切备、不计熔断。提交后断流按估算结算，不写缓存。</p></div>
+<div class="entry"><b>客户端断开 TCP</b><p>立即取消上游，不计熔断。首字前记 499，首字后记 200。保护平账事务免受取消影响，释放在途预占。</p></div>
+</section>
+<div class="line good"><strong>断流实测</strong><div>提交前 4/4 切备，提交后 3/3 无重发。百并发中强断 30 路，取消传播最长 16 ms（基础）和 31 ms（全治理），累计生成 27 词元，预占归零。</div></div>
+<section class="stage"><h2>06　发包前原子预占，查缓存前先处理隐私</h2>
+<div class="cols"><div><h3>预算不足就返回 429</h3><p>发包前用单条 UPDATE 原子预占。<br>WHERE spent + reserved + total &lt;= hard_limit 才允许请求。</p><p>用 clock_timestamp() 算租期。CAS 只结算 status=&#39;reserved&#39; 的记录，过期回收。分别记原始成本和封顶实扣。</p><p>双进程 100 路，含 20 路收头即断和 1 个遗留租约。实扣 84/100 微厘，预占为零。原始差额 80 微厘，内部账本不能代表厂商账单。</p></div><div><h3>注入拦截后再双轨脱敏</h3><p>高危注入返 400，不占限流和预算。密钥只掩码，隐私用请求私有映射和前缀状态机跨片还原，跳过缓存。</p><p>普通缓存按租户、模型、提示版本、思考模式、系统哈希隔离，核对 max_tokens 与迭代扫描。</p><p>15 条多轮样本无误命中，20 条注入全部拦截。每片 3 字符，三通道手机号还原 45/45，密钥还原和上游明文均为零。</p></div></div></section>
+
+</main>
+<footer><span>atlas.codenice.cn · 第五卷 · 生产事故防线与排障手册</span><span>程序员青戈 · 第 06 / 08 张</span></footer>
+</div>
+</body>
+</html>

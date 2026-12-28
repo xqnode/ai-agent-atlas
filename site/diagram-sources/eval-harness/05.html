@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>同一批题跑 3 轮，新版真的更稳吗？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 离线评测（Eval Harness）4 关</div>
+  <span class="folio">05 / 08</span>
+</header>
+<main class="compact">
+<div><div class="kicker">第 3 关 · 随机波动、真实成本与长尾延迟</div><h1>同一批题跑 3 轮，新版真的更稳吗？</h1>
+<p class="lead">模拟留出集共 20 题，每版运行 60 次。固定测试条件，每次运行前重置沙箱。</p></div>
+<section class="stage"><h2>按题统计 · 至少过一次，和每次都过差多少？</h2><div class="bar old"><code>v1 · ≥1 次</code><i style="--value:80%"></i><b>16/20　80%</b></div><div class="bar "><code>v2-rc1</code><i style="--value:95%"></i><b>19/20　95%</b></div><hr style="border:0;border-top:1px solid var(--rule);margin:18px 0"><div class="bar old"><code>v1 · 全过</code><i style="--value:60%"></i><b>12/20　60%</b></div><div class="bar "><code>v2-rc1</code><i style="--value:80%"></i><b>16/20　80%</b></div><p>上组 pass@3 看 3 次中至少通过 1 次的题目占比。下组 pass^3 要求 3 次全过。新版仍有 4 题未能稳定通过，红线触发次数从 3 次降到 0 次。</p></section>
+<section><h2>按次算成本 · 推理、工具和失败重试的总开销 ÷ 成功次数</h2><table><tr><th>版本</th><th>成功次数</th><th>总开销</th><th>每次运行</th><th>每次成功</th></tr>
+<tr><td>v1</td><td>42 / 60</td><td>¥12.60</td><td>¥0.21</td><td>¥12.60 ÷ 42 = ¥0.30</td></tr>
+<tr><td>v2-rc1</td><td>54 / 60</td><td>¥16.20</td><td>¥0.27</td><td>¥16.20 ÷ 54 = ¥0.30</td></tr></table></section>
+<section class="stage"><h2>按完成时间看长尾 · v2-rc1 的 60 次运行</h2><div class="cols"><div><h3>首字 TTFT</h3><span class='metric'>0.6 s</span></div><div><h3>中位数 P50</h3><span class='metric'>2.1 s</span></div><div><h3>平均耗时</h3><span class='metric'>2.9 s</span></div><div><h3>完成耗时 P95</h3><span class='metric' style='color:#9E3E30'>14.5 s</span></div></div><p>平均耗时看起来很短，但 P95 超出 8 秒门槛。分段计时发现，慢在串行查询只读权限表。</p></section>
+<div class="line note"><strong>统计边界</strong><div>零成功时单独报总支出与失败数。20 题只用于演示，实际评估应扩大样本并报告波动区间。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第四卷 · 离线评测与发版防退化门禁</span><span>程序员青戈 · 第 05 / 08 张</span></footer>
+</div>
+</body>
+</html>

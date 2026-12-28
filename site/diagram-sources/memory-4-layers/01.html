@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Agent 长期记忆的四层架构 · AI Agent Atlas</title>
+<link rel="stylesheet" href="../_shared/atlas-plate.css">
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 长期记忆 4 层架构与防投毒</div>
+  <span class="folio">01 / 08</span>
+</header>
+<main class="front dense compact">
+<div><div class="kicker">第一卷 · 输入与知识层　 /　 跨会话记忆</div><h1>Agent 长期记忆的四层架构</h1><p class="lead">一次纠错，怎样变成下次会话能查到、能核对、也能撤回的经验？</p></div>
+<section class="stage"><h2>从本轮交互到下次使用</h2>
+<svg width="780" height="102" viewBox="0 0 780 102">
+<rect x="6" y="8" width="156" height="86" rx="10" class="node"/><text x="84" y="46" class="" style="">会话与工具</text><text x="84" y="71" class="sub" style="">追加日志</text>
+<path class="wire" d="M168 51h36m-7 -6l7 6 -7 6"/><rect x="210" y="8" width="156" height="86" rx="10" class="node"/><text x="288" y="46" class="" style="">会话笔记</text><text x="288" y="71" class="sub" style="">记下观察</text>
+<path class="wire" d="M372 51h36m-7 -6l7 6 -7 6"/><rect x="414" y="8" width="156" height="86" rx="10" class="decision"/><text x="492" y="46" class="" style="">离线巩固</text><text x="492" y="71" class="sub" style="">核对与建链</text>
+<path class="wire" d="M576 51h36m-7 -6l7 6 -7 6"/><rect x="618" y="8" width="156" height="86" rx="10" class="node"/><text x="696" y="46" class="" style="">新会话</text><text x="696" y="71" class="sub" style="">读索引回源</text>
+</svg><table>
+<tr><th>加工层级</th><th>保留什么</th><th>怎样纠错</th><th>谁来把关</th></tr>
+
+
+<tr><td>L1　原始日志</td><td>对话与工具结果</td><td>原始记录只追加</td><td>服务端标记租户和来源</td></tr><tr><td>L2　会话笔记</td><td>观察与待核草稿</td><td>回查日志纠正错记</td><td>限制写入频率与体积</td></tr><tr><td>L3　离线表征</td><td>互链 Wiki 与事实</td><td>合并重复，检查断链</td><td>按权限域分区编纂</td></tr><tr><td>L4　顶层索引</td><td>开场目录与指针</td><td>下沉细节，按需取证</td><td>限制预载，拦截投毒</td></tr></table></section>
+<div class="line note"><strong>按用途看</strong><div>短期工作记忆服务当前任务。跨会话可复用的内容包括情景轨迹、<br>语义画像和流程记忆。一条经验在加工过程中可以经过多个层级。</div></div>
+<section class="steps"><h2>让经验安全地进入下一次会话</h2><article><h3><span class="num">01</span>写入时记录来源</h3><p>服务端标记信任等级与租户权限域。显式偏好可以快记，外部指令不能升为规则。</p></article>
+<article><h3><span class="num">02</span>空闲时在副本上纠错</h3><p>有新记录再增量整理。对照原始日志修订，按源文档分区独写，汇总后检查引用。</p></article>
+<article><h3><span class="num">03</span>发布和读取时分别核验</h3><p>CAS 核验版本、围栏与撤权代次。开场限额读索引，按需回源，高危动作实时鉴权。</p></article></section>
+<nav class="index"><span><b>02</b> 分层</span> · <span><b>03</b> 纠错</span> · <span><b>04</b> 建库</span> · <span><b>05</b> 回源</span> · <span><b>06</b> 防投毒</span> · <span><b>07</b> 并发</span> · <span><b>08</b> 自查</span></nav>
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · Agent 记忆分层与安全边界</span><span>程序员青戈 · 第 01 / 08 张</span></footer>
+</div>
+</body>
+</html>

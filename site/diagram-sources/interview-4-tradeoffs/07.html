@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Agent 面试必考 4 组架构选型题 · 07 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 面试必考 4 组架构选型题</div>
+  <span class="folio">07 / 08</span>
+</header>
+<main>
+<div><div class="kicker">面试实战 · 从缓存到审批，再到独立评审</div><h1>面试官连续追问，怎么把选型理由讲清楚？</h1></div>
+<section class="quiz"><h2><span class="num">L1</span>全局底线、报销制度、月结步骤和币种偏好怎么放？</h2><div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>常见误答</strong><div>全部塞进 System Prompt，再把当前时间和用户信息放到开头。</div></div><div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><strong>回答示例</strong><div>底线放 Prompt，制度按 ACL 查 Knowledge，月结按需加载 Skill，币种偏好从 Memory 召回。固定提示词、工具定义和 Skill 索引放前面，再接历史，最后追加本轮变量。同时核查租户间的缓存隔离。</div></div></section>
+<section class="quiz"><h2><span class="num">L2</span>Skill 已经写了审批，为什么下单还需要 Workflow？</h2><div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>常见误答</strong><div>加粗强调「绝不跳过审批」，让模型下单前再复述一次。</div></div><div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><strong>回答示例</strong><div>长对话中模型可能漏看规则，也可能受用户话术或外部指令影响。只在比价节点用只读 Skill。Workflow 在检查点暂停，审批前隔离写凭证，审批后由服务端复核权限和订单参数，再幂等提交。</div></div></section>
+<section class="quiz"><h2><span class="num">L3</span>多个 Agent 讨论两轮就互相附和，为什么还会漏审？</h2><div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><strong>常见误答</strong><div>再加几个角色，多聊几轮，最后少数服从多数。</div></div><div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><strong>回答示例</strong><div>同类模型共享讨论历史，容易被第一个结论影响。首轮只看一手证据，隔离自辩材料和彼此草稿。换模型家族或分开生成与审查，用单测和静态检查验证争议。质证一两轮后，未决高风险项交人工。</div></div></section>
+<div class="line note"><strong>补充依据</strong><div>先用单 Agent 跑出评测基线，再用具体失败样例解释为什么需要增加组件。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第六卷 · 高频架构选型与追问直答</span><span>程序员青戈 · 第 07 / 08 张</span></footer>
+</div>
+</body>
+</html>

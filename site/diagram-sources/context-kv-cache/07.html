@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>首字变慢、账单上涨，按哪四步排查？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Context 上下文工程与 KV Cache</div>
+  <span class="folio">07 / 08</span>
+</header>
+<main>
+<div><div class="kicker">线上排障 · 同一任务逐轮对照</div><h1>首字变慢、账单上涨，按哪四步排查？</h1></div>
+<div class="line ask"><strong>取样</strong><div>固定模型和任务，记录每轮输入量、缓存量、首字延迟（TTFT）和费用。</div></div>
+<div class="stage"><div class="row"><h2><span class="num">01</span>查缓存命中占比</h2><small>cached_tokens / prompt_tokens</small></div><div class="row" style="margin:0"><div style="width:296px">比较长输入的相邻轮次，找出占比突然下降的第一轮。</div><div style="text-align:center;color:#9E3E30;font-size:16px">偏低<svg width="64" height="24" style="display:block"><path class="wire" d="M5 12h54m-7 -6l7 6 -7 6"/></svg></div><div style="width:365px">对比时间戳、工具表和 JSON 键序。<br>固定前缀，把逐轮滑窗改为双水位折叠。</div></div></div>
+<div class="stage"><div class="row"><h2><span class="num">02</span>查单条工具返回体积</h2><small>单条回执字节数与占比</small></div><div class="row" style="margin:0"><div style="width:296px">定位突然变大的工具回执，检查是否塞入了整份日志。</div><div style="text-align:center;color:#9E3E30;font-size:16px">过大<svg width="64" height="24" style="display:block"><path class="wire" d="M5 12h54m-7 -6l7 6 -7 6"/></svg></div><div style="width:365px">大结果落盘留指针。日志保留首尾，JSON 限制条数，保留 total 和 error。</div></div></div>
+<div class="stage"><div class="row"><h2><span class="num">03</span>查多副本路由落点</h2><small>各 GPU 副本的命中率与排队耗时</small></div><div class="row" style="margin:0"><div style="width:296px">按线程对齐节点，检查命中率波动是否伴随副本切换。</div><div style="text-align:center;color:#9E3E30;font-size:16px">抖动<svg width="64" height="24" style="display:block"><path class="wire" d="M5 12h54m-7 -6l7 6 -7 6"/></svg></div><div style="width:365px">核对引擎缓存开关，试用会话或前缀亲和路由，配置过载分流。</div></div></div>
+<div class="stage"><div class="row"><h2><span class="num">04</span>查长任务后半程的回答</h2><small>规则遵循率与废弃信息占比</small></div><div class="row" style="margin:0"><div style="width:296px">缓存命中稳定，回答却开始引用早已否决的假设。</div><div style="text-align:center;color:#9E3E30;font-size:16px">漂移<svg width="64" height="24" style="display:block"><path class="wire" d="M5 12h54m-7 -6l7 6 -7 6"/></svg></div><div style="width:365px">按阶段重建上下文，只传定稿和进度。<br>排除 scratch 中的试错记录。</div></div></div>
+<div class="line note"><strong>复验</strong><div>每次只改一项，重跑同一任务。若仍慢，分开看排队、预填充和生成耗时。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 第一卷 · 上下文与前缀缓存降本防线</span><span>程序员青戈 · 第 07 / 08 张</span></footer>
+</div>
+</body>
+</html>

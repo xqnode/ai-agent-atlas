@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>发给买家的退款回执，怎样证明和账一致？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent Harness 工程 4 层架构</div>
+  <span class="folio">05 / 07</span>
+</header>
+<main class="compact">
+<div><div class="kicker">第 4 层 · 真实执行校验与追踪</div><h1>发给买家的退款回执，怎样证明和账一致？</h1>
+<p class="lead">挂起等待人工审核前，模型先起草阶段回执。代码逐项查表，决定这段话能否发出。</p></div>
+<section><h2>工单 ORD-9042 的 3 项校验</h2><table><tr><th>核验对象</th><th>从哪里查</th><th>放行条件</th></tr>
+<tr><td>退款流水</td><td><code>idem_ORD9042_line2</code></td><td>仅 1 条，金额 80 元，状态为「已受理」。</td></tr>
+<tr><td>业务审批</td><td><code>appr_9042_1</code></td><td>申请 180 元，状态为「待审批」，实退 0 元。</td></tr>
+<tr><td>金额与措辞</td><td>原订单、两张表和回复</td><td>80 + 180 = 260 元，逐项金额和状态都吻合。</td></tr></table></section>
+<div class="line bad"><strong>拦截示例</strong><div>「260 元已全部到账。」金额合计相同，状态却对不上。拦截并退回重写，必要时通知人工处理。</div></div>
+<div class="line good"><strong>放行示例</strong><div>「数据线 80 元的退款申请已受理。机械键盘 180 元的申请正在等待人工审核，目前尚未退款。」</div></div>
+<section class="stage"><h2>把一次拦截变成可重复验证的测试</h2><div class="route"><div class=""><b>只追加事件日志</b><small>按 trace_9042 串联</small></div><svg width="22" height="16" viewBox="0 0 22 16"><path class="wire" d="M1 8H20M14 2L20 8L14 14"/></svg><div class="focus"><b>回放并定位</b><small>还原越权提议与拒绝</small></div><svg width="22" height="16" viewBox="0 0 22 16"><path class="wire" d="M1 8H20M14 2L20 8L14 14"/></svg><div class=""><b>离线回归</b><small>改版后重跑同一案例</small></div></div><p>日志保留输入摘要、工具回执、门禁判定和耗时。将「诱导整单退款」和「写超时后反查」分别做成用例，检查新版本能否继续守住规则。</p></section>
+<div class="line ask"><strong>审核结束后</strong><div>从 <code>ckpt_9042_04</code> 恢复执行，重新核对最终流水和审批结果，再发终态通知。</div></div>
+<div class="line note"><strong>职责分工</strong><div>运行时 Harness 核验本次交付。Eval Harness 用多条历史案例检验改版后是否退步。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第四卷 · Agent Harness 确定性运行底座</span><span>程序员青戈 · 第 05 / 07 张</span></footer>
+</div>
+</body>
+</html>

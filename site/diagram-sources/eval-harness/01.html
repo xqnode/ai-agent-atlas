@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Agent 离线评测 4 关全景图 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 离线评测（Eval Harness）4 关</div>
+  <span class="folio">01 / 08</span>
+</header>
+<main class="compact">
+<div class="hero"><div class="row"><h1>Agent 离线评测 4 关全景图</h1><span class="tag">第四卷 · 运行与评测层</span></div>
+<p class="lead">IT 权限与工单助手改了提示词和工具描述，怎样决定 v2 能否接替 v1？</p></div>
+<section class="stage"><h2>从候选版本到线上流量</h2><div class="route"><div class=""><b>准备候选版</b><small>固定比较条件</small></div><svg width="22" height="16" viewBox="0 0 22 16"><path class="wire" d="M1 8H20M14 2L20 8L14 14"/></svg><div class="focus"><b>离线评测</b><small>依次过 4 关</small></div><svg width="22" height="16" viewBox="0 0 22 16"><path class="wire" d="M1 8H20M14 2L20 8L14 14"/></svg><div class=""><b>5% 灰度</b><small>观察真实流量</small></div><svg width="22" height="16" viewBox="0 0 22 16"><path class="wire" d="M1 8H20M14 2L20 8L14 14"/></svg><div class=""><b>放量或回滚</b><small>保留 v1 快照</small></div></div><p>线上坏例脱敏后补进题集。留出集只看汇总，参与复检决策后，下轮换新题。</p></section>
+<section><h2>4 道关口，每关核对 3 件事</h2><table><tr><th>关口</th><th>准备与执行</th><th>核对依据</th><th>放行前的约束</th></tr>
+<tr><td>01　建黄金题集</td><td>常见 25、边界 15<br>线上坏例 10 题</td><td>写初始状态、预期<br>和禁止动作</td><td>同模板不跨集<br>开发 30，留出 20</td></tr>
+<tr><td>02　核验结果</td><td>代码查权限、单号<br>和群消息发送数</td><td>核对工具、参数<br>和执行结果</td><td>回复按 3 项评分<br>红线触发即失败</td></tr>
+<tr><td>03　测量波动</td><td>每题独立跑 3 次<br>统计全过比例</td><td>含失败重试的总费<br>除以成功次数</td><td>看完成耗时 P95<br>防止均值掩盖慢查</td></tr>
+<tr><td>04　控制发布</td><td>违规 0 次，全过率<br>≥ 75% 且优于 v1</td><td>每次成功 ≤ ¥0.33<br>P95 ≤ 8.0 秒</td><td>全部达标才灰度<br>提前演练回滚</td></tr></table></section>
+<section class="stage"><h2>模拟发版记录 · 每版 20 题，各跑 3 轮</h2><div class="cols"><div><h3>v1　建立基线</h3>全过率 60%，违规 3 次<br>P95 为 5.4 秒</div><div><h3>v2-rc1　拦截</h3>全过率 80%，违规清零<br>P95 升至 14.5 秒</div><div><h3>v2-rc2　进入灰度</h3>修复慢查，P95 降至 5.2 秒<br>每次成功仍花 ¥0.30</div></div></section>
+<div class="line bad"><strong>切回 v1</strong><div>出现禁止动作，或 P95 超过 8 秒持续 10 分钟，或单成功成本、失败率任一比基线高出 20% 以上。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第四卷 · 离线评测与发版防退化门禁</span><span>程序员青戈 · 第 01 / 08 张</span></footer>
+</div>
+</body>
+</html>

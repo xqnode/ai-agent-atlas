@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>改了提示词，怎样验证效果和代价？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>AI 应用完整技术架构分层</div>
+  <span class="folio">05 / 06</span>
+</header>
+<main>
+<div><div class="kicker">质量控制 · 护栏、观测与评测</div><h1>改了提示词，怎样验证效果和代价？</h1></div>
+<div class="stage"><h2>执行前 · 自然语言查库要过哪些检查？</h2><svg width="772" height="96" viewBox="0 0 772 96"><rect class="node" x="2" y="10" width="224" height="76" rx="9"/><text x="114" y="42" class="">模型生成 SQL</text><text x="114" y="68" class="sub">提取商品、时间和范围</text><path class="wire" d="M233 48h30m-7 -6l7 6 -7 6"/><rect class="decision" x="272" y="10" width="228" height="76" rx="9"/><text x="386" y="42" class="">SQLGlot 解析语法树</text><text x="386" y="68" class="sub">白名单检查，账号只读</text><path class="wire" d="M507 48h30m-7 -6l7 6 -7 6"/><rect class="node" x="546" y="10" width="224" height="76" rx="9"/><text x="658" y="42" class="">限制结果与耗时</text><text x="658" y="68" class="sub">最多 200 行，超时 5 秒</text></svg><p>遇到未知列最多修正一次，再走完整校验。统计失败就明确报错，不能靠语义猜数字。</p></div>
+<div class="steps"><article><h3><span class="num">01</span>执行中记录轨迹，业务回滚后仍能排查</h3><p>按任务号串联 model_calls 与 query_traces。用独立事务记录节点、耗时、Token、错误分类和估算费用。</p></article>
+<article><h3><span class="num">02</span>改动后用固定题集回归</h3><p>可用 20 例端到端回归，或分成 30 道开发题和 70 道测试题。每次只改提示词、检索策略或模型中的一项。</p></article>
+</div><div class="stage"><h2>长任务本机仿真 · 2 笔询价，每笔 3 份附件</h2><div class="cols"><div><h3>字段抽取正确数</h3><p><b class="accent" style="font-size:29px">18/54 → 54/54</b><br>每份评 9 个字段。固定规则只解析 Excel，PDF 和截图也计入分母。改用多模态模型后，54 个字段全部正确。</p></div><div><h3>命中 3 份附件内容缓存</h3><p><b class="accent" style="font-size:29px">19.17 秒 → 3.59 秒</b><br>模型调用从 6 次降到 3 次。这里只比较系统处理时间，不含等待外部回复的时间。</p></div></div></div>
+<div class="line note"><strong>复测口径</strong><div>固定输入和评分规则，分别看字段正确数、调用次数与处理耗时。</div></div>
+
+</main>
+<footer><span>atlas.codenice.cn · 后端复用与 AI 增量层边界拆解</span><span>程序员青戈 · 第 05 / 06 张</span></footer>
+</div>
+</body>
+</html>

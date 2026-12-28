@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>AI 应用完整技术架构分层 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>AI 应用完整技术架构分层</div>
+  <span class="folio">01 / 06</span>
+</header>
+<main class="cover">
+<div><div class="row"><h1>AI 应用完整技术架构分层</h1><span class="tag">卷首 · 架构总览</span></div><p>从用户提问到审批建单，哪些能力要新增，哪些可以复用？</p></div>
+<div class="stage"><section><div class="row"><h2><span class="num">01</span>交互与业务入口</h2><small>复用登录与接口，增加流式反馈</small></div><div class="cols"><div><h3>Vue 3 工作台</h3><p>提交问题与人工确认</p></div><div><h3>REST 业务接口</h3><p>JWT 鉴权，识别账号</p></div><div><h3>SSE 事件流</h3><p>推送进度，处理断连取消</p></div></div></section>
+<section><div class="row"><h2><span class="num">02</span>AI 应用层</h2><small>调用云端模型 API，按任务分工</small></div><div class="cols"><div><h3>Agent 编排</h3><p>LangGraph 状态图<br>MCP 只读工具<br>Pydantic 字段校验<br>长任务暂停与恢复</p></div><div><h3>RAG 混合检索</h3><p>PDF 表格与原页坐标<br>向量与全文检索、RRF<br>Rerank 候选精排<br>原文溯源与逐句核引</p></div><div><h3>护栏与评测</h3><p>SQL 白名单<br>节点与模型调用轨迹<br>Token 用量与费用<br>Eval 固定题集回归</p></div></div></section>
+<section><div class="row"><h2><span class="num">03</span>后端与存储</h2><small>查询带权限，写入走事务</small></div><div class="cols"><div><h3>关系数据库</h3><p>PostgreSQL + pgvector<br>或 MySQL 配向量库</p></div><div><h3>数据权限</h3><p>把 RBAC 授权条件<br>写进 SQL 的 WHERE</p></div><div><h3>事务与异步任务</h3><p>检查点、行锁、幂等键<br>唯一索引与后台 Worker</p></div></div></section>
+</div>
+<div class="line note"><strong>职责边界</strong><div>模型理解请求、提出建议。后端校验权限和参数，负责提交与防重。</div></div>
+<nav class="index"><span><b>02</b> 状态图与工具</span> · <span><b>03</b> 召回与核引</span> · <span><b>04</b> 后端复用</span> · <span><b>05</b> 护栏与评测</span> · <span><b>06</b> 语言与组件</span></nav>
+</main>
+<footer><span>atlas.codenice.cn · 后端复用与 AI 增量层边界拆解</span><span>程序员青戈 · 第 01 / 06 张</span></footer>
+</div>
+</body>
+</html>

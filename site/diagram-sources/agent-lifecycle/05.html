@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Tools、MCP 和 Skills 怎么配合？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 运行全流程与 3 道工程闸门</div>
+  <span class="folio">05 / 08</span>
+</header>
+<main>
+<div><div class="kicker">接入工具 · 第二关 / 鉴权补查</div><h1>Tools、MCP 和 Skills 怎么配合？</h1><p class="lead">以查销量为例，先分清操作指南、执行动作和连接协议各自解决什么问题。</p></div>
+<section class="stage"><h2>同一个销售汇总工具，两种接入方式</h2><svg width="770" height="112" viewBox="0 0 770 112"><g transform="translate(0 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">业务应用</text><text class="sub" x="113.66666666666667" y="78">校验查询范围</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(271.33333333333337 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">直接调用</text><text class="sub" x="113.66666666666667" y="78">业务接口</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(542.6666666666667 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">销售汇总工具</text><text class="sub" x="113.66666666666667" y="78">读取销售数据</text></g></svg><div style="height:18px"></div><svg width="770" height="112" viewBox="0 0 770 112"><g transform="translate(0 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">业务应用</text><text class="sub" x="113.66666666666667" y="78">校验查询范围</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(271.33333333333337 0)"><rect class="decision" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">通过 MCP</text><text class="sub" x="113.66666666666667" y="78">发现并调用工具</text><path class="wire" d="M235.33333333333334 56h28m-7 -6l7 6 -7 6"/></g><g transform="translate(542.6666666666667 0)"><rect class="node" x="1" y="5" width="225.33333333333334" height="102" rx="10"/><text x="113.66666666666667" y="48">销售汇总工具</text><text class="sub" x="113.66666666666667" y="78">读取销售数据</text></g></svg></section>
+<section><article><h3><span class="num">01</span>Skills · 有哪些步骤可以复用？</h3><p>销售核对指南可以写明先查净销量定义，再检查有没有并列第一。</p></article>
+<article><h3><span class="num">02</span>Tools · 谁真正读取数据？</h3><p>销售汇总工具执行查询，返回商品名称、支付件数和退款件数。</p></article>
+<article><h3><span class="num">03</span>MCP · 应用怎样接上工具？</h3><p>应用可以按协议发现、调用工具，也可以直接调用已有的业务接口。</p></article></section>
+<div class="line note"><strong>按需选用</strong><div>只用查询工具就能完成。技能包和 MCP 都可选，使用顺序不限。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第二卷 · Agent 全链路执行与工程闸门</span><span>程序员青戈 · 第 05 / 08 张</span></footer>
+</div>
+</body>
+</html>
+

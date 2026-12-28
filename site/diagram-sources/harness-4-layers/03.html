@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>把 16,000 个 Token 压到 2,000，保留什么？ · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent Harness 工程 4 层架构</div>
+  <span class="folio">03 / 07</span>
+</header>
+<main class="compact">
+<div><div class="kicker">第 2 层 · 上下文分层与压缩</div><h1>把 16,000 个 Token 压到 2,000，保留什么？</h1>
+<p class="lead">查完订单和物流后，要给第 3 轮模型调用准备输入。金额、订单号和规则必须准确。</p></div>
+<section class="stage"><h2>同一轮输入，按 Token 数比较</h2><div class="bar old"><code>原文全塞</code><i style="--value:100%"></i><b>16,000</b></div><div class="bar "><code>分层装配</code><i style="--value:12.5%"></i><b>2,000</b></div><p>规则与工具占 1,000 个 Token，订单和日志占 15,000 个。分层后只用原来的 1/8。</p></section>
+<section><h2>第 3 轮输入清单</h2><table><tr><th>装配顺序</th><th>Token 数</th><th>模型实际读到的内容</th></tr>
+<tr><td>01　静态前缀</td><td>1,000</td><td>系统规则、100 元自动受理上限和工具 Schema。<br>固定内容与顺序，便于复用前缀缓存。</td></tr>
+<tr><td>02　硬事实</td><td>600</td><td>ORD-9042，键盘 180 元已签收未寄回，<br>数据线 80 元已拦截，剩余 4 / 6 步。</td></tr>
+<tr><td>03　日志摘要</td><td>400</td><td>仅保留与当前决策有关的摘要和索引 <code>log_9042</code>。<br>需要核对细节时再读取原文片段。</td></tr></table></section>
+<section class="stage"><h2>长日志移出上下文，原始证据仍可追溯</h2><div class="route"><div class=""><b>完整日志</b><small>外部存储保留原文</small></div><svg width="22" height="16" viewBox="0 0 22 16"><path class="wire" d="M1 8H20M14 2L20 8L14 14"/></svg><div class="focus"><b>log_9042</b><small>按工单定位记录</small></div><svg width="22" height="16" viewBox="0 0 22 16"><path class="wire" d="M1 8H20M14 2L20 8L14 14"/></svg><div class=""><b>按需取回</b><small>只读相关物流片段</small></div></div></section>
+<div class="line good"><strong>预算估算</strong><div>每轮约 2,000 个 Token，4 轮输入约 8,000 个，输出另计。</div></div>
+<div class="line bad"><strong>容易丢失的细节</strong><div>金额与门槛保留原值。动态信息放在前缀之后，避免影响缓存。</div></div>
+</main>
+<footer><span>atlas.codenice.cn · 第四卷 · Agent Harness 确定性运行底座</span><span>程序员青戈 · 第 03 / 07 张</span></footer>
+</div>
+</body>
+</html>

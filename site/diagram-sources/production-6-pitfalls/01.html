@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>Agent 上线必防的 6 大事故 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 上线必防 6 大事故流程图</div>
+  <span class="folio">01 / 08</span>
+</header>
+<main class="cover">
+<div><div class="kicker">第五卷 · 生产排障与前沿导读</div><h1>Agent 上线必防的 6 大事故</h1></div>
+<p>沿着请求走一遍，检查代码在哪一步拦截、放行或恢复。</p>
+<div class="stage overview"><svg class="flow" width="780" height="136" viewBox="0 0 780 136">
+<text x="105" y="48" class="hint">01  NL2SQL 查询</text>
+<text x="105" y="82" class="">生成统计 SQL</text>
+<path class="wire" d="M203 67H231m-7 -6l7 6-7 6"/>
+<path class="wire" d="M450 67H475V35H503m-7 -6l7 6-7 6M475 67V99H503m-7 -6l7 6-7 6"/>
+<rect class="decision" x="242" y="37" width="198" height="60" rx="9"/>
+<text x="341" y="73" class="">语法树与只读权限</text>
+<rect class="stop" x="514" y="11" width="264" height="48" rx="9"/>
+<text x="646" y="41" class="">越界拒执行，报错不猜数</text>
+<rect class="pass" x="514" y="75" width="264" height="48" rx="9"/>
+<text x="646" y="105" class="">通过后限 200 行、5 秒</text>
+</svg>
+<svg class="flow" width="780" height="136" viewBox="0 0 780 136">
+<text x="105" y="48" class="hint">02  多租户 RAG</text>
+<text x="105" y="82" class="">检索知识库</text>
+<path class="wire" d="M203 67H231m-7 -6l7 6-7 6"/>
+<path class="wire" d="M450 67H475V35H503m-7 -6l7 6-7 6M475 67V99H503m-7 -6l7 6-7 6"/>
+<rect class="decision" x="242" y="37" width="198" height="60" rx="9"/>
+<text x="341" y="73" class="">权限与文档有效性</text>
+<rect class="stop" x="514" y="11" width="264" height="48" rx="9"/>
+<text x="646" y="41" class="">撤权拦截，删档移除切片</text>
+<rect class="pass" x="514" y="75" width="264" height="48" rx="9"/>
+<text x="646" y="105" class="">小库扩搜，只返回授权内容</text>
+</svg>
+<svg class="flow" width="780" height="136" viewBox="0 0 780 136">
+<text x="105" y="48" class="hint">03  高危写入</text>
+<text x="105" y="82" class="">提交写入请求</text>
+<path class="wire" d="M203 67H231m-7 -6l7 6-7 6"/>
+<path class="wire" d="M450 67H475V35H503m-7 -6l7 6-7 6M475 67V99H503m-7 -6l7 6-7 6"/>
+<rect class="decision" x="242" y="37" width="198" height="60" rx="9"/>
+<text x="341" y="73" class="">审批与幂等键</text>
+<rect class="stop" x="514" y="11" width="264" height="48" rx="9"/>
+<text x="646" y="41" class="">未批不写，并发连点返 409</text>
+<rect class="pass" x="514" y="75" width="264" height="48" rx="9"/>
+<text x="646" y="105" class="">抢占成功，整组提交或回滚</text>
+</svg>
+<svg class="flow" width="780" height="136" viewBox="0 0 780 136">
+<text x="105" y="48" class="hint">04  长任务恢复</text>
+<text x="105" y="82" class="">等待供应商回复</text>
+<path class="wire" d="M203 67H231m-7 -6l7 6-7 6"/>
+<path class="wire" d="M450 67H475V35H503m-7 -6l7 6-7 6M475 67V99H503m-7 -6l7 6-7 6"/>
+<rect class="decision" x="242" y="37" width="198" height="60" rx="9"/>
+<text x="341" y="73" class="">检查点与联合主键</text>
+<rect class="stop" x="514" y="11" width="264" height="48" rx="9"/>
+<text x="646" y="41" class="">重启跳过已发，截止后弃迟报</text>
+<rect class="pass" x="514" y="75" width="264" height="48" rx="9"/>
+<text x="646" y="105" class="">按时唤醒，催办至多一次</text>
+</svg>
+<svg class="flow" width="780" height="136" viewBox="0 0 780 136">
+<text x="105" y="48" class="hint">05  流式响应</text>
+<text x="105" y="82" class="">上游中途故障</text>
+<path class="wire" d="M203 67H231m-7 -6l7 6-7 6"/>
+<path class="wire" d="M450 67H475V35H503m-7 -6l7 6-7 6M475 67V99H503m-7 -6l7 6-7 6"/>
+<rect class="decision" x="242" y="37" width="198" height="60" rx="9"/>
+<text x="341" y="73" class="">响应头提交状态</text>
+<rect class="stop" x="514" y="11" width="264" height="48" rx="9"/>
+<text x="646" y="41" class="">已发不重试，断连取消上游</text>
+<rect class="pass" x="514" y="75" width="264" height="48" rx="9"/>
+<text x="646" y="105" class="">未发可切备，记录熔断状态</text>
+</svg>
+<svg class="flow" width="780" height="136" viewBox="0 0 780 136">
+<text x="105" y="48" class="hint">06  预算与缓存</text>
+<text x="105" y="82" class="">多进程并发</text>
+<path class="wire" d="M203 67H231m-7 -6l7 6-7 6"/>
+<path class="wire" d="M450 67H475V35H503m-7 -6l7 6-7 6M475 67V99H503m-7 -6l7 6-7 6"/>
+<rect class="decision" x="242" y="37" width="198" height="60" rx="9"/>
+<text x="341" y="73" class="">隐私与可用余额</text>
+<rect class="stop" x="514" y="11" width="264" height="48" rx="9"/>
+<text x="646" y="41" class="">隐私跳缓存，超额返 429</text>
+<rect class="pass" x="514" y="75" width="264" height="48" rx="9"/>
+<text x="646" y="105" class="">条件预占，CAS 只结算一次</text>
+</svg>
+</div>
+</main>
+<footer><span>atlas.codenice.cn · 第五卷 · 生产事故防线与排障手册</span><span>程序员青戈 · 第 01 / 08 张</span></footer>
+</div>
+</body>
+</html>

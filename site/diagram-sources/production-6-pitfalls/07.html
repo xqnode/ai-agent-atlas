@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>3 组面试追问，讲清故障发生在哪一步 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+  <link rel="stylesheet" href="local.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>Agent 上线必防 6 大事故流程图</div>
+  <span class="folio">07 / 08</span>
+</header>
+<main class="">
+<div><div class="kicker">面试复盘 · 生产事故的处理边界</div><h1>3 组面试追问，讲清故障发生在哪一步</h1></div>
+<section class="stack"><h2><span class="num">01</span>有了权限表，为什么还要在重排和推流时查权？</h2><div class="line bad"><strong>漏洞</strong><div>把结果取回后过滤，再让模型保密。</div></div>
+<div class="line good"><strong>回答</strong><div>五处 SQL 都限制可读库，小库用迭代扫描。重排期间可能删档，返回后用新快照复核。推流时 guard() 发现撤权就截断。28 组无泄露，仅 11 组明确拒答。</div></div>
+</section><section class="stack"><h2><span class="num">02</span>事务和检查点都有了，为什么还要幂等键？</h2><div class="line bad"><strong>漏洞</strong><div>用长事务锁住整段图恢复，失败就回滚。</div></div>
+<div class="line good"><strong>回答</strong><div>持锁等待模型会耗尽连接。先抢占 120 秒租期，锁外恢复。提交后若检查点没写完，重放靠 action_key 去重，用 SAVEPOINT 隔离冲突，再加锁读原记录。</div></div>
+</section><section class="stack"><h2><span class="num">03</span>回答发到一半断流，能接着用备用模型吗？</h2><div class="line bad"><strong>漏洞</strong><div>捕获异常后切备，直接续写原回答。</div></div>
+<div class="line good"><strong>回答</strong><div>响应头提交后重发会拼接两份答案。仅提交前切备，提交后补错误帧和单个 [DONE]，不入缓存。客户端断连就取消上游，保护 CAS 结算并释放预占。</div></div>
+</section><section class="stage"><h2>简历写法 · 业务场景、代码措施、实测条件与剩余限制</h2>
+<p>单店电商项目用持久化检查点、短事务租期和动作唯一键防重。本机 MySQL 8.0 并发确认 5 次，1 次成功、4 次返回 409，最终只写入一份。</p><p>区分泄露与拒答、仿真与线上、脚手架与本人实现、内部封顶与厂商账单。指标注明样本和运行条件。</p></section>
+
+</main>
+<footer><span>atlas.codenice.cn · 第五卷 · 生产事故防线与排障手册</span><span>程序员青戈 · 第 07 / 08 张</span></footer>
+</div>
+</body>
+</html>

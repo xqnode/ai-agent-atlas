@@ -1,0 +1,41 @@
+.plate {
+  --plate-accent: #2C5E66;
+  --plate-wash: #BFD6D8;
+  --plate-tint: #EEF5F6;
+  --plate-tint-border: #C4DCDD;
+}
+h3, p, small, td, .line > div { text-wrap: pretty }
+.cover .cols { margin: 4px 0 16px }
+.cols > div:first-child { padding-left: 0 }
+.cols > div:last-child { padding-right: 0 }
+.cols p { color: var(--secondary); margin-top: 6px }
+.cover h2 { margin-bottom: 10px }
+.cover .line { font-size: 17px }
+table { border-collapse: collapse; width: 100%; font-size: 17px }
+th, td { padding: 13px 10px; text-align: left; border-bottom: 1px solid var(--rule) }
+th { background: var(--stone); font-weight: 600 }
+td:first-child { font-weight: 600; color: var(--plate-accent) }
+td:last-child { color: #9E3E30 }
+.route { display: grid; grid-template-columns: 1fr 52px 1fr; align-items: center; padding: 17px 0 }
+.route + .route, .item + .item { border-top: 1px solid var(--strong-rule) }
+.route > div:last-child { padding-left: 24px }
+.route svg { color: var(--plate-accent) }
+.item { display: grid; grid-template-columns: 190px 1fr; padding: 15px 0; align-items: center }
+.item:last-child { padding-bottom: 4px }
+.item p, .steps p { font-size: 17px }
+.compact article { padding: 14px 0 }
+.case { display: grid; grid-template-columns: 130px 1fr; gap: 12px; margin-top: 14px }
+.case b { color: var(--plate-accent) }
+.quiz { display: grid; gap: 13px }
+.quiz h2 { font-size: 21px }
+.quiz .line { padding: 12px 18px }
+.audit { display: grid; grid-template-columns: repeat(2,1fr); gap: 16px }
+.audit section { display: flex; flex-direction: column; gap: 12px }
+.audit p { font-size: 17px; color: var(--secondary) }
+.audit b { font-size: 16px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--plate-wash); color: var(--plate-accent) }
+
+.context th, .context td { padding-block: 8px }
+.context .item { padding-block: 10px }
+.context .line { padding-block: 11px }
+.cases .case { margin-top: 10px; font-size: 17px }
+.cases .compact article { padding-block: 11px }

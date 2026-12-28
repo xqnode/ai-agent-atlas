@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>AI Agent 简历红黑逐行改写 · AI Agent Atlas</title>
+  <link rel="stylesheet" href="../_shared/atlas-plate.css">
+</head>
+<body>
+<div class="plate">
+<header>
+  <div class="brand"><svg width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#181817"/>
+<rect x="13" y="13" width="16" height="16" rx="4.5" fill="#94ADD7"/>
+  <rect x="35" y="13" width="16" height="16" rx="4.5" fill="#E3BFA9"/>
+  <rect x="13" y="35" width="16" height="16" rx="4.5" fill="#B3CCB9"/>
+  <rect x="35" y="35" width="16" height="16" rx="4.5" fill="#C4BDD9"/>
+<circle cx="32" cy="32" r="8.5" fill="#181817"/>
+  <path d="M32 25.5L38.5 32L32 38.5L25.5 32Z" fill="#FAF9F7"/>
+</svg>
+  <b>AI Agent Atlas</b><svg width="16" height="20" viewBox="0 0 16 20"><path d="M11 2L5 18" stroke="#D6D3C9" stroke-width="1.8"/></svg>简历红黑逐行改写</div>
+  <span class="folio">01 / 07</span>
+</header>
+<main class="cover">
+<div><div class="row"><h1>AI Agent 简历红黑逐行改写</h1><span class="tag">第六卷 · 求职与面试</span></div><p>「准确率提升 40%」怎么改？拆解 3 句高频空话与代码托底写法</p></div>
+<div class="stage"><section><div class="row"><h2><span class="num">01</span>RAG 检索</h2><small>没有评测脚本，提升从何而来？</small></div><div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><div><del>基于向量库搭建 RAG，抑制幻觉，准确率提升 40%</del></div></div>
+<svg class="flow" width="26" height="40" viewBox="0 0 26 40">
+<path class="wire" d="M13 10v20m-6 -7l6 7 6-7"/>
+</svg>
+<div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><div>向量与 BM25 混合检索，RRF 融合，精排超时回退到融合排序。<br>自建 20 题分组脚本，核对库内 Top-5 命中率与库外正确拒答率。</div></div>
+</section>
+<section><div class="row"><h2><span class="num">02</span>写库安全</h2><small>只靠提示词，谁能拦住误写？</small></div><div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><div><del>用 LangGraph 实现对话自动下单，解放人工操作</del></div></div>
+<svg class="flow" width="26" height="40" viewBox="0 0 26 40">
+<path class="wire" d="M13 10v20m-6 -7l6 7 6-7"/>
+</svg>
+<div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><div>查库与写库分离，查询工具仅用独立只读数据库账号。<br>高危写库经 <code>interrupt()</code> 暂停并持久化，确认参数后验幂等键提交。</div></div>
+</section>
+<section><div class="row"><h2><span class="num">03</span>超时防重</h2><small>先查后插，并发时会双写吗？</small></div><div class="line bad"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M5 5L17 17M5 17L17 5"/></svg><div><del>支持超时控制与高并发预约，数据一致，效率提升 50%</del></div></div>
+<svg class="flow" width="26" height="40" viewBox="0 0 26 40">
+<path class="wire" d="M13 10v20m-6 -7l6 7 6-7"/>
+</svg>
+<div class="line good"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 11L9 17L19 5"/></svg><div>显式设置调用超时与安全重试上限，预约写库加唯一约束。<br>多线程并发抢同一时段，实测仅 1 条写入成功，其余请求返回 409。</div></div>
+</section>
+</div><nav class="index"><span><b>02</b> RAG 检索</span> · <span><b>03</b> 写库安全</span> · <span><b>04</b> 超时防重</span> · <span><b>05</b> 多 Agent 边界</span> · <span><b>06</b> 4 要素与 3 天补救</span> · <span><b>07</b> 投前 5 问</span></nav>
+</main>
+<footer><span>atlas.codenice.cn · 教学模拟示例，按实际代码与实测数据填写</span><span>程序员青戈 · 第 01 / 07 张</span></footer>
+</div>
+</body>
+</html>
